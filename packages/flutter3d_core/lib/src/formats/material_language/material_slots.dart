@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show ExpressionType;
+
 import 'material_ast.dart';
 
 /// One member of a uniform block of a material's own, where std140 puts it.

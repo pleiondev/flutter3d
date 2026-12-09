@@ -226,40 +226,36 @@ void main() {
     );
   });
 
-  test(
-    'the floor against the box goes darker than the floor beyond it',
-    () async {
-      final without = await _draw(_settings(contact: false));
-      final with_ = await _draw(_settings(contact: true));
+  test('the floor against the box goes darker than the floor beyond it', () async {
+    final without = await _draw(_settings(contact: false));
+    final with_ = await _draw(_settings(contact: true));
 
-      // **Where the box is, taken from the frame rather than assumed** — and the
-      // assumption was wrong, which is why it is taken. The sun points along
-      // +x, so it stands at -x; the camera looks along +z, and looking that way
-      // puts +x on the *left* of the screen. So the shadowed side of the box is
-      // the side a reader of the scene file would call its right and the picture
-      // shows on its left. Reading the difference image put the seam at rows
-      // 36–37 beside a silhouette spanning columns 32–47, and that is what the
-      // numbers below are.
-      //
-      // The measurement is a difference of differences rather than an absolute:
-      // what this claims is that the *join* darkens where the open floor does
-      // not, which is what makes it a contact shadow rather than a dimmer.
-      final near = _rowSum(without, 37, 26, 42) - _rowSum(with_, 37, 26, 42);
-      final far = _rowSum(without, 48, 26, 42) - _rowSum(with_, 48, 26, 42);
+    // **Where the box is, taken from the frame rather than assumed** — and the
+    // assumption was wrong, which is why it is taken. The sun points along
+    // +x, so it stands at -x; the camera looks along +z, and looking that way
+    // puts +x on the *left* of the screen. So the shadowed side of the box is
+    // the side a reader of the scene file would call its right and the picture
+    // shows on its left. Reading the difference image put the seam at rows
+    // 36–37 beside a silhouette spanning columns 32–47, and that is what the
+    // numbers below are.
+    //
+    // The measurement is a difference of differences rather than an absolute:
+    // what this claims is that the *join* darkens where the open floor does
+    // not, which is what makes it a contact shadow rather than a dimmer.
+    final near = _rowSum(without, 37, 26, 42) - _rowSum(with_, 37, 26, 42);
+    final far = _rowSum(without, 48, 26, 42) - _rowSum(with_, 48, 26, 42);
 
-      expect(
-        near,
-        greaterThan(0),
-        reason: 'the floor at the join did not darken at all',
-      );
-      expect(
-        near,
-        greaterThan(far),
-        reason:
-            'the darkening was spread over the floor rather than at the join',
-      );
-    },
-  );
+    expect(
+      near,
+      greaterThan(0),
+      reason: 'the floor at the join did not darken at all',
+    );
+    expect(
+      near,
+      greaterThan(far),
+      reason: 'the darkening was spread over the floor rather than at the join',
+    );
+  });
 
   test(
     'a thin edge over the floor is smooth without a temporal resolve',

@@ -819,9 +819,8 @@ final class FrameCompute {
     String step,
     bool Function(GraphicsDevice device) takes,
   ) {
-    final executor = ComputeExecutors(
-      device: device,
-    ).executorFor(ComputePlacement.device);
+    final executor = ComputeExecutors(device: device)
+        .executorFor(ComputePlacement.device);
     if (executor == null || !takes(device)) return null;
     return ComputeSite._(executor, device);
   }

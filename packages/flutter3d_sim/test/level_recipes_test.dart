@@ -197,21 +197,20 @@ void main() {
 
     test('a recipe that cannot be expanded is a validation error', () {
       final issues =
-          LevelValidator(
-            registry: EntityRegistry(const <EntityKind>[]),
-          ).validate(
-            _read(<String, Object?>{
-              'recipes': <Object?>[
-                <String, Object?>{
-                  'kind': 'corridor',
-                  'params': <String, Object?>{
-                    'from': <double>[0.0, 0.0, 0.0],
-                    'to': <double>[4.0, 0.0, 4.0],
-                  },
-                },
-              ],
-            }),
-          );
+          LevelValidator(registry: EntityRegistry(const <EntityKind>[]))
+              .validate(
+                _read(<String, Object?>{
+                  'recipes': <Object?>[
+                    <String, Object?>{
+                      'kind': 'corridor',
+                      'params': <String, Object?>{
+                        'from': <double>[0.0, 0.0, 0.0],
+                        'to': <double>[4.0, 0.0, 4.0],
+                      },
+                    },
+                  ],
+                }),
+              );
       expect(issues.single.isError, isTrue);
       expect(issues.single.message, contains('not straight'));
     });

@@ -227,9 +227,8 @@ void main() {
     expect(seats.map((seat) => seat.slot), <int>[0, 1, 2, 3]);
     expect(seats.map((seat) => seat.size), <int>[4, 4, 4, 4]);
     // Mutation: `full` never said — every machine waits here forever.
-    await Future.wait(
-      seats.map((seat) => seat.full),
-    ).timeout(const Duration(seconds: 5));
+    await Future.wait(seats.map((seat) => seat.full))
+        .timeout(const Duration(seconds: 5));
 
     // Mutation: a full party still matched — the fifth lands in a race
     // under way, past its last slot.

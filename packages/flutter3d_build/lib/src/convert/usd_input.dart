@@ -774,12 +774,12 @@ final class _UsdReader {
 
   (MeshData, Set<String>)? _polygonMesh(UsdPrim prim) {
     final points = _vectors3(prim['points']);
-    final counts = _numbers(
-      prim['faceVertexCounts'],
-    ).map((d) => d.toInt()).toList();
-    final indices = _numbers(
-      prim['faceVertexIndices'],
-    ).map((d) => d.toInt()).toList();
+    final counts = _numbers(prim['faceVertexCounts'])
+        .map((d) => d.toInt())
+        .toList();
+    final indices = _numbers(prim['faceVertexIndices'])
+        .map((d) => d.toInt())
+        .toList();
     if (points.isEmpty || counts.isEmpty) {
       report.drop(prim.path, 'the mesh has no points or faces');
       return null;

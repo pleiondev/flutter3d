@@ -301,10 +301,7 @@ final class ReflectionDebugView {
   /// How polished each surface is, nought to one in grey: the window the
   /// roughness leaves open, before the march. Black is a surface that never
   /// reflects whatever else is set.
-  static const ReflectionDebugView polish = ReflectionDebugView._(
-    'polish',
-    6,
-  );
+  static const ReflectionDebugView polish = ReflectionDebugView._('polish', 6);
 
   /// Every value this version names, in declaration order; a later
   /// version appends.
@@ -2176,10 +2173,7 @@ final class FogSettings {
   ///
   /// A [visibility] at or below nought gives nought, no fog, rather than an
   /// infinite density. [fraction] is held between a millionth and one.
-  static double visibilityDensity(
-    double visibility, {
-    double fraction = 0.02,
-  }) {
+  static double visibilityDensity(double visibility, {double fraction = 0.02}) {
     if (!(visibility > 0.0)) return 0.0;
     final kept = fraction.clamp(1e-6, 1.0);
     return -math.log(kept) / visibility;

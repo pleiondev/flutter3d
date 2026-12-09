@@ -246,9 +246,8 @@ void main() {
     // Mutation: drop the placeholder from `_Model3DState.build` once the
     // instance is set, and both stand in the scene together.
     final device = _device();
-    final bytes = File(
-      '../flutter3d_samples/assets/BoxAnimated.glb',
-    ).readAsBytesSync();
+    final bytes = File('../flutter3d_samples/assets/BoxAnimated.glb')
+        .readAsBytesSync();
     final asset = await tester.runAsync(
       () async => ModelAsset.fromDocument(
         await GltfLoader().load(bytes),
@@ -292,9 +291,8 @@ void main() {
     // Mutation: in `_Model3DState._loadInto`, drop `await previous` — the
     // second model, arriving first, is registered first.
     final device = _device();
-    final bytes = File(
-      '../flutter3d_samples/assets/BoxAnimated.glb',
-    ).readAsBytesSync();
+    final bytes = File('../flutter3d_samples/assets/BoxAnimated.glb')
+        .readAsBytesSync();
     final asset = await tester.runAsync(
       () async => ModelAsset.fromDocument(
         await GltfLoader().load(bytes),
@@ -338,9 +336,8 @@ void main() {
     // Mutation: advance the player whatever `playing` says, and the paused
     // model keeps turning.
     final device = _device();
-    final bytes = File(
-      '../flutter3d_samples/assets/BoxAnimated.glb',
-    ).readAsBytesSync();
+    final bytes = File('../flutter3d_samples/assets/BoxAnimated.glb')
+        .readAsBytesSync();
     final document = (await tester.runAsync(() => GltfLoader().load(bytes)))!;
     final asset = await tester.runAsync(
       () => ModelAsset.fromDocument(document, device: device),
@@ -384,9 +381,8 @@ void main() {
     // Mutation: advance the player whatever `disableAnimations` says, and
     // a decorative clip goes on turning for a reader who asked for none.
     final device = _device();
-    final bytes = File(
-      '../flutter3d_samples/assets/BoxAnimated.glb',
-    ).readAsBytesSync();
+    final bytes = File('../flutter3d_samples/assets/BoxAnimated.glb')
+        .readAsBytesSync();
     final document = (await tester.runAsync(() => GltfLoader().load(bytes)))!;
     final asset = await tester.runAsync(
       () => ModelAsset.fromDocument(document, device: device),
@@ -467,9 +463,8 @@ void main() {
       // Mutation: leave `_followClip` out of `_Model3DState.apply`. Paused,
       // the clip still holds the view, which draws every refresh for ever.
       final device = _device();
-      final bytes = File(
-        '../flutter3d_samples/assets/BoxAnimated.glb',
-      ).readAsBytesSync();
+      final bytes = File('../flutter3d_samples/assets/BoxAnimated.glb')
+          .readAsBytesSync();
       final document = (await tester.runAsync(() => GltfLoader().load(bytes)))!;
       final asset = await tester.runAsync(
         () => ModelAsset.fromDocument(document, device: device),

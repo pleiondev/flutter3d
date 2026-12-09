@@ -79,9 +79,9 @@ Future<void> main(List<String> args) async {
   final rules = rulesFile == null
       ? migrationRules
       : <MigrationRule>[
-          for (final r
-              in jsonDecode(File(rulesFile).readAsStringSync())
-                  as List<Object?>)
+          for (final r in jsonDecode(
+            File(rulesFile).readAsStringSync(),
+          ) as List<Object?>)
             MigrationRule.fromJson(r! as Map<String, Object?>),
         ];
   final project = Directory(paths.single).absolute;
@@ -214,9 +214,8 @@ void _scan(
   for (final f in scanForMigrations(unit.unit, source, rules)) {
     if (f.automatic) {
       for (final e in f.edits) {
-        final import = RegExp(
-          r"import '([^']+)'( show [^;]+)?;",
-        ).firstMatch(e.replacement);
+        final import = RegExp(r"import '([^']+)'( show [^;]+)?;")
+            .firstMatch(e.replacement);
         if (import != null && e.length == 0) {
           // Asked of the library, which the second pass writes once.
           (work.imports[library] ??= <String>{}).add(

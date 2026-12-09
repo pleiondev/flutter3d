@@ -449,9 +449,10 @@ void main() {
     final glsl = File(
       '${Directory.current.parent.path}/flutter3d_shaders/shaders/lib/pbr.glsl',
     ).readAsStringSync();
-    final singles = RegExp(
-      r'vec3 single = ([^;]*\bab\.x[^;]*);',
-    ).allMatches(glsl).map((m) => m.group(1)!).toList();
+    final singles = RegExp(r'vec3 single = ([^;]*\bab\.x[^;]*);')
+        .allMatches(glsl)
+        .map((m) => m.group(1)!)
+        .toList();
     expect(singles, hasLength(2));
     expect(singles.where((s) => s.contains('g_irid_fresnel')), hasLength(1));
   });

@@ -196,9 +196,9 @@ void main() {
       alpha: PhotoAlpha.keep,
     );
     addTearDown(image.dispose);
-    final rgba = (await image.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    ))!.buffer.asUint8List();
+    final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!
+        .buffer
+        .asUint8List();
     expect(_at(rgba, 0, 0)[3], 0);
     expect(_at(rgba, _width ~/ 2, _height ~/ 2)[3], 255);
   });

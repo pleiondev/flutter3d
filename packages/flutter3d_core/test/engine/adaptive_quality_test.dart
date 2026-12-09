@@ -197,10 +197,10 @@ void main() {
         ),
       );
       expect(
-        const QualitySetting(renderScale: 1.0, tier: 3)
-            .apply(small)
-            .reflections
-            .resolutionScale,
+        const QualitySetting(
+          renderScale: 1.0,
+          tier: 3,
+        ).apply(small).reflections.resolutionScale,
         0.25,
       );
     });
@@ -213,8 +213,10 @@ void main() {
           specularOcclusion: true,
         ),
       );
-      AmbientOcclusionSettings at(int tier, RenderSettings s) =>
-          QualitySetting(renderScale: 1.0, tier: tier).apply(s).ambientOcclusion;
+      AmbientOcclusionSettings at(int tier, RenderSettings s) => QualitySetting(
+        renderScale: 1.0,
+        tier: tier,
+      ).apply(s).ambientOcclusion;
       expect(at(1, gtao).depthMips, isFalse);
       expect(at(1, gtao).specularOcclusion, isTrue);
       expect(at(2, gtao).depthMips, isTrue);

@@ -281,71 +281,76 @@ void main() {
       }
     });
 
-    test('the viewer view frames a model as ModelViewer3D opens on it', () async {
-      // `ModelViewer3D`'s opening: a lens of a quarter of pi, a quarter
-      // further off than the bounding sphere's tight fit, whose radius is
-      // the box's half-diagonal. A ball of radius r has that radius at
-      // r·√3, so it spans 2·tan(asin(sin(π/8) / (1.25·√3))) / (2·tan(π/8))
-      // of the picture's height, whichever way it is seen: 0.4335.
-      // Mutation: frame it at the other views' margin — the ball comes out
-      // 58 pixels high rather than 55.
-      expect(RenderProjectView.viewer.yaw, 0.6);
-      expect(RenderProjectView.viewer.pitch, 0.3);
-      expect(RenderProjectView.byName('viewer'), RenderProjectView.viewer);
-      final ball = ModelProject(
-        objects: <ModelObject>[
-          ModelObject(
-            id: 1,
-            name: 'ball',
-            geometry: ParametricGeometry(
-              const ParametricSphere(radius: 0.7, segments: 64, rings: 32),
+    test(
+      'the viewer view frames a model as ModelViewer3D opens on it',
+      () async {
+        // `ModelViewer3D`'s opening: a lens of a quarter of pi, a quarter
+        // further off than the bounding sphere's tight fit, whose radius is
+        // the box's half-diagonal. A ball of radius r has that radius at
+        // r·√3, so it spans 2·tan(asin(sin(π/8) / (1.25·√3))) / (2·tan(π/8))
+        // of the picture's height, whichever way it is seen: 0.4335.
+        // Mutation: frame it at the other views' margin — the ball comes out
+        // 58 pixels high rather than 55.
+        expect(RenderProjectView.viewer.yaw, 0.6);
+        expect(RenderProjectView.viewer.pitch, 0.3);
+        expect(RenderProjectView.byName('viewer'), RenderProjectView.viewer);
+        final ball = ModelProject(
+          objects: <ModelObject>[
+            ModelObject(
+              id: 1,
+              name: 'ball',
+              geometry: ParametricGeometry(
+                const ParametricSphere(radius: 0.7, segments: 64, rings: 32),
+              ),
+              transform: Matrix4.identity(),
+              materialSlots: const <int>[0],
             ),
-            transform: Matrix4.identity(),
-            materialSlots: const <int>[0],
-          ),
-        ],
-        materials: <ProjectMaterial>[
-          ProjectMaterial(
-            surface: SurfaceMaterial(
-              name: 'red',
-              baseColor: LinearColor.fromSrgb(0.9, 0.1, 0.1, 1.0),
-              roughness: 0.8,
+          ],
+          materials: <ProjectMaterial>[
+            ProjectMaterial(
+              surface: SurfaceMaterial(
+                name: 'red',
+                baseColor: LinearColor.fromSrgb(0.9, 0.1, 0.1, 1.0),
+                roughness: 0.8,
+              ),
             ),
+          ],
+          nextId: 2,
+        );
+        const size = 128;
+        final png = await renderProject(
+          RenderRequest(
+            project: ball,
+            view: RenderProjectView.viewer,
+            width: size,
+            height: size,
           ),
-        ],
-        nextId: 2,
-      );
-      const size = 128;
-      final png = await renderProject(
-        RenderRequest(
-          project: ball,
-          view: RenderProjectView.viewer,
-          width: size,
-          height: size,
-        ),
-        deviceFactory: _cpuDevice,
-      );
-      final decoded = await decodeImagePure(png);
-      // Whatever differs from the background in the corner is the ball.
-      final p = decoded.pixels;
-      int? top, bottom;
-      for (var y = 0; y < size; y++) {
-        final i = (y * size + size ~/ 2) * 4;
-        final away =
-            (p[i] - p[0]).abs() + (p[i + 1] - p[1]).abs() + (p[i + 2] - p[2]).abs();
-        if (away > 24) {
-          top ??= y;
-          bottom = y;
+          deviceFactory: _cpuDevice,
+        );
+        final decoded = await decodeImagePure(png);
+        // Whatever differs from the background in the corner is the ball.
+        final p = decoded.pixels;
+        int? top, bottom;
+        for (var y = 0; y < size; y++) {
+          final i = (y * size + size ~/ 2) * 4;
+          final away =
+              (p[i] - p[0]).abs() +
+              (p[i + 1] - p[1]).abs() +
+              (p[i + 2] - p[2]).abs();
+          if (away > 24) {
+            top ??= y;
+            bottom = y;
+          }
         }
-      }
-      final expected =
-          2 *
-          math.tan(math.asin(math.sin(math.pi / 8) / (1.25 * math.sqrt(3)))) /
-          (2 * math.tan(math.pi / 8)) *
-          size;
-      expect(top, isNotNull, reason: 'the viewer view framed nothing');
-      expect(bottom! - top! + 1, closeTo(expected, 1.5));
-    });
+        final expected =
+            2 *
+            math.tan(math.asin(math.sin(math.pi / 8) / (1.25 * math.sqrt(3)))) /
+            (2 * math.tan(math.pi / 8)) *
+            size;
+        expect(top, isNotNull, reason: 'the viewer view framed nothing');
+        expect(bottom! - top! + 1, closeTo(expected, 1.5));
+      },
+    );
 
     test(
       'normals shading draws a visibly different picture than material',

@@ -259,12 +259,11 @@ final class PluginProcessResult {
 ///
 /// **A seam, so the server's suite runs no process.** The real one is
 /// [Process.run]; a test hands one that returns a canned reporter stream.
-typedef PluginProcessRunner =
-    Future<PluginProcessResult> Function(
-      String executable,
-      List<String> arguments,
-      String workingDirectory,
-    );
+typedef PluginProcessRunner = Future<PluginProcessResult> Function(
+  String executable,
+  List<String> arguments,
+  String workingDirectory,
+);
 
 Future<PluginProcessResult> _runProcess(
   String executable,

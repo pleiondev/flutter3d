@@ -12,6 +12,7 @@
 library;
 
 import 'package:flutter/widgets.dart';
+
 import 'purse.dart';
 
 /// How a game wants its readouts drawn.

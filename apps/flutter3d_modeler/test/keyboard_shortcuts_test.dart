@@ -65,52 +65,49 @@ void main() {
       expect(extrudeStarted, 1);
     });
 
-    testWidgets(
-      'E does not arm a tool while a NumberField holds focus, and the field '
-      'stays a normal, working field',
-      (tester) async {
-        var extrudeStarted = 0;
-        var reported = 0.0;
-        await tester.pumpWidget(
-          _harness(
-            onExtrude: () => extrudeStarted++,
-            child: NumberField(
-              label: 'X',
-              value: 0,
-              onChanged: (double to) => reported = to,
-            ),
+    testWidgets('E does not arm a tool while a NumberField holds focus, and the field '
+        'stays a normal, working field', (tester) async {
+      var extrudeStarted = 0;
+      var reported = 0.0;
+      await tester.pumpWidget(
+        _harness(
+          onExtrude: () => extrudeStarted++,
+          child: NumberField(
+            label: 'X',
+            value: 0,
+            onChanged: (double to) => reported = to,
           ),
-        );
-        await tester.pump();
+        ),
+      );
+      await tester.pump();
 
-        await tester.tap(find.byType(TextField));
-        await tester.pump();
-        expect(
-          tester.testTextInput.isVisible,
-          isTrue,
-          reason:
-              'the field must actually hold focus for this test to mean anything',
-        );
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(
+        tester.testTextInput.isVisible,
+        isTrue,
+        reason:
+            'the field must actually hold focus for this test to mean anything',
+      );
 
-        // The raw key event is what `_typingSafe` guards against — Flutter
-        // delivers the actual character to a focused field through the
-        // text-input channel, a separate path `enterText` below exercises;
-        // this line only proves the shortcut itself backs off.
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
-        await tester.pump();
-        expect(
-          extrudeStarted,
-          0,
-          reason: 'the tool shortcut must not fire while this field is focused',
-        );
+      // The raw key event is what `_typingSafe` guards against — Flutter
+      // delivers the actual character to a focused field through the
+      // text-input channel, a separate path `enterText` below exercises;
+      // this line only proves the shortcut itself backs off.
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+      await tester.pump();
+      expect(
+        extrudeStarted,
+        0,
+        reason: 'the tool shortcut must not fire while this field is focused',
+      );
 
-        // And the field is not somehow left broken by the guard: it still
-        // takes ordinary input and reports a real value once one parses.
-        await tester.enterText(find.byType(TextField), '1.5');
-        await tester.testTextInput.receiveAction(TextInputAction.done);
-        await tester.pump();
-        expect(reported, 1.5);
-      },
-    );
+      // And the field is not somehow left broken by the guard: it still
+      // takes ordinary input and reports a real value once one parses.
+      await tester.enterText(find.byType(TextField), '1.5');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(reported, 1.5);
+    });
   });
 }

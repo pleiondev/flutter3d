@@ -122,9 +122,9 @@ final RegExp _version = RegExp(r'^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$');
 /// before anything is written; throws a [FormatException] naming every file
 /// that is not in the shape the move expects.
 List<FileEdit> planBump(Directory root, String from, String to) {
-  final packageDirs = _packageDirs(
-    root,
-  ).where((dir) => File('${dir.path}/pubspec.yaml').existsSync()).toList();
+  final packageDirs = _packageDirs(root)
+      .where((dir) => File('${dir.path}/pubspec.yaml').existsSync())
+      .toList();
   final bridgesMove = movesBridges(from);
   final siblings = <String>{
     for (final dir in packageDirs)
@@ -143,9 +143,8 @@ List<FileEdit> planBump(Directory root, String from, String to) {
             from,
             to,
             siblings,
-            ownVersion: RegExp(
-              r'^packages/[^/]+/pubspec\.yaml$',
-            ).hasMatch(path),
+            ownVersion: RegExp(r'^packages/[^/]+/pubspec\.yaml$')
+                .hasMatch(path),
           ),
         ),
   ];

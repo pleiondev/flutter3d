@@ -75,15 +75,14 @@ void main() {
       DataSectionRead(<Object?>[_heat.toJson()], context: context),
     );
     expect(bindingsSection.write(read), <Object?>[_heat.toJson()]);
-    PluginTestHost(
-      registries: <PluginRegistry>[renderer.renderSteps],
-    ).install(<Flutter3dPlugin>[
-      _Plugin('acme_forge', (host) {
-        bindingsSection.install(
-          DataSectionInstall(read, host: host, context: context),
-        );
-      }),
-    ]);
+    PluginTestHost(registries: <PluginRegistry>[renderer.renderSteps])
+        .install(<Flutter3dPlugin>[
+          _Plugin('acme_forge', (host) {
+            bindingsSection.install(
+              DataSectionInstall(read, host: host, context: context),
+            );
+          }),
+        ]);
     expect(renderer.sceneBindings.bindings.single.component, 'acme_forge.heat');
   });
 }

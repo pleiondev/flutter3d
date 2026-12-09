@@ -68,9 +68,10 @@ void main() {
       final bytes = (await device.readback(target)).buffer.asUint8List();
       // The channels the format stores, from its name; GL reads a missing
       // colour channel as zero and a missing alpha as one.
-      final stored = RegExp(
-        '[rgba](?=[0-9])',
-      ).allMatches(format.name).map((m) => m[0]).toSet();
+      final stored = RegExp('[rgba](?=[0-9])')
+          .allMatches(format.name)
+          .map((m) => m[0])
+          .toSet();
       final expected = <int>[
         if (stored.contains('r')) 128 else 0,
         if (stored.contains('g')) 64 else 0,

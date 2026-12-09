@@ -58,11 +58,9 @@ void main() {
     expect(compiler, isNotNull, reason: 'no impellerc in the Flutter SDK');
     final shaders = Directory('../flutter3d_shaders/shaders').absolute.path;
     final shaderLib = File(compiler!).parent.uri.resolve('shader_lib').path;
-    final manifest =
-        jsonDecode(
-              File('$shaders/flutter3d.shaderbundle.json').readAsStringSync(),
-            )
-            as Map<String, Object?>;
+    final manifest = jsonDecode(
+      File('$shaders/flutter3d.shaderbundle.json').readAsStringSync(),
+    ) as Map<String, Object?>;
     final scratch = Directory.systemTemp.createTempSync('f3d_metal_');
     addTearDown(() => scratch.deleteSync(recursive: true));
 
@@ -84,9 +82,9 @@ void main() {
       ]);
       expect(result.exitCode, 0, reason: '$name: ${result.stderr}');
 
-      final reflected =
-          jsonDecode(File(reflection).readAsStringSync())
-              as Map<String, Object?>;
+      final reflected = jsonDecode(
+        File(reflection).readAsStringSync(),
+      ) as Map<String, Object?>;
       for (final kind in const <String>['buffers', 'sampled_images']) {
         for (final resource in (reflected[kind] as List<Object?>? ?? [])) {
           final r = resource! as Map<String, Object?>;

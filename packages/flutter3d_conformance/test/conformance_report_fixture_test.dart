@@ -18,9 +18,8 @@ void main() {
   test('the version 1 report opens, its badge and outcomes in place', () {
     final report = conformanceReportFormat.read(
       jsonDecode(
-            File('test/fixtures/v1/glow.conformance.json').readAsStringSync(),
-          )
-          as Map<String, Object?>,
+        File('test/fixtures/v1/glow.conformance.json').readAsStringSync(),
+      ) as Map<String, Object?>,
       refuse: DocumentFormatException.new,
     );
     // Mutation: rename `badge` or `outcomes` in `conformanceReport`, and the

@@ -499,9 +499,9 @@ void main() {
     test('writes the playtest report\'s keys, and reads them back', () {
       // Mutation: renaming `deaths`/`seed` breaks every report already on
       // disk and the editor that reads them.
-      final json =
-          jsonDecode(jsonEncode(Heatmap.bin(trails, cellSize: 2.0).toJson()))
-              as Map<String, Object?>;
+      final json = jsonDecode(
+        jsonEncode(Heatmap.bin(trails, cellSize: 2.0).toJson()),
+      ) as Map<String, Object?>;
       expect(json.keys, containsAll(<String>['cellSize', 'cells', 'deaths']));
       expect((json['deaths']! as List).single, containsPair('seed', 1));
 

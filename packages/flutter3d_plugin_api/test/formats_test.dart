@@ -73,9 +73,8 @@ void main() {
       );
       expect(model.enveloped, isFalse);
       expect(
-        FormatRegistry(<FormatSpec>[
-          model,
-        ]).sniff(<int>[0x46, 0x33, 0x44, 0x0A]),
+        FormatRegistry(<FormatSpec>[model])
+            .sniff(<int>[0x46, 0x33, 0x44, 0x0A]),
         model,
       );
     });

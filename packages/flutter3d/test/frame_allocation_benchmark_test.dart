@@ -211,11 +211,13 @@ void main() {
     final profile = await service.getAllocationProfile(isolateId);
     final names = <int, String>{
       for (final stats in profile.members ?? const <ClassHeapStats>[])
-        if (stats.classRef case ClassRef(
-          :final id?,
-          library: LibraryRef(uri: final library?),
-          :final name?,
-        ) when !library.startsWith('package:vm_service'))
+        if (stats.classRef
+            case ClassRef(
+              :final id?,
+              library: LibraryRef(uri: final library?),
+              :final name?,
+            )
+            when !library.startsWith('package:vm_service'))
           int.parse(id.substring(id.lastIndexOf('/') + 1)): '$library $name',
     };
     await Future.wait(<Future<Success>>[

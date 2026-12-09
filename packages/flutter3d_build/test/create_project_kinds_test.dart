@@ -33,9 +33,8 @@ void main() {
 
       setUpAll(() async {
         _scaffoldInto(project, kind);
-        File(
-          '${project.path}/pubspec_overrides.yaml',
-        ).writeAsStringSync(_overrides(repo));
+        File('${project.path}/pubspec_overrides.yaml')
+            .writeAsStringSync(_overrides(repo));
         final got = await Process.run('flutter', <String>[
           'pub',
           'get',

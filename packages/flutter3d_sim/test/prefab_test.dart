@@ -14,11 +14,9 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
-Map<String, Object?> _fixture(int version) =>
-    jsonDecode(
-          File('test/fixtures/v$version/first.level.json').readAsStringSync(),
-        )
-        as Map<String, Object?>;
+Map<String, Object?> _fixture(int version) => jsonDecode(
+  File('test/fixtures/v$version/first.level.json').readAsStringSync(),
+) as Map<String, Object?>;
 
 EntityDef _named(Level level, String name) =>
     level.entities.firstWhere((EntityDef e) => e.name == name);

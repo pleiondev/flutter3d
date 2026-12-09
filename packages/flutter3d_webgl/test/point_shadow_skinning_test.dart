@@ -187,32 +187,29 @@ void main() {
     device = made;
   });
 
-  test(
-    'a rigged caster is recorded in the atlas, and an idle one is not',
-    () async {
-      // MUTATION: put `if (node.skeleton != null) continue;` back in the caster
-      // loop of _renderCubeShadow. The `casts` reading goes to zero — the same
-      // number the control already produces — and this is the assertion that
-      // states the whole point of the change.
-      final without = await _recorded(device, skinned: true, casts: false);
-      final with_ = await _recorded(device, skinned: true, casts: true);
+  test('a rigged caster is recorded in the atlas, and an idle one is not', () async {
+    // MUTATION: put `if (node.skeleton != null) continue;` back in the caster
+    // loop of _renderCubeShadow. The `casts` reading goes to zero — the same
+    // number the control already produces — and this is the assertion that
+    // states the whole point of the change.
+    final without = await _recorded(device, skinned: true, casts: false);
+    final with_ = await _recorded(device, skinned: true, casts: true);
 
-      // The control is exactly zero rather than merely small: the floor faces the
-      // wrong way to be recorded from a lamp above it, so with the box withheld
-      // the atlas is the far plane everywhere. That is what makes the reading
-      // below attributable to the box and nothing else.
-      expect(
-        without,
-        0,
-        reason: 'something other than the box reached the atlas',
-      );
-      expect(
-        with_ / (_width * _height),
-        greaterThan(0.02),
-        reason: 'the rigged caster left no mark on the atlas',
-      );
-    },
-  );
+    // The control is exactly zero rather than merely small: the floor faces the
+    // wrong way to be recorded from a lamp above it, so with the box withheld
+    // the atlas is the far plane everywhere. That is what makes the reading
+    // below attributable to the box and nothing else.
+    expect(
+      without,
+      0,
+      reason: 'something other than the box reached the atlas',
+    );
+    expect(
+      with_ / (_width * _height),
+      greaterThan(0.02),
+      reason: 'the rigged caster left no mark on the atlas',
+    );
+  });
 
   test('the skinned stage records the silhouette the static one does', () async {
     // MUTATION: bind `_cubeShadowPipeline` for the skinned node, so the static

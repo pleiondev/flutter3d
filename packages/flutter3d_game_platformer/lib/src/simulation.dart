@@ -583,10 +583,7 @@ final class PlatformerSimulation {
             0.0,
             height,
           );
-      share = math.max(
-        share,
-        mechanism.settings.buoyancyRatio * wet / height,
-      );
+      share = math.max(share, mechanism.settings.buoyancyRatio * wet / height);
     }
     runner.inWater = swum;
     if (share > runner.lift) runner.lift = share;

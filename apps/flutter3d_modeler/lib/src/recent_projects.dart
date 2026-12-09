@@ -75,9 +75,8 @@ final class RecentModels {
     try {
       await storage.write(
         name,
-        const JsonEncoder.withIndent(
-          '  ',
-        ).convert(<String, Object?>{'recent': paths}),
+        const JsonEncoder.withIndent('  ')
+            .convert(<String, Object?>{'recent': paths}),
       );
     } on StorageException {
       // Not reported — see above.

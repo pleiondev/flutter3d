@@ -719,9 +719,9 @@ void main() {
 
         test('${scheme.id}: a wheel still zooms', () {
           expect(
-            OrbitGestures(
-              scheme: scheme,
-            ).scroll(kind: PointerKind.mouse, dy: 100).zoomBy,
+            OrbitGestures(scheme: scheme)
+                .scroll(kind: PointerKind.mouse, dy: 100)
+                .zoomBy,
             isNot(1.0),
           );
         });

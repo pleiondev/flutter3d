@@ -28,8 +28,7 @@ const List<Feature> formatsFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'Every object keeps its glTF extension blocks and the writer writes them back, and a GltfExtensionReader reads a vendor\'s own; the page round-trips one.',
+        note: 'Every object keeps its glTF extension blocks and the writer writes them back, and a GltfExtensionReader reads a vendor\'s own; the page round-trips one.',
         evidence: 'A plugin reads a glTF extension of its own.',
       ),
     ],
@@ -192,8 +191,7 @@ const List<Feature> formatsFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A texture says whether it is sRGB or linear, read off the KTX2 file\'s descriptor, and is decoded once; the page assigns the file\'s colour space.',
+        note: 'A texture says whether it is sRGB or linear, read off the KTX2 file\'s descriptor, and is decoded once; the page assigns the file\'s colour space.',
         evidence: 'A texture says whether it is linear.',
       ),
     ],
@@ -219,8 +217,7 @@ const List<Feature> formatsFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'The engine writes Basis Universal UASTC itself, with the descriptor a KTX2 reader needs; the page writes a UASTC file and reads it back.',
+        note: 'The engine writes Basis Universal UASTC itself, with the descriptor a KTX2 reader needs; the page writes a UASTC file and reads it back.',
         evidence: 'A Basis Universal encoder.',
       ),
     ],

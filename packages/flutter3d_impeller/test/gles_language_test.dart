@@ -52,9 +52,8 @@ const String _drawBuffers = '#extension GL_EXT_draw_buffers : require';
 
 void main() {
   final shaders = Directory('../flutter3d_shaders/shaders').absolute.path;
-  final manifestText = File(
-    '$shaders/flutter3d.shaderbundle.json',
-  ).readAsStringSync();
+  final manifestText = File('$shaders/flutter3d.shaderbundle.json')
+      .readAsStringSync();
   final manifest = jsonDecode(manifestText) as Map<String, Object?>;
   final compiler = impellercPath();
   final shaderLib = File(compiler).parent.uri.resolve('shader_lib').path;

@@ -16,6 +16,7 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+
 import '../input/playing.dart';
 
 /// Locks to landscape and hides the system bars, on a device played by touch

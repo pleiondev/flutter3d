@@ -28,8 +28,9 @@ import 'package:stream_channel/stream_channel.dart';
 import 'schema_snapshot.dart';
 
 /// One server, built over [channel] with a session of its own.
-typedef ServerBuilder =
-    ToolTableServer<Object?, Object?> Function(StreamChannel<String> channel);
+typedef ServerBuilder = ToolTableServer<Object?, Object?> Function(
+  StreamChannel<String> channel,
+);
 
 /// Every server class of every plain Dart package, by package and class.
 final Map<String, Map<String, ServerBuilder>> liveServers =

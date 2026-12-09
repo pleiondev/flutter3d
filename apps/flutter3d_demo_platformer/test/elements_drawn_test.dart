@@ -67,9 +67,8 @@ void main() {
         onFixture: fixtures.add,
       );
       final bundle = ByteData.sublistView(
-        File(
-          '../../packages/flutter3d_effects/assets/liquid.f3dshaders',
-        ).readAsBytesSync(),
+        File('../../packages/flutter3d_effects/assets/liquid.f3dshaders')
+            .readAsBytesSync(),
       );
       final drawn = LevelElements(
         elements: await Elements.adopt(

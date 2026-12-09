@@ -89,9 +89,8 @@ void main(List<String> args) {
     }
   }
   if (args.contains('--update')) {
-    File(
-      '${root.path}/tool/structure/sdk_names.txt',
-    ).writeAsStringSync(out.toString());
+    File('${root.path}/tool/structure/sdk_names.txt')
+        .writeAsStringSync(out.toString());
   } else {
     stdout.write(out);
   }

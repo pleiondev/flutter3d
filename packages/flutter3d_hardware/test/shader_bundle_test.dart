@@ -25,13 +25,9 @@ ShaderBundle _sample() => ShaderBundle(
     ShaderBundleStage('Stripes', fragment: true),
   ],
   sections: <String, ByteData>{
-    ShaderBundle.impellerSection: Uint8List.fromList(<int>[
-      1,
-      2,
-      3,
-      4,
-      5,
-    ]).buffer.asByteData(),
+    ShaderBundle.impellerSection: Uint8List.fromList(<int>[1, 2, 3, 4, 5])
+        .buffer
+        .asByteData(),
     ShaderBundle.webglSection: ByteData(0),
   },
 );

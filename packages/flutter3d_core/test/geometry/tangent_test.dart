@@ -108,9 +108,8 @@ void main() {
 
   group('analytic tangents', () {
     test('a cuboid tangent is orthogonal to its normal and unit length', () {
-      final mesh = CuboidShape(
-        size: Vector3(2.0, 1.0, 3.0),
-      ).build(layout: VertexLayout.standard);
+      final mesh = CuboidShape(size: Vector3(2.0, 1.0, 3.0))
+          .build(layout: VertexLayout.standard);
 
       for (var v = 0; v < mesh.vertexCount; v++) {
         final normal = xyz(attributeAt(mesh, 'normal', v));
@@ -122,9 +121,8 @@ void main() {
     });
 
     test('a lathe tangent runs around the axis', () {
-      final mesh = const SphereShape(
-        radius: 1.0,
-      ).build(layout: VertexLayout.standard);
+      final mesh = const SphereShape(radius: 1.0)
+          .build(layout: VertexLayout.standard);
 
       for (var v = 0; v < mesh.vertexCount; v++) {
         final position = xyz(attributeAt(mesh, 'position', v));
@@ -147,9 +145,8 @@ void main() {
       // bottom pole to the top, so at the equator the bitangent points DOWN.
       // Getting w backwards flips exactly this, and it is what makes every
       // mirrored UV island light from the wrong side.
-      final mesh = const SphereShape(
-        radius: 1.0,
-      ).build(layout: VertexLayout.standard);
+      final mesh = const SphereShape(radius: 1.0)
+          .build(layout: VertexLayout.standard);
 
       var checked = 0;
       for (var v = 0; v < mesh.vertexCount; v++) {
@@ -355,9 +352,8 @@ void main() {
 
   group('the sphere still behaves after the layout change', () {
     test('normals point outwards', () {
-      final mesh = const SphereShape(
-        radius: 2.0,
-      ).build(layout: VertexLayout.standard);
+      final mesh = const SphereShape(radius: 2.0)
+          .build(layout: VertexLayout.standard);
       for (var v = 0; v < mesh.vertexCount; v++) {
         final position = xyz(attributeAt(mesh, 'position', v));
         final normal = xyz(attributeAt(mesh, 'normal', v));
@@ -367,9 +363,8 @@ void main() {
     });
 
     test('the winding is still outward', () {
-      final mesh = const SphereShape(
-        radius: 1.0,
-      ).build(layout: VertexLayout.standard);
+      final mesh = const SphereShape(radius: 1.0)
+          .build(layout: VertexLayout.standard);
       // 4/3 pi r^3 is about 4.19; a faceted sphere comes in slightly under.
       expect(mesh.signedVolume(), closeTo(4.0, 0.3));
       expect(mesh.signedVolume(), greaterThan(0.0));

@@ -325,9 +325,8 @@ class _IssueRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 // From the theme's own label role: a fresh `TextStyle`
                 // carries no family — see `theme.dart`.
-                textStyle: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(fontSize: 12),
+                textStyle: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(fontSize: 12),
               ),
               // Closes the dialog after selecting, rather than changing the
               // selection behind it where nobody could see it happen — the

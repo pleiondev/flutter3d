@@ -123,9 +123,9 @@ final class FrameStage {
   final List<CameraView> views;
 
   /// A plugin host over this renderer's registry, with [plugins] installed.
-  PluginManager install(Iterable<Flutter3dPlugin> plugins) => PluginTestHost(
-    registries: <PluginRegistry>[renderer.renderSteps],
-  ).install(plugins);
+  PluginManager install(Iterable<Flutter3dPlugin> plugins) =>
+      PluginTestHost(registries: <PluginRegistry>[renderer.renderSteps])
+          .install(plugins);
 
   /// The frame [settings] plans, as the fixture writes a line of it: the
   /// passes that run, those left out, and every skip with its reason.

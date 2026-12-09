@@ -188,29 +188,30 @@ void main() {
       expect(hits, greaterThan(100));
     });
 
-    test('the hit-point view is red and green in the picture, where it hit', () {
-      final points = _render(
-        _on.copyWith(debugView: ReflectionDebugView.hitPoint),
-      );
-      final picture = _render(
-        _on.copyWith(debugView: ReflectionDebugView.reflection),
-      );
-      var found = 0;
-      for (var i = 0; i < points.length; i += 4) {
-        expect(points[i + 2], 0.0);
-        expect(points[i], inInclusiveRange(0.0, 1.0));
-        expect(points[i + 1], inInclusiveRange(0.0, 1.0));
-        if (points[i] + points[i + 1] > 0.0) found++;
-      }
-      // Every pixel that reflected something read the picture somewhere.
-      expect(found, greaterThanOrEqualTo(_lit(picture)));
-      expect(found, greaterThan(100));
-    });
+    test(
+      'the hit-point view is red and green in the picture, where it hit',
+      () {
+        final points = _render(
+          _on.copyWith(debugView: ReflectionDebugView.hitPoint),
+        );
+        final picture = _render(
+          _on.copyWith(debugView: ReflectionDebugView.reflection),
+        );
+        var found = 0;
+        for (var i = 0; i < points.length; i += 4) {
+          expect(points[i + 2], 0.0);
+          expect(points[i], inInclusiveRange(0.0, 1.0));
+          expect(points[i + 1], inInclusiveRange(0.0, 1.0));
+          if (points[i] + points[i + 1] > 0.0) found++;
+        }
+        // Every pixel that reflected something read the picture somewhere.
+        expect(found, greaterThanOrEqualTo(_lit(picture)));
+        expect(found, greaterThan(100));
+      },
+    );
 
     test('the steps view is grey and a ray that hits early takes few', () {
-      final taken = _render(
-        _on.copyWith(debugView: ReflectionDebugView.steps),
-      );
+      final taken = _render(_on.copyWith(debugView: ReflectionDebugView.steps));
       var most = 0.0;
       for (var i = 0; i < taken.length; i += 4) {
         expect(taken[i + 1], taken[i]);
@@ -232,26 +233,23 @@ void main() {
         _on.copyWith(debugView: ReflectionDebugView.polish),
         roughness: 0.6,
       );
-      double top(Float32List f) => <double>[
-        for (var i = 0; i < f.length; i += 4) f[i],
-      ].reduce((a, b) => a > b ? a : b);
+      double top(Float32List f) =>
+          <double>[for (var i = 0; i < f.length; i += 4) f[i]]
+              .reduce((a, b) => a > b ? a : b);
       expect(top(mirror), closeTo(1.0, 1e-6));
       expect(top(stone), 0.0);
     });
 
     test('six views name what the pass did, and the picture is none', () {
-      expect(
-        ReflectionDebugView.values.map((v) => v.name),
-        <String>[
-          'none',
-          'reflection',
-          'confidence',
-          'distance',
-          'hitPoint',
-          'steps',
-          'polish',
-        ],
-      );
+      expect(ReflectionDebugView.values.map((v) => v.name), <String>[
+        'none',
+        'reflection',
+        'confidence',
+        'distance',
+        'hitPoint',
+        'steps',
+        'polish',
+      ]);
       for (final view in ReflectionDebugView.values) {
         expect(ReflectionDebugView.byName(view.name), same(view));
       }

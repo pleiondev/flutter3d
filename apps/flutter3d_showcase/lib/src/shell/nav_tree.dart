@@ -93,9 +93,8 @@ class _NavTreeState extends State<NavTree> {
       for (final Category category in Category.values)
         if (featuresOf(category).isNotEmpty)
           ExpansionTile(
-            initiallyExpanded: featuresOf(
-              category,
-            ).any((Feature f) => f.id == _currentId),
+            initiallyExpanded: featuresOf(category)
+                .any((Feature f) => f.id == _currentId),
             title: Text(category.title),
             children: <Widget>[
               for (final Feature f in featuresOf(category)) _row(f),

@@ -171,9 +171,9 @@ void main() {
   group('is refused', () {
     test('for a mesh baked without tiles', () {
       expect(
-        () => NavMesh.bake(
-          _walled(),
-        ).rebake(_broken(0), minX: 0, minZ: 0, maxX: 0.5, maxZ: 2),
+        () =>
+            NavMesh.bake(_walled())
+                .rebake(_broken(0), minX: 0, minZ: 0, maxX: 0.5, maxZ: 2),
         throwsStateError,
       );
     });

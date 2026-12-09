@@ -96,12 +96,11 @@ final class MaterialBuildException extends Flutter3dFormatException {
 /// Compiles one prepared stage to WGSL and reports the offsets glslang gave
 /// each uniform block member — `compileStage`'s answer, behind a seam a test
 /// can replace on a machine with neither compiler.
-typedef WgslStageCompiler =
-    CompiledStage Function(
-      PreparedStage stage, {
-      required String name,
-      required bool fragment,
-    });
+typedef WgslStageCompiler = CompiledStage Function(
+  PreparedStage stage, {
+  required String name,
+  required bool fragment,
+});
 
 /// The programs a material build runs, and the SDK token it stamps.
 ///

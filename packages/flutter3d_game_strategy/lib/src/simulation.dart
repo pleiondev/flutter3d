@@ -51,8 +51,11 @@ import 'unit.dart';
 /// its own speed: one where nothing holds it back.
 ///
 /// See [StrategySimulation.pace].
-typedef UnitPace =
-    double Function(StrategyUnit unit, double towardX, double towardZ);
+typedef UnitPace = double Function(
+  StrategyUnit unit,
+  double towardX,
+  double towardZ,
+);
 
 /// A shot fired in the step just taken: who fired it, and at whom.
 ///

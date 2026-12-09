@@ -84,9 +84,8 @@ Future<void> _pump(
     MaterialApp(
       theme: modelerTheme().copyWith(platform: TargetPlatform.macOS),
       builder: (BuildContext context, Widget? child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
       locale: locale,

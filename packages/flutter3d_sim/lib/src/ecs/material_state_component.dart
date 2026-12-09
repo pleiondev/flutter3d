@@ -149,9 +149,8 @@ final class MaterialStateComponent {
     }
     if (a is List<Object?> && b is List<Object?>) {
       return a.length == b.length &&
-          <int>[
-            for (var i = 0; i < a.length; i++) i,
-          ].every((i) => _sameJson(a[i], b[i]));
+          <int>[for (var i = 0; i < a.length; i++) i]
+              .every((i) => _sameJson(a[i], b[i]));
     }
     return a == b;
   }

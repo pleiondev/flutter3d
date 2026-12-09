@@ -43,25 +43,22 @@ void main() {
     }
   });
 
-  test(
-    'every ASTC value here is one of the two block sizes this repository carries',
-    () {
-      const eightByEight = {
-        TextureFormat.astc8x8LDR,
-        TextureFormat.astc8x8LDRSRGB,
-        TextureFormat.astc8x8HDR,
-      };
-      for (final format in compressed) {
-        if (!format.name.startsWith('astc')) continue;
-        final layout = format.blockLayout;
-        final expected = eightByEight.contains(format) ? 8 : 4;
-        expect(layout.blockWidth, expected, reason: '$format');
-        expect(layout.blockHeight, expected, reason: '$format');
-        // ASTC is always 128 bits a block, whatever its footprint.
-        expect(layout.bytesPerBlock, 16, reason: '$format');
-      }
-    },
-  );
+  test('every ASTC value here is one of the two block sizes this repository carries', () {
+    const eightByEight = {
+      TextureFormat.astc8x8LDR,
+      TextureFormat.astc8x8LDRSRGB,
+      TextureFormat.astc8x8HDR,
+    };
+    for (final format in compressed) {
+      if (!format.name.startsWith('astc')) continue;
+      final layout = format.blockLayout;
+      final expected = eightByEight.contains(format) ? 8 : 4;
+      expect(layout.blockWidth, expected, reason: '$format');
+      expect(layout.blockHeight, expected, reason: '$format');
+      // ASTC is always 128 bits a block, whatever its footprint.
+      expect(layout.bytesPerBlock, 16, reason: '$format');
+    }
+  });
 
   test('every BC and ETC2 value here is a 4x4 block', () {
     for (final format in compressed) {

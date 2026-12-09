@@ -106,85 +106,82 @@ void _blit(
 }
 
 void main() {
-  test(
-    'a 2x2 grid of tiles stitches into the whole frame, within one step',
-    () async {
-      final wholeDevice = CpuDevice(
-        width: _fullWidth,
-        height: _fullHeight,
-        shaders: CpuShaderLibrary(builtinCpuShaders()),
-      );
-      final wholeRenderer = Renderer.create(device: wholeDevice);
-      final whole = _scene(wholeDevice);
-      final reference = await _render(
-        wholeDevice,
-        wholeRenderer,
-        whole.camera,
-        whole.scene,
-        width: _fullWidth,
-        height: _fullHeight,
-      );
+  test('a 2x2 grid of tiles stitches into the whole frame, within one step', () async {
+    final wholeDevice = CpuDevice(
+      width: _fullWidth,
+      height: _fullHeight,
+      shaders: CpuShaderLibrary(builtinCpuShaders()),
+    );
+    final wholeRenderer = Renderer.create(device: wholeDevice);
+    final whole = _scene(wholeDevice);
+    final reference = await _render(
+      wholeDevice,
+      wholeRenderer,
+      whole.camera,
+      whole.scene,
+      width: _fullWidth,
+      height: _fullHeight,
+    );
 
-      final stitched = Uint8List(_fullWidth * _fullHeight * 4);
-      for (var tileY = 0; tileY < _tiles; tileY++) {
-        for (var tileX = 0; tileX < _tiles; tileX++) {
-          final tileDevice = CpuDevice(
-            width: _tileWidth,
-            height: _tileHeight,
-            shaders: CpuShaderLibrary(builtinCpuShaders()),
-          );
-          final tileRenderer = Renderer.create(device: tileDevice);
-          final tileScene = _scene(tileDevice);
-          // `_scene` already put this camera at the same eye and look-at as
-          // the reference's; only the projection changes here, to the one
-          // tile of it this iteration is answering for.
-          tileScene.camera.projection = TiledProjection(
-            whole.camera.projection,
-            tileX: tileX,
-            tileY: tileY,
-            tilesX: _tiles,
-            tilesY: _tiles,
-          );
+    final stitched = Uint8List(_fullWidth * _fullHeight * 4);
+    for (var tileY = 0; tileY < _tiles; tileY++) {
+      for (var tileX = 0; tileX < _tiles; tileX++) {
+        final tileDevice = CpuDevice(
+          width: _tileWidth,
+          height: _tileHeight,
+          shaders: CpuShaderLibrary(builtinCpuShaders()),
+        );
+        final tileRenderer = Renderer.create(device: tileDevice);
+        final tileScene = _scene(tileDevice);
+        // `_scene` already put this camera at the same eye and look-at as
+        // the reference's; only the projection changes here, to the one
+        // tile of it this iteration is answering for.
+        tileScene.camera.projection = TiledProjection(
+          whole.camera.projection,
+          tileX: tileX,
+          tileY: tileY,
+          tilesX: _tiles,
+          tilesY: _tiles,
+        );
 
-          final tile = await _render(
-            tileDevice,
-            tileRenderer,
-            tileScene.camera,
-            tileScene.scene,
-            width: _tileWidth,
-            height: _tileHeight,
-          );
-          _blit(
-            stitched,
-            tile,
-            tileX: tileX,
-            tileY: tileY,
-            tileWidth: _tileWidth,
-            tileHeight: _tileHeight,
-            fullWidth: _fullWidth,
-          );
-        }
+        final tile = await _render(
+          tileDevice,
+          tileRenderer,
+          tileScene.camera,
+          tileScene.scene,
+          width: _tileWidth,
+          height: _tileHeight,
+        );
+        _blit(
+          stitched,
+          tile,
+          tileX: tileX,
+          tileY: tileY,
+          tileWidth: _tileWidth,
+          tileHeight: _tileHeight,
+          fullWidth: _fullWidth,
+        );
       }
+    }
 
-      // Both cubes are on screen and off-axis, so a seam at the tile boundary
-      // — a projection built from the tile's own aspect instead of the whole
-      // frame's, or an off-by-one in the crop's own offset — moves real
-      // geometry across it rather than leaving a background pixel unchanged.
-      //
-      // **Within one step of a channel, not byte for byte.** A tile's
-      // projection is the whole frame's with a crop folded in, so the
-      // rasteriser interpolates through a different matrix and a value that
-      // sits on a rounding boundary can land either side of it. The test was
-      // byte for byte until the fallback normal lost its tilt, which moved one
-      // pixel of 172 800, at (145, 257), in the middle of a tile, by one step.
-      // A seam moves geometry, which is hundreds of pixels by far more than one.
-      final difference = compareFrames(
-        stitched,
-        reference,
-        channel: 1,
-        alpha: true,
-      );
-      expect(difference.differing, 0, reason: '$difference');
-    },
-  );
+    // Both cubes are on screen and off-axis, so a seam at the tile boundary
+    // — a projection built from the tile's own aspect instead of the whole
+    // frame's, or an off-by-one in the crop's own offset — moves real
+    // geometry across it rather than leaving a background pixel unchanged.
+    //
+    // **Within one step of a channel, not byte for byte.** A tile's
+    // projection is the whole frame's with a crop folded in, so the
+    // rasteriser interpolates through a different matrix and a value that
+    // sits on a rounding boundary can land either side of it. The test was
+    // byte for byte until the fallback normal lost its tilt, which moved one
+    // pixel of 172 800, at (145, 257), in the middle of a tile, by one step.
+    // A seam moves geometry, which is hundreds of pixels by far more than one.
+    final difference = compareFrames(
+      stitched,
+      reference,
+      channel: 1,
+      alpha: true,
+    );
+    expect(difference.differing, 0, reason: '$difference');
+  });
 }

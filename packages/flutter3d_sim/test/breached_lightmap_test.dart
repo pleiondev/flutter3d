@@ -150,9 +150,9 @@ void main() {
     // arithmetic: the unwrap is planar, so the atlas coordinate is affine in
     // the world position and four corners fix it everywhere on the rectangle.
     (double, double) expectedAt(Vector3 point) {
-      final corners = _frontFaces(
-        whole,
-      ).where((Vertex it) => (it.at.x < 0.0) == (point.x < 0.0)).toList();
+      final corners = _frontFaces(whole)
+          .where((Vertex it) => (it.at.x < 0.0) == (point.x < 0.0))
+          .toList();
       final left = corners.reduce(
         (Vertex a, Vertex b) => a.at.x < b.at.x ? a : b,
       );
@@ -198,9 +198,9 @@ void main() {
       // `layout.faceOf(face.brush, face.face)` rather than
       // `layout.faceOf(origins[face.brush], ...)`. Every index past the hole
       // has shifted, so the far wall reads a stranger's texels.
-      final after = _frontFaces(
-        rebuilt(),
-      ).where((Vertex it) => it.at.x < 0.0).toList();
+      final after = _frontFaces(rebuilt())
+          .where((Vertex it) => it.at.x < 0.0)
+          .toList();
       expect(after, hasLength(4), reason: 'the untouched wall, front face');
 
       for (final vertex in after) {
@@ -218,9 +218,9 @@ void main() {
       // Mutation: use `uvAt(at, su, sv)` for a measured face too. Each piece
       // then stretches the whole wall's atlas rectangle across itself, and
       // the four pieces of a breached wall each repeat the whole wall's light.
-      final after = _frontFaces(
-        rebuilt(),
-      ).where((Vertex it) => it.at.x > 0.0).toList();
+      final after = _frontFaces(rebuilt())
+          .where((Vertex it) => it.at.x > 0.0)
+          .toList();
       expect(after, hasLength(16), reason: 'four pieces, four corners each');
 
       for (final vertex in after) {

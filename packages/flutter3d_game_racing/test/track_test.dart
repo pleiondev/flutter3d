@@ -79,29 +79,26 @@ void main() {
       expect(frame.up.y, closeTo(1.0, 1e-9));
     });
 
-    test(
-      'camber raises the outside edge and leans the normal into the turn',
-      () {
-        // Mutation: rotate `right` and leave `up` alone. The road would tilt and
-        // its normal would not, so the load a car puts through a banked corner
-        // would still be straight down — the corner would look banked and drive
-        // flat, which is the one thing a banked corner is for.
-        final track = ring(bank: (_) => 0.15);
-        final frame = TrackFrame();
-        final outside = Vector3.zero();
-        final inside = Vector3.zero();
+    test('camber raises the outside edge and leans the normal into the turn', () {
+      // Mutation: rotate `right` and leave `up` alone. The road would tilt and
+      // its normal would not, so the load a car puts through a banked corner
+      // would still be straight down — the corner would look banked and drive
+      // flat, which is the one thing a banked corner is for.
+      final track = ring(bank: (_) => 0.15);
+      final frame = TrackFrame();
+      final outside = Vector3.zero();
+      final inside = Vector3.zero();
 
-        track
-          ..frameAt(0.0, frame)
-          ..surfacePoint(0.0, 6.0, outside)
-          ..surfacePoint(0.0, -6.0, inside);
+      track
+        ..frameAt(0.0, frame)
+        ..surfacePoint(0.0, 6.0, outside)
+        ..surfacePoint(0.0, -6.0, inside);
 
-        expect(outside.y, greaterThan(inside.y));
-        expect(frame.up.y, lessThan(1.0));
-        expect(frame.up.y, greaterThan(0.9));
-        expect(frame.forward.dot(frame.up), closeTo(0.0, 1e-9));
-      },
-    );
+      expect(outside.y, greaterThan(inside.y));
+      expect(frame.up.y, lessThan(1.0));
+      expect(frame.up.y, greaterThan(0.9));
+      expect(frame.forward.dot(frame.up), closeTo(0.0, 1e-9));
+    });
 
     test('the road surface is one flat ribbon across its width', () {
       // The whole reason the road is not made of boxes: across the track it must

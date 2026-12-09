@@ -437,17 +437,15 @@ Future<void> checkCubeArrayKeepsItsFaces(GraphicsDevice device) async {
   );
   final got = await _layer(device, cubes, 7);
   require(
-    <int>[
-      for (var i = 0; i < face.length; i++) i,
-    ].every((int i) => got[i] == face[i]),
+    <int>[for (var i = 0; i < face.length; i++) i]
+        .every((int i) => got[i] == face[i]),
     'face 1 of the second cube came back ${got.sublist(0, 8)}… after '
     '${face.sublist(0, 8)}… was written to layer 7',
   );
   final other = await _layer(device, cubes, 6);
   require(
-    !<int>[
-      for (var i = 0; i < face.length; i++) i,
-    ].every((int i) => other[i] == face[i]),
+    !<int>[for (var i = 0; i < face.length; i++) i]
+        .every((int i) => other[i] == face[i]),
     'layer 6 of a cube array holds what was written to layer 7',
   );
 }
@@ -480,9 +478,8 @@ Future<void> checkTexture3DKeepsItsSlices(GraphicsDevice device) async {
   for (final z in <int>[1, 2]) {
     final got = await _layer(device, volume, z);
     require(
-      <int>[
-        for (var i = 0; i < 64; i++) i,
-      ].every((int i) => got[i] == slices[z][i]),
+      <int>[for (var i = 0; i < 64; i++) i]
+          .every((int i) => got[i] == slices[z][i]),
       'slice $z of a 3D texture came back ${got.sublist(0, 8)}… where '
       '${slices[z].sublist(0, 8)}… was written',
     );
@@ -821,13 +818,11 @@ Future<void> checkZeroCopyTextureCarries(GraphicsDevice device) async {
       ByteData.sublistView(texels),
     );
     await shared.publish();
-    final got = (await device.readback(
-      shared.consumerTexture,
-    )).buffer.asUint8List();
+    final got = (await device.readback(shared.consumerTexture)).buffer
+        .asUint8List();
     require(
-      <int>[
-        for (var i = 0; i < texels.length; i++) i,
-      ].every((int i) => got[i] == texels[i]),
+      <int>[for (var i = 0; i < texels.length; i++) i]
+          .every((int i) => got[i] == texels[i]),
       'a zero-copy share handed the consumer ${got.sublist(0, 8)}… where '
       'the producer wrote ${texels.sublist(0, 8)}…',
     );

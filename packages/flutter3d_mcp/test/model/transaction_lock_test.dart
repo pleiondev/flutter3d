@@ -44,9 +44,8 @@ void main() {
         final session = sessionWithOneBlock();
         session.history.beginTransaction();
 
-        final call = toolNamed(
-          'rename',
-        ).runOn(session, <String, Object?>{'id': 1, 'to': 'agent-renamed'});
+        final call = toolNamed('rename')
+            .runOn(session, <String, Object?>{'id': 1, 'to': 'agent-renamed'});
 
         await Future<void>.value();
         // Still the name a person gave it — the tool call is waiting, not
@@ -65,43 +64,38 @@ void main() {
       'a command called with nothing open runs immediately, same as always',
       () async {
         final session = sessionWithOneBlock();
-        final answer = await toolNamed(
-          'rename',
-        ).runOn(session, <String, Object?>{'id': 1, 'to': 'agent-renamed'});
+        final answer = await toolNamed('rename')
+            .runOn(session, <String, Object?>{'id': 1, 'to': 'agent-renamed'});
 
         expect(answer.did, isTrue);
         expect(session.project[1]!.name, 'agent-renamed');
       },
     );
 
-    test(
-      'the queued command becomes its own step, not part of the drag it waited on',
-      () async {
-        final session = sessionWithOneBlock();
-        session.history.beginTransaction();
+    test('the queued command becomes its own step, not part of the drag it waited on', () async {
+      final session = sessionWithOneBlock();
+      session.history.beginTransaction();
 
-        final call = toolNamed(
-          'rename',
-        ).runOn(session, <String, Object?>{'id': 1, 'to': 'agent-renamed'});
+      final call = toolNamed('rename')
+          .runOn(session, <String, Object?>{'id': 1, 'to': 'agent-renamed'});
 
-        // The drag itself moves the object, several times, the way a pointer
-        // dragged across several frames does — all still inside the one
-        // transaction the rename above is waiting on.
-        session.history.run(MoveBy(Vector3(1, 0, 0)));
-        session.history.run(MoveBy(Vector3(0, 1, 0)));
-        session.history.endTransaction();
-        await call;
+      // The drag itself moves the object, several times, the way a pointer
+      // dragged across several frames does — all still inside the one
+      // transaction the rename above is waiting on.
+      session.history.run(MoveBy(Vector3(1, 0, 0)));
+      session.history.run(MoveBy(Vector3(0, 1, 0)));
+      session.history.endTransaction();
+      await call;
 
-        // Two steps: the drag's own move (named for the first command inside
-        // it) and the agent's rename, separately — not one step carrying
-        // both, which is what landing inside the open transaction would have
-        // produced.
-        expect(session.history.journal.map((c) => c.name), <String>[
-          'moveBy',
-          'rename',
-        ]);
-      },
-    );
+      // Two steps: the drag's own move (named for the first command inside
+      // it) and the agent's rename, separately — not one step carrying
+      // both, which is what landing inside the open transaction would have
+      // produced.
+      expect(session.history.journal.map((c) => c.name), <String>[
+        'moveBy',
+        'rename',
+      ]);
+    });
   });
 
   group("mcp-14n's own lock, over import", () {

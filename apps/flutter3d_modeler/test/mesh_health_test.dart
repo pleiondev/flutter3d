@@ -100,9 +100,9 @@ void main() {
       fillHoles(mesh);
       mesh.endStep();
       expect(
-        MeshChecks(
-          mesh,
-        ).all().where((MeshIssue it) => it.kind == MeshIssueKind.boundaryEdge),
+        MeshChecks(mesh)
+            .all()
+            .where((MeshIssue it) => it.kind == MeshIssueKind.boundaryEdge),
         isEmpty,
       );
     });

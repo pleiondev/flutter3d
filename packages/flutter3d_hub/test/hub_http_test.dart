@@ -162,9 +162,8 @@ void main() {
     final cache = DirectoryHubCache(scratch.path);
     final reference = HubReference.parse('$_lamp@1');
     Directory('${scratch.path}/models').createSync(recursive: true);
-    File(
-      '${scratch.path}/models/$_lamp@1.json',
-    ).writeAsStringSync(jsonEncode(<String, Object?>{'protocol': '1.0'}));
+    File('${scratch.path}/models/$_lamp@1.json')
+        .writeAsStringSync(jsonEncode(<String, Object?>{'protocol': '1.0'}));
     expect(await cache.model(reference), isNull);
   });
 }

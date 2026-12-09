@@ -31,9 +31,8 @@ export 'preview_capture_io.dart'
 /// `ModelerScreen.previewCapturer` is where a test hands in a fake instead —
 /// the same "one shape, real implementation on one side and a fake standing
 /// in for it on the other" `CabinetSourceSender` beside it already is.
-typedef PreviewCapturer =
-    Future<void> Function({
-      required int modelId,
-      required String sourceSha,
-      required String csrf,
-    });
+typedef PreviewCapturer = Future<void> Function({
+  required int modelId,
+  required String sourceSha,
+  required String csrf,
+});

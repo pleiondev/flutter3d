@@ -46,9 +46,9 @@ int _qualifier(String layout, String name, String stage) {
 void main() {
   final root = packageRoot('flutter3d_shaders');
   final shaders = '$root/shaders';
-  final manifest =
-      jsonDecode(File('$shaders/flutter3d.compute.json').readAsStringSync())
-          as Map<String, Object?>;
+  final manifest = jsonDecode(
+    File('$shaders/flutter3d.compute.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   final sources = <String, String>{
     for (final file
         in Directory(shaders)

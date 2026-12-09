@@ -30,9 +30,12 @@ Staged _staged(int cars) {
 
 // A variable, so the presenter's parameter types come from `FramePresenter`.
 // ignore: prefer_function_declarations_over_variables
-final FramePresenter _noPresenter =
-    (device, frame, {fit = BoxFit.contain, quality = FilterQuality.low}) =>
-        const SizedBox.expand();
+final FramePresenter _noPresenter = (
+  device,
+  frame, {
+  fit = BoxFit.contain,
+  quality = FilterQuality.low,
+}) => const SizedBox.expand();
 
 void main() {
   test(

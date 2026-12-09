@@ -841,9 +841,8 @@ class _ModelerScreenState extends State<ModelerScreen>
     if (undo != _undoShown) setState(() => _undoShown = undo);
     // `MorphsPanel`'s key indicator reads the playhead during build, so a
     // playing clip rebuilds the screen once per animation frame — only then.
-    if (_state case ModelerReady(
-      mode: ModelerMode.animation,
-    ) when _frame.value != _frameShown) {
+    if (_state case ModelerReady(mode: ModelerMode.animation)
+        when _frame.value != _frameShown) {
       setState(() => _frameShown = _frame.value);
     }
     // The viewports, not the screen: panels, outliner and fields change on

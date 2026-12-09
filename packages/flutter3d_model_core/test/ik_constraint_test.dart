@@ -118,40 +118,37 @@ void main() {
       expect(midDown.y, lessThan(-0.1));
     });
 
-    test(
-      'a target farther than the chain can reach still gives a finite, fully-extended answer',
-      () {
-        final project = _straightChain();
-        final constraint = IkConstraint(
-          rootJointId: 1,
-          midJointId: 2,
-          effectorJointId: 3,
-          target: Vector3(50, 0, 0),
-          pole: Vector3(0, 1, 0),
-        );
+    test('a target farther than the chain can reach still gives a finite, fully-extended answer', () {
+      final project = _straightChain();
+      final constraint = IkConstraint(
+        rootJointId: 1,
+        midJointId: 2,
+        effectorJointId: 3,
+        target: Vector3(50, 0, 0),
+        pole: Vector3(0, 1, 0),
+      );
 
-        final solved = resolveIkConstraint(
-          project: project,
-          constraint: constraint,
-        );
+      final solved = resolveIkConstraint(
+        project: project,
+        constraint: constraint,
+      );
 
-        expect(solved.root.x.isFinite, isTrue);
-        expect(solved.root.y.isFinite, isTrue);
-        expect(solved.mid.x.isFinite, isTrue);
-        expect(solved.mid.y.isFinite, isTrue);
+      expect(solved.root.x.isFinite, isTrue);
+      expect(solved.root.y.isFinite, isTrue);
+      expect(solved.mid.x.isFinite, isTrue);
+      expect(solved.mid.y.isFinite, isTrue);
 
-        final effector = _effectorPosition(
-          project,
-          constraint,
-          solved.root,
-          solved.mid,
-        );
-        // Fully extended: the chain's own two unit bones straightened toward
-        // the target, not folded, not `NaN`, not left where they started.
-        expect(effector.length, closeTo(2.0, 1e-3));
-        expect(effector.x, greaterThan(1.9));
-      },
-    );
+      final effector = _effectorPosition(
+        project,
+        constraint,
+        solved.root,
+        solved.mid,
+      );
+      // Fully extended: the chain's own two unit bones straightened toward
+      // the target, not folded, not `NaN`, not left where they started.
+      expect(effector.length, closeTo(2.0, 1e-3));
+      expect(effector.x, greaterThan(1.9));
+    });
 
     test("anim-31n's own acceptance: sweeping the target past full extension "
         'gives no jitter — the elbow moves continuously, not in a jump', () {
@@ -283,72 +280,65 @@ void main() {
   });
 
   group('bakeIk', () {
-    test(
-      "anim-15's own acceptance, baked: the effector stays within 1e-3 across the clip",
-      () {
-        final project = _straightChain();
-        final constraint = IkConstraint(
-          rootJointId: 1,
-          midJointId: 2,
-          effectorJointId: 3,
-          target: Vector3(1.5, 0.5, 0),
-          pole: Vector3(0, 1, 0),
-        );
+    test("anim-15's own acceptance, baked: the effector stays within 1e-3 across the clip", () {
+      final project = _straightChain();
+      final constraint = IkConstraint(
+        rootJointId: 1,
+        midJointId: 2,
+        effectorJointId: 3,
+        target: Vector3(1.5, 0.5, 0),
+        pole: Vector3(0, 1, 0),
+      );
 
-        // A clip a second long — root sits at identity the whole time, which is
-        // enough to give the bake a duration to sample across; the point of
-        // this test is what `bakeIk` writes, not what the source clip already
-        // held.
-        final identity = Float32List.fromList(<double>[0, 0, 0, 1, 0, 0, 0, 1]);
-        final times = Float32List.fromList(<double>[0, 1]);
-        final clip = ProjectClip(
-          tracks: <ProjectTrack>[
-            ProjectTrack(
-              objectId: 1,
-              track: AnimationTrack(
-                nodeIndex: 0,
-                path: AnimationPath.rotation,
-                interpolation: AnimationInterpolation.linear,
-                times: times,
-                values: identity,
-                componentCount: 4,
-              ),
+      // A clip a second long — root sits at identity the whole time, which is
+      // enough to give the bake a duration to sample across; the point of
+      // this test is what `bakeIk` writes, not what the source clip already
+      // held.
+      final identity = Float32List.fromList(<double>[0, 0, 0, 1, 0, 0, 0, 1]);
+      final times = Float32List.fromList(<double>[0, 1]);
+      final clip = ProjectClip(
+        tracks: <ProjectTrack>[
+          ProjectTrack(
+            objectId: 1,
+            track: AnimationTrack(
+              nodeIndex: 0,
+              path: AnimationPath.rotation,
+              interpolation: AnimationInterpolation.linear,
+              times: times,
+              values: identity,
+              componentCount: 4,
             ),
-          ],
+          ),
+        ],
+      );
+
+      final baked = bakeIk(
+        project: project,
+        clip: clip,
+        constraint: constraint,
+        fps: 30,
+      );
+
+      final rootTrack = baked.tracks.firstWhere((t) => t.objectId == 1).track;
+      final midTrack = baked.tracks.firstWhere((t) => t.objectId == 2).track;
+
+      for (final time in <double>[0.0, 0.25, 0.5, 0.75, 1.0]) {
+        final rootOut = Float32List(4);
+        final midOut = Float32List(4);
+        rootTrack.sample(time, rootOut);
+        midTrack.sample(time, midOut);
+        final root = Quaternion(rootOut[0], rootOut[1], rootOut[2], rootOut[3])
+          ..normalize();
+        final mid = Quaternion(midOut[0], midOut[1], midOut[2], midOut[3])
+          ..normalize();
+        final effector = _effectorPosition(project, constraint, root, mid);
+        expect(
+          (effector - constraint.target).length,
+          lessThan(1e-3),
+          reason: 'at t=$time',
         );
-
-        final baked = bakeIk(
-          project: project,
-          clip: clip,
-          constraint: constraint,
-          fps: 30,
-        );
-
-        final rootTrack = baked.tracks.firstWhere((t) => t.objectId == 1).track;
-        final midTrack = baked.tracks.firstWhere((t) => t.objectId == 2).track;
-
-        for (final time in <double>[0.0, 0.25, 0.5, 0.75, 1.0]) {
-          final rootOut = Float32List(4);
-          final midOut = Float32List(4);
-          rootTrack.sample(time, rootOut);
-          midTrack.sample(time, midOut);
-          final root = Quaternion(
-            rootOut[0],
-            rootOut[1],
-            rootOut[2],
-            rootOut[3],
-          )..normalize();
-          final mid = Quaternion(midOut[0], midOut[1], midOut[2], midOut[3])
-            ..normalize();
-          final effector = _effectorPosition(project, constraint, root, mid);
-          expect(
-            (effector - constraint.target).length,
-            lessThan(1e-3),
-            reason: 'at t=$time',
-          );
-        }
-      },
-    );
+      }
+    });
 
     test(
       'tracks for joints outside the constraint survive baking untouched',

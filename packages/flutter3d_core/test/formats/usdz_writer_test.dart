@@ -143,16 +143,14 @@ void main() {
       // `faceVertexIndices` (or the reverse) — Box.glb's 24 points and 36
       // indices are different enough numbers that only writing the right
       // one of each passes both.
-      final pointMatch = RegExp(
-        r'point3f\[\] points = \[([^\]]*)\]',
-      ).firstMatch(usda);
+      final pointMatch = RegExp(r'point3f\[\] points = \[([^\]]*)\]')
+          .firstMatch(usda);
       expect(pointMatch, isNotNull);
       final points = pointMatch!.group(1)!.split('), (').length;
       expect(points, mesh.vertexCount);
 
-      final indexMatch = RegExp(
-        r'int\[\] faceVertexIndices = \[([^\]]*)\]',
-      ).firstMatch(usda);
+      final indexMatch = RegExp(r'int\[\] faceVertexIndices = \[([^\]]*)\]')
+          .firstMatch(usda);
       expect(indexMatch, isNotNull);
       final indices = indexMatch!.group(1)!.split(', ').length;
       expect(indices, mesh.indices.length);

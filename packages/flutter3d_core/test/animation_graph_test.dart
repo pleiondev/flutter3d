@@ -1068,9 +1068,8 @@ void main() {
         contains('needs a number'),
       );
       expect(
-        problems(
-          blending('speed', const <BlendPoint>[BlendPoint(0, 'walk')]),
-        ).single,
+        problems(blending('speed', const <BlendPoint>[BlendPoint(0, 'walk')]))
+            .single,
         contains('at least two'),
       );
       expect(

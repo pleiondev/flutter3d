@@ -136,11 +136,10 @@ export 'src/xr_checks.dart' show xrChecks;
 /// that were here first exactly nothing: a factory that returns a device is
 /// still a factory that returns a `FutureOr` of one, and none of their call
 /// sites changed.
-typedef DeviceFactory =
-    FutureOr<GraphicsDevice> Function({
-      required int width,
-      required int height,
-    });
+typedef DeviceFactory = FutureOr<GraphicsDevice> Function({
+  required int width,
+  required int height,
+});
 
 /// Raised by a check the backend did not satisfy.
 final class ConformanceFailureException extends CapabilityException {

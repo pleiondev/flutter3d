@@ -258,9 +258,8 @@ material Flat { fragment { return vec4(albedo, 1.0); } }
       // Mutation: describe it as a material lighting itself. The renderer
       // would leave the environment and the metallic-roughness map unbound,
       // a refused draw on WebGL2 and a crash on Metal.
-      final model = describeMaterial(
-        parseMaterial(_sheen),
-      ).lightingModel(label: 'Sheen', shaderName: 'Sheen');
+      final model = describeMaterial(parseMaterial(_sheen))
+          .lightingModel(label: 'Sheen', shaderName: 'Sheen');
       expect(model.usesEnvironment, LightingModel.pbr.usesEnvironment);
       expect(
         model.usesMetallicRoughnessMap,

@@ -705,9 +705,8 @@ class PropertiesPanel extends StatelessWidget {
                   // From the theme's own label role rather than a fresh `TextStyle`,
                   // which would carry no family — see `theme.dart`'s own
                   // text-theme comment for what that cost.
-                  textStyle: Theme.of(
-                    context,
-                  ).textTheme.labelMedium?.copyWith(fontSize: 12),
+                  textStyle: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(fontSize: 12),
                 ),
                 child: Text(_viewName(l, view)),
               ),
@@ -947,12 +946,11 @@ class PropertiesPanel extends StatelessWidget {
               // be clicked before it says anything.
               initiallyExpanded: true,
               graph: activeMaterialRow?.graph ?? const TextureGraph(),
-              onAddNode:
-                  (
-                    String kind,
-                    Map<String, Object?> fields,
-                    NodePosition position,
-                  ) => onAddTextureNode(activeMaterial, kind, fields, position),
+              onAddNode: (
+                String kind,
+                Map<String, Object?> fields,
+                NodePosition position,
+              ) => onAddTextureNode(activeMaterial, kind, fields, position),
               onLink: (int nodeId, String input, int from) =>
                   onLinkTextureNode(activeMaterial, nodeId, input, from),
               onUnlink: (int nodeId, String input) =>

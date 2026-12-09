@@ -600,64 +600,53 @@ void main() async {
     }
   });
 
-  test(
-    'quitting halfway and coming back is the same run, through the file',
-    () async {
-      // **The end of E5, joined up.** The package proves that `save`/`restore`
-      // carries the state; this proves that the game's own path carries it —
-      // a real level, a real run, a real file on disk, and a second world built
-      // from scratch the way a relaunch builds one.
-      //
-      // Mutation: write `sim.save()` but restore into a world whose entities were
-      // never spawned, or drop the level name from the file. The purse survives
-      // and the world does not, which is exactly the class of bug the whole stage
-      // is about.
-      final temporary = Directory.systemTemp.createTempSync(
-        'platformer_resume',
-      );
-      addTearDown(() => temporary.deleteSync(recursive: true));
-      final saves = SaveFile(
-        appName: 'platformer',
-        storage: FileStorage(appName: 'platformer', directory: temporary),
-      );
+  test('quitting halfway and coming back is the same run, through the file', () async {
+    // **The end of E5, joined up.** The package proves that `save`/`restore`
+    // carries the state; this proves that the game's own path carries it —
+    // a real level, a real run, a real file on disk, and a second world built
+    // from scratch the way a relaunch builds one.
+    //
+    // Mutation: write `sim.save()` but restore into a world whose entities were
+    // never spawned, or drop the level name from the file. The purse survives
+    // and the world does not, which is exactly the class of bug the whole stage
+    // is about.
+    final temporary = Directory.systemTemp.createTempSync('platformer_resume');
+    addTearDown(() => temporary.deleteSync(recursive: true));
+    final saves = SaveFile(
+      appName: 'platformer',
+      storage: FileStorage(appName: 'platformer', directory: temporary),
+    );
 
-      final first = _Game();
-      _playThrough(first, steps: 1800);
-      expect(
-        first.runner.purse['coin'],
-        greaterThan(0),
-        reason: 'nothing had happened yet, so nothing is under test',
-      );
+    final first = _Game();
+    _playThrough(first, steps: 1800);
+    expect(
+      first.runner.purse['coin'],
+      greaterThan(0),
+      reason: 'nothing had happened yet, so nothing is under test',
+    );
 
-      await saves.write('assets/levels/first_steps.json', first.sim.save());
+    await saves.write('assets/levels/first_steps.json', first.sim.save());
 
-      final read = (await saves.read())?.record;
-      expect(read, isNotNull);
-      expect(read!.level, 'assets/levels/first_steps.json');
+    final read = (await saves.read())?.record;
+    expect(read, isNotNull);
+    expect(read!.level, 'assets/levels/first_steps.json');
 
-      final second = _Game()..sim.restore(read.run);
+    final second = _Game()..sim.restore(read.run);
 
-      expect(second.runner.purse['coin'], first.runner.purse['coin']);
-      expect(second.sim.deaths, first.sim.deaths);
-      expect(
-        second.sim.elapsedSeconds,
-        closeTo(first.sim.elapsedSeconds, 1e-6),
-      );
-      expect(second.runner.position.z, closeTo(first.runner.position.z, 0.01));
-      expect(
-        second.sim.respawnPoint.z,
-        closeTo(first.sim.respawnPoint.z, 0.01),
-      );
+    expect(second.runner.purse['coin'], first.runner.purse['coin']);
+    expect(second.sim.deaths, first.sim.deaths);
+    expect(second.sim.elapsedSeconds, closeTo(first.sim.elapsedSeconds, 1e-6));
+    expect(second.runner.position.z, closeTo(first.runner.position.z, 0.01));
+    expect(second.sim.respawnPoint.z, closeTo(first.sim.respawnPoint.z, 0.01));
 
-      // And the world came back with it: a coin already taken is still gone, so
-      // walking the level again does not pay twice.
-      final taken = <Collectible>[
-        for (final m in second.mechanisms.all)
-          if (m is Collectible && m.isTaken) m,
-      ];
-      expect(taken, hasLength(first.runner.purse['coin']));
-    },
-  );
+    // And the world came back with it: a coin already taken is still gone, so
+    // walking the level again does not pay twice.
+    final taken = <Collectible>[
+      for (final m in second.mechanisms.all)
+        if (m is Collectible && m.isTaken) m,
+    ];
+    expect(taken, hasLength(first.runner.purse['coin']));
+  });
 
   test('nothing in it can kill you', () {
     // The claim the file's own header makes: every pit has a floor and a stair,

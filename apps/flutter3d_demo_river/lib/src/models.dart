@@ -273,13 +273,13 @@ MeshData bridgeHalfMesh(double length) {
 /// sides and a post at each end, centred on the origin at deck height.
 MeshData shieldMesh(double span) => MeshData.merge(<MeshData>[
   for (final side in <double>[-1.0, 1.0]) ...<MeshData>[
-    CuboidShape(
-      size: Vector3(span, 0.12, 0.12),
-    ).build().transformed(_at(0.0, 0.62, side * 1.25)),
+    CuboidShape(size: Vector3(span, 0.12, 0.12))
+        .build()
+        .transformed(_at(0.0, 0.62, side * 1.25)),
     for (final end in <double>[-1.0, 1.0])
-      CuboidShape(
-        size: Vector3(0.14, 1.1, 0.14),
-      ).build().transformed(_at(end * span / 2.0, 0.3, side * 1.25)),
+      CuboidShape(size: Vector3(0.14, 1.1, 0.14))
+          .build()
+          .transformed(_at(end * span / 2.0, 0.3, side * 1.25)),
   ],
 ]);
 
@@ -302,9 +302,10 @@ MeshData depotMesh() => MeshData.merge(<MeshData>[
 ]);
 
 /// A shot: a short bright rod, nose along -Z.
-MeshData shotMesh() => CuboidShape(
-  size: Vector3(0.14, 0.14, 0.9),
-).build().withColor(LinearColor.fromSrgb(1.0, 0.9, 0.4));
+MeshData shotMesh() =>
+    CuboidShape(size: Vector3(0.14, 0.14, 0.9))
+        .build()
+        .withColor(LinearColor.fromSrgb(1.0, 0.9, 0.4));
 
 /// A helicopter's bullet: a long rod along Z, white, for its material to
 /// colour. Long so it reads as a streak coming at the jet from eleven

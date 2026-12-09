@@ -308,9 +308,8 @@ final class _Dim {
   bool operator ==(Object other) =>
       other is _Dim &&
       other.boolean == boolean &&
-      Iterable<int>.generate(
-        count,
-      ).every((i) => exponents[i] == other.exponents[i]);
+      Iterable<int>.generate(count)
+          .every((i) => exponents[i] == other.exponents[i]);
 
   @override
   int get hashCode => Object.hash(Object.hashAll(exponents), boolean);
@@ -830,9 +829,8 @@ final class ExpressionBytecode {
         16 +
         constants.length * 8 +
         _dimensions.length * (_Dim.count + 1) +
-        <int>[
-          for (final name in names) 8 + name.length,
-        ].fold<int>(0, (a, b) => a + b) +
+        <int>[for (final name in names) 8 + name.length]
+            .fold<int>(0, (a, b) => a + b) +
         code.length * 2;
     final bytes = ByteData(size);
     var at = 0;

@@ -309,10 +309,9 @@ extension _ProbePasses on Renderer {
     if (boxed >= 2 && shader != null) {
       for (final node in scene.meshes) {
         if (!node.isVisibleInHierarchy) continue;
-        if (probes.boxedAt(node.sceneBoundsCenter) case (
-          final first,
-          final _ProbeBlendKey key,
-        ) when !blended.containsKey(key)) {
+        if (probes.boxedAt(node.sceneBoundsCenter)
+            case (final first, final _ProbeBlendKey key)
+            when !blended.containsKey(key)) {
           final second = probes.bindings.firstWhere(
             (p) => identical(p.node, key.second),
           );

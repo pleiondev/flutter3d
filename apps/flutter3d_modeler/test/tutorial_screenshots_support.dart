@@ -330,9 +330,8 @@ Future<void> launchModeller(
             valueListenable: _viewportPixelRatio,
             builder: (BuildContext context, double ratio, Widget? child) =>
                 MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(devicePixelRatio: ratio),
+                  data: MediaQuery.of(context)
+                      .copyWith(devicePixelRatio: ratio),
                   child: child!,
                 ),
             child: child,

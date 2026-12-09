@@ -117,9 +117,8 @@ void main() {
   final rest = identityJoints(jointCount);
   final moved = identityJoints(jointCount);
   for (var j = 0; j < jointCount; j++) {
-    Matrix4.translation(
-      Vector3(0, 0.1 * (j.isEven ? 1 : -1), 0),
-    ).copyIntoArray(moved, j * 16);
+    Matrix4.translation(Vector3(0, 0.1 * (j.isEven ? 1 : -1), 0))
+        .copyIntoArray(moved, j * 16);
   }
   print('');
   print('$side x $side grid: ${mesh.vertexCount} vertices, $jointCount joints');

@@ -74,13 +74,9 @@ void main() {
           targetDirectory: target.path,
         );
 
-        final level =
-            jsonDecode(
-                  File(
-                    '${target.path}/assets/levels/first.json',
-                  ).readAsStringSync(),
-                )
-                as Map<String, Object?>;
+        final level = jsonDecode(
+          File('${target.path}/assets/levels/first.json').readAsStringSync(),
+        ) as Map<String, Object?>;
         // `_disown` (in `scaffold.dart`) strips `generatedBy` so the level
         // belongs to whoever scaffolded it, not to the Python script that
         // built the template — the same check `scaffold_test.dart` in
@@ -96,11 +92,9 @@ void main() {
           targetDirectory: target.path,
         );
 
-        final manifest =
-            jsonDecode(
-                  File('$_templatesRoot/$genre/index.json').readAsStringSync(),
-                )
-                as Map<String, Object?>;
+        final manifest = jsonDecode(
+          File('$_templatesRoot/$genre/index.json').readAsStringSync(),
+        ) as Map<String, Object?>;
         final files = manifest['files']! as Map<String, Object?>;
         for (final destination in files.values.cast<String>()) {
           expect(

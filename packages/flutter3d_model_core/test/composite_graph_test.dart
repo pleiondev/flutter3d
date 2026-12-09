@@ -68,9 +68,8 @@ void main() {
   group('switching a pass', () {
     test('keeps its numbers, so switching it back brings them with it', () {
       final RenderSettings from = lit();
-      final CompositeGraph off = CompositeGraph.of(
-        from,
-      ).withPass(CompositePass.bloom, on: false);
+      final CompositeGraph off = CompositeGraph.of(from)
+          .withPass(CompositePass.bloom, on: false);
       final RenderSettings without = off.settings(from);
 
       expect(without.bloom.enabled, isFalse);
@@ -127,9 +126,8 @@ void main() {
     });
 
     test('switching a pass dirties from that pass on', () {
-      final CompositeGraph graph = CompositeGraph.of(
-        lit(),
-      ).withPass(CompositePass.ambientOcclusion, on: true);
+      final CompositeGraph graph = CompositeGraph.of(lit())
+          .withPass(CompositePass.ambientOcclusion, on: true);
       expect(graph.dirty, contains(CompositePass.ambientOcclusion));
       expect(graph.dirty, contains(CompositePass.bloom));
       expect(graph.dirty, isNot(contains(CompositePass.scene)));

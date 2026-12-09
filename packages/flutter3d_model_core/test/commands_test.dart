@@ -2480,9 +2480,8 @@ void main() {
       // command hands back the project unchanged as a success — so a step that
       // moved nothing goes on the stack and the ⌘Z after it does nothing
       // anybody can see.
-      final Outcome scaled = const ScaleBy(
-        2,
-      ).apply(cubes(1), const ProjectSelection(objects: <int>[7]));
+      final Outcome scaled = const ScaleBy(2)
+          .apply(cubes(1), const ProjectSelection(objects: <int>[7]));
       expect(scaled.isOk, isFalse);
       expect(scaled.refused, contains('nothing is selected to scale'));
 
@@ -3795,41 +3794,38 @@ void main() {
       },
     );
 
-    test(
-      'KeyShape records the current weights at frame 10 (10/30 s), sampled back',
-      () {
-        final history = edited();
-        history.run(const AddShapeFromMesh(id: 1, shapeName: 'a'));
-        history.run(const AddShapeFromMesh(id: 1, shapeName: 'b'));
-        history.run(const SetShapeWeight(id: 1, shapeIndex: 0, weight: 0.25));
-        history.run(const SetShapeWeight(id: 1, shapeIndex: 1, weight: 0.75));
+    test('KeyShape records the current weights at frame 10 (10/30 s), sampled back', () {
+      final history = edited();
+      history.run(const AddShapeFromMesh(id: 1, shapeName: 'a'));
+      history.run(const AddShapeFromMesh(id: 1, shapeName: 'b'));
+      history.run(const SetShapeWeight(id: 1, shapeIndex: 0, weight: 0.25));
+      history.run(const SetShapeWeight(id: 1, shapeIndex: 1, weight: 0.75));
 
-        final withClip = history.project.copyWith(
-          clips: const <ProjectClip>[
-            ProjectClip(name: 'idle', tracks: <ProjectTrack>[]),
-          ],
-        );
-        final replayed = ModelHistory(withClip)..selection = history.selection;
+      final withClip = history.project.copyWith(
+        clips: const <ProjectClip>[
+          ProjectClip(name: 'idle', tracks: <ProjectTrack>[]),
+        ],
+      );
+      final replayed = ModelHistory(withClip)..selection = history.selection;
 
-        const frame = 10;
-        const fps = 30.0;
-        const time = frame / fps;
-        expect(
-          replayed.run(const KeyShape(id: 1, clipIndex: 0, timeSeconds: time)),
-          isNull,
-        );
+      const frame = 10;
+      const fps = 30.0;
+      const time = frame / fps;
+      expect(
+        replayed.run(const KeyShape(id: 1, clipIndex: 0, timeSeconds: time)),
+        isNull,
+      );
 
-        final track = replayed.project.clips.single.tracks.single;
-        expect(track.objectId, 1);
-        expect(track.track.path, AnimationPath.weights);
-        expect(track.track.componentCount, 2);
+      final track = replayed.project.clips.single.tracks.single;
+      expect(track.objectId, 1);
+      expect(track.track.path, AnimationPath.weights);
+      expect(track.track.componentCount, 2);
 
-        final out = Float32List(2);
-        track.track.sample(time, out);
-        expect(out[0], closeTo(0.25, 1e-6));
-        expect(out[1], closeTo(0.75, 1e-6));
-      },
-    );
+      final out = Float32List(2);
+      track.track.sample(time, out);
+      expect(out[0], closeTo(0.25, 1e-6));
+      expect(out[1], closeTo(0.75, 1e-6));
+    });
 
     test('DeleteShape does not break the weights AnimationTrack: the remaining '
         'components sample at their new positions', () {

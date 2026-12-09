@@ -28,10 +28,8 @@ const List<Feature> viewInputFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.1',
-        note:
-            'Through the orthographic lens the box\'s highlight stays put as the camera pans: light is measured against the view axis rather than from the eye\'s position.',
-        evidence:
-            'An orthographic camera no longer reads its eye as a point the light travels to.',
+        note: 'Through the orthographic lens the box\'s highlight stays put as the camera pans: light is measured against the view axis rather than from the eye\'s position.',
+        evidence: 'An orthographic camera no longer reads its eye as a point the light travels to.',
       ),
     ],
   ),
@@ -106,8 +104,7 @@ const List<Feature> viewInputFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A ray tests an instanced batch a copy at a time and names the copy it hit, so a ray between two copies misses; the page drops rays on a row of crates.',
+        note: 'A ray tests an instanced batch a copy at a time and names the copy it hit, so a ray between two copies misses; the page drops rays on a row of crates.',
         evidence: 'A ray finds the copy it hit.',
       ),
     ],
@@ -128,8 +125,7 @@ const List<Feature> viewInputFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A pick answers how far away the drawn pixel is and where it lands in the scene, and which copy of a batch it hit; the page asks for the whole PickResult.',
+        note: 'A pick answers how far away the drawn pixel is and where it lands in the scene, and which copy of a batch it hit; the page asks for the whole PickResult.',
         evidence: 'A pick says how far away it landed',
       ),
     ],
@@ -152,8 +148,7 @@ const List<Feature> viewInputFeatures = <Feature>[
     id: 'photo-mode',
     title: 'Photo mode',
     category: Category.viewInput,
-    summary:
-        'The world paused, a free camera that cannot leave the level, filters over the game\'s look, and a picture of any size drawn in tiles.',
+    summary: 'The world paused, a free camera that cannot leave the level, filters over the game\'s look, and a picture of any size drawn in tiles.',
     since: '1.0.0-rc.1',
     evidence: 'A photo of any size.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
@@ -161,8 +156,7 @@ const List<Feature> viewInputFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A photo can keep the frame\'s coverage, a cut-out with its background transparent, or keep its glow over it; the page takes a small cut-out.',
+        note: 'A photo can keep the frame\'s coverage, a cut-out with its background transparent, or keep its glow over it; the page takes a small cut-out.',
         evidence: 'An open `PhotoAlpha`, `opaque` by default;',
       ),
     ],
@@ -242,8 +236,7 @@ const List<Feature> viewInputFeatures = <Feature>[
     id: 'instance-picking',
     title: 'Picking one copy of a batch',
     category: Category.viewInput,
-    summary:
-        'A tap on four hundred blocks drawn as one batch names the block under it, outlines that block alone and says how far away it landed.',
+    summary: 'A tap on four hundred blocks drawn as one batch names the block under it, outlines that block alone and says how far away it landed.',
     since: '1.0.0-rc.3',
     evidence: 'A tap names the copy it hit.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',

@@ -66,9 +66,8 @@ void main() {
       'GrassVertexInstanced',
       'GrassVertexLightmapped',
     ]);
-    final model = describeMaterial(
-      program,
-    ).lightingModel(label: 'Grass', shaderName: 'Grass');
+    final model = describeMaterial(program)
+        .lightingModel(label: 'Grass', shaderName: 'Grass');
     expect(model.vertexVariants, <VertexStageVariant>{
       VertexStageVariant.instanced,
       VertexStageVariant.lightmapped,

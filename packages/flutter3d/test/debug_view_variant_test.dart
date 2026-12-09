@@ -74,11 +74,13 @@ import 'package:flutter_test/flutter_test.dart';
 List<({String stage, Float32List view})> _litBinds(FakeBackend device) => [
   for (final pass in device.passes)
     for (final command in pass.commands)
-      if (command case RecordedUniformBlock(
-        :final shader,
-        block: 'FragInfo',
-        :final members,
-      ) when members.containsKey('debug_view'))
+      if (command
+          case RecordedUniformBlock(
+            :final shader,
+            block: 'FragInfo',
+            :final members,
+          )
+          when members.containsKey('debug_view'))
         (stage: shader.name, view: members['debug_view']!),
 ];
 

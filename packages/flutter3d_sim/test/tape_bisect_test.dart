@@ -224,13 +224,11 @@ void main() {
   test('says when the input is what differs', () {
     // Mutation: compare frames at `step` instead of `step - 1`, the entry
     // after the one that made the difference.
-    final diverge =
-        bisectTapes(
-              a: _side(_Toy(), _tape(400)),
-              b: _side(_Toy(), _tape(400, fireAt: 250)),
-              layout: _layout,
-            )
-            as TapesDiverge;
+    final diverge = bisectTapes(
+      a: _side(_Toy(), _tape(400)),
+      b: _side(_Toy(), _tape(400, fireAt: 250)),
+      layout: _layout,
+    ) as TapesDiverge;
 
     expect(diverge.step - 1, 250);
     expect(diverge.inputsDiffer, isTrue);
@@ -254,13 +252,11 @@ void main() {
     // Mutation: start the search without checking the start — bisection
     // between two differing ends then names step one.
     final shifted = _Toy()..dice.nextInt(5);
-    final diverge =
-        bisectTapes(
-              a: _side(_Toy(), _tape(100)),
-              b: _side(shifted, _tape(100)),
-              layout: _layout,
-            )
-            as TapesDiverge;
+    final diverge = bisectTapes(
+      a: _side(_Toy(), _tape(100)),
+      b: _side(shifted, _tape(100)),
+      layout: _layout,
+    ) as TapesDiverge;
 
     expect(diverge.step, 0);
     expect(diverge.components, isEmpty, reason: 'only the dice differ');
@@ -270,14 +266,12 @@ void main() {
   test('a bracket that does not hold is widened rather than trusted', () {
     // Mutation: trust `differsAt` — the search between two agreeing ends
     // then names a step that never differed.
-    final diverge =
-        bisectTapes(
-              a: _side(_Toy(), _tape(1000)),
-              b: _side(_Toy(defectAt: 613), _tape(1000)),
-              agreedAt: 700,
-              differsAt: 200,
-            )
-            as TapesDiverge;
+    final diverge = bisectTapes(
+      a: _side(_Toy(), _tape(1000)),
+      b: _side(_Toy(defectAt: 613), _tape(1000)),
+      agreedAt: 700,
+      differsAt: 200,
+    ) as TapesDiverge;
 
     expect(diverge.step - 1, 613);
   });
@@ -305,14 +299,12 @@ void main() {
     )!;
     expect(bracket, const TraceBracket(agreedAt: 601, differsAt: 626));
 
-    final diverge =
-        bisectTapes(
-              a: _side(_Toy(), _tape(1000)),
-              b: _side(_Toy(defectAt: 613), _tape(1000)),
-              agreedAt: bracket.agreedAt,
-              differsAt: bracket.differsAt,
-            )
-            as TapesDiverge;
+    final diverge = bisectTapes(
+      a: _side(_Toy(), _tape(1000)),
+      b: _side(_Toy(defectAt: 613), _tape(1000)),
+      agreedAt: bracket.agreedAt,
+      differsAt: bracket.differsAt,
+    ) as TapesDiverge;
     expect(diverge.step - 1, 613);
     expect(diverge.probes, lessThanOrEqualTo(7));
   });
@@ -338,13 +330,11 @@ void main() {
     test('plays the tape through the loop, and says where input differs', () {
       // Mutation: leave the loop's playback unset — the press at 250 is
       // never seen and the runs agree.
-      final diverge =
-          bisectTapes(
-                a: _loopSide(_Toy(), _tape(400)),
-                b: _loopSide(_Toy(), _tape(400, fireAt: 250)),
-                layout: _layout.under(RunLoop.savePath),
-              )
-              as TapesDiverge;
+      final diverge = bisectTapes(
+        a: _loopSide(_Toy(), _tape(400)),
+        b: _loopSide(_Toy(), _tape(400, fireAt: 250)),
+        layout: _layout.under(RunLoop.savePath),
+      ) as TapesDiverge;
       expect(diverge.step - 1, 250);
       expect(diverge.inputsDiffer, isTrue);
       expect(diverge.component, EntityComponent('2', 'Health'));

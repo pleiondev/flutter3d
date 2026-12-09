@@ -39,9 +39,8 @@ const String _published = '../../legal';
 final class _Bundle extends CachingAssetBundle {
   @override
   Future<ByteData> load(String key) async {
-    final Uint8List bytes = File(
-      '$_published/${key.split('/').last}',
-    ).readAsBytesSync();
+    final Uint8List bytes = File('$_published/${key.split('/').last}')
+        .readAsBytesSync();
     return ByteData.view(bytes.buffer);
   }
 }

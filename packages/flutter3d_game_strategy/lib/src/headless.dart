@@ -247,9 +247,8 @@ final class _StrategyRun extends RestorableRun {
   @override
   WorldPosition get position {
     final chosen = _chosen();
-    return _middle(
-      chosen.isEmpty ? _units(_side) : chosen,
-    ).toWorldPosition(origin: WorldPosition.origin);
+    return _middle(chosen.isEmpty ? _units(_side) : chosen)
+        .toWorldPosition(origin: WorldPosition.origin);
   }
 
   List<StrategyUnit> _units(int side) => <StrategyUnit>[

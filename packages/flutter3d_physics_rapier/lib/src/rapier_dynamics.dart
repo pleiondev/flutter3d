@@ -680,13 +680,15 @@ final class RapierDynamics extends RigidDynamics with WorldMirror {
       final key = _standingKey(collider);
       for (var i = 0; i < saved.length; i++) {
         if (taken[i]) continue;
-        if (saved[i] case [
-          final int slot,
-          final String k,
-          final num x,
-          final num y,
-          final num z,
-        ] when k == key) {
+        if (saved[i]
+            case [
+              final int slot,
+              final String k,
+              final num x,
+              final num y,
+              final num z,
+            ]
+            when k == key) {
           taken[i] = true;
           final standing = _Standing(slot, collider.shape)..placed(collider);
           standing._at.setValues(x.toDouble(), y.toDouble(), z.toDouble());

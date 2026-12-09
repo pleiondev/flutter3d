@@ -19,9 +19,8 @@ void main() {
 
   test('scaled time is real time times the factor', () {
     expect(
-      TimeSource.scaled(
-        0.5,
-      ).elapsed(FrameSpan(from: Duration.zero, to: _period * 2)),
+      TimeSource.scaled(0.5)
+          .elapsed(FrameSpan(from: Duration.zero, to: _period * 2)),
       closeTo(0.016667, 1e-9),
     );
     expect(() => TimeSource.scaled(-1.0), throwsArgumentError);

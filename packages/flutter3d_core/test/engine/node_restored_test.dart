@@ -98,9 +98,8 @@ void main() {
     final device = FakeBackend();
     final renderer = Renderer.create(device: device);
     final node = _Holds(device);
-    PluginTestHost(
-      registries: <PluginRegistry>[renderer.renderSteps],
-    ).install(<Flutter3dPlugin>[_Acme(node)]);
+    PluginTestHost(registries: <PluginRegistry>[renderer.renderSteps])
+        .install(<Flutter3dPlugin>[_Acme(node)]);
     final spent = node.table;
 
     _lose(device);
@@ -138,9 +137,8 @@ void main() {
     final renderer = Renderer.create(device: device);
     final broken = _Holds(device)..throws = true;
     final after = _Holds(device, name: 'acme_after.holds');
-    PluginTestHost(
-      registries: <PluginRegistry>[renderer.renderSteps],
-    ).install(<Flutter3dPlugin>[_Acme(broken)]);
+    PluginTestHost(registries: <PluginRegistry>[renderer.renderSteps])
+        .install(<Flutter3dPlugin>[_Acme(broken)]);
     renderer.renderSteps.addNode(after);
     final faults = <PluginFaulted>[];
     renderer.renderSteps.onFault(faults.add);

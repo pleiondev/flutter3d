@@ -1345,9 +1345,8 @@ typedef PluginSource = ({String package, String className});
 
 /// [text] read as a [PluginSource], or null when it is not one.
 PluginSource? parsePluginSource(String text) {
-  final match = RegExp(
-    r'^package:([a-z_][a-z0-9_]*)#([A-Z]\w*)$',
-  ).firstMatch(text.trim());
+  final match = RegExp(r'^package:([a-z_][a-z0-9_]*)#([A-Z]\w*)$')
+      .firstMatch(text.trim());
   if (match == null) return null;
   return (package: match[1]!, className: match[2]!);
 }

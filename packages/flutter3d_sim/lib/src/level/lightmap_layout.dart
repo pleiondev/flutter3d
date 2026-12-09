@@ -266,9 +266,8 @@ final class LightmapLayout {
       0,
       (sum, p) => sum + (p.width + padding) * (p.height + padding),
     );
-    final width = _powerOfTwoAtLeast(
-      math.sqrt(area * 1.2).ceil(),
-    ).clamp(64, maxSize);
+    final width = _powerOfTwoAtLeast(math.sqrt(area * 1.2).ceil())
+        .clamp(64, maxSize);
 
     // Shelves down the atlas, starting below the reserved corner.
     final faces = <LightmapFace>[];

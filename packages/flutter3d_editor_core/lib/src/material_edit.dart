@@ -69,9 +69,9 @@ MaterialDocument? materialWith(
   MaterialHint? hint,
   LightingModels? lightingModels,
 }) {
-  final row =
-      jsonDecode(writeFmat(document, lightingModels: lightingModels))
-          as Map<String, Object?>;
+  final row = jsonDecode(
+    writeFmat(document, lightingModels: lightingModels),
+  ) as Map<String, Object?>;
   if (!_fits(hint, value, _at(row, key))) return null;
 
   _put(row, key, value);
@@ -134,9 +134,8 @@ bool _sameJson(Object? a, Object? b) {
   if (a is num && b is num) return a.toDouble() == b.toDouble();
   if (a is List<Object?> && b is List<Object?>) {
     return a.length == b.length &&
-        <int>[
-          for (var i = 0; i < a.length; i++) i,
-        ].every((int i) => _sameJson(a[i], b[i]));
+        <int>[for (var i = 0; i < a.length; i++) i]
+            .every((int i) => _sameJson(a[i], b[i]));
   }
   return a == b;
 }

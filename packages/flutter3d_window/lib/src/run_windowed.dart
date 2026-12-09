@@ -187,10 +187,8 @@ Future<void> runWindowed({
     while (!shown.isCloseRequested) {
       for (final event in shown.poll()) {
         app._onEvent(event);
-        if (event case WindowResizeEvent(
-          :final width,
-          :final height,
-        ) when width > 0 && height > 0) {
+        if (event case WindowResizeEvent(:final width, :final height)
+            when width > 0 && height > 0) {
           screen.resize(width, height);
         }
       }

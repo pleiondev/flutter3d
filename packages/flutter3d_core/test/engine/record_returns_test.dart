@@ -32,18 +32,16 @@ void main() {
 
   test('a ray through a mesh tree hits a TriangleHit', () {
     final mesh = const PlaneShape(width: 2, depth: 2).build();
-    final hit = TriangleBvh.fromMesh(
-      mesh,
-    ).rayCast(LocalRay(Vector3(0.1, 1.0, 0.2), Vector3(0.0, -1.0, 0.0)));
+    final hit = TriangleBvh.fromMesh(mesh)
+        .rayCast(LocalRay(Vector3(0.1, 1.0, 0.2), Vector3(0.0, -1.0, 0.0)));
     expect(hit, isA<TriangleHit>());
     expect(hit!.distance, closeTo(1.0, 1e-9));
     expect(hit.point.y, closeTo(0.0, 1e-9));
   });
 
   test('a lens is a ThinLens', () {
-    final lens = const DepthOfFieldSettings(
-      focalLength: 0.05,
-    ).lensFor(verticalFieldOfView: null, aspect: 1.0);
+    final lens = const DepthOfFieldSettings(focalLength: 0.05)
+        .lensFor(verticalFieldOfView: null, aspect: 1.0);
     expect(lens, const ThinLens(focalLength: 0.05, sensorWidth: 0.036));
   });
 

@@ -47,9 +47,8 @@ const int _size = 64;
   // indices and weights off the buffer and a standard layout has neither —
   // which the CPU backend reports as a read past the end of the joint array
   // rather than as a mesh that is not rigged.
-  final geometry = CuboidShape(
-    size: Vector3(0.6, 1.4, 0.6),
-  ).build(layout: VertexLayout.skinned);
+  final geometry = CuboidShape(size: Vector3(0.6, 1.4, 0.6))
+      .build(layout: VertexLayout.skinned);
   for (var i = 0; i < materials; i++) {
     scene.add(
       MeshNode(

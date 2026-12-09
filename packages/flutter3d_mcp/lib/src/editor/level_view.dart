@@ -57,9 +57,8 @@ final class LevelView {
   /// Draws [level] into a new scene, ready to be looked at.
   factory LevelView.of(Level level) {
     final it = cpuTestDevice(width: width, height: height);
-    final parts = const LevelScene(
-      batching: LevelBatching.perBrush,
-    ).build(level, device: it.device);
+    final parts = const LevelScene(batching: LevelBatching.perBrush)
+        .build(level, device: it.device);
     // Every surface is one brush's in this batching. A brush whose every face
     // is buried in its neighbours makes none, and is reported with no node.
     final brushNodes = <int, MeshNode>{

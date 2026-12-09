@@ -248,9 +248,8 @@ void main() {
 
   group('winding and handedness', () {
     test('a closed box keeps the sign of its signed volume', () async {
-      final box = CuboidShape(
-        size: Vector3(2.0, 1.0, 3.0),
-      ).build(layout: VertexLayout.positionNormalTexcoord);
+      final box = CuboidShape(size: Vector3(2.0, 1.0, 3.0))
+          .build(layout: VertexLayout.positionNormalTexcoord);
       expect(box.signedVolume(), greaterThan(0.0));
 
       final reread = await _roundTrip(
@@ -267,9 +266,8 @@ void main() {
     });
 
     test('a mirroring transform is baked and the faces reversed with it', () async {
-      final box = CuboidShape(
-        size: Vector3(2.0, 1.0, 3.0),
-      ).build(layout: VertexLayout.positionNormalTexcoord);
+      final box = CuboidShape(size: Vector3(2.0, 1.0, 3.0))
+          .build(layout: VertexLayout.positionNormalTexcoord);
       final mirror = Matrix4.identity()..scaleByDouble(-1.0, 1.0, 1.0, 1.0);
       expect(mirror.determinant(), lessThan(0.0));
 
@@ -452,31 +450,20 @@ void main() {
       expect(text, isNot(contains('0.1234567016')));
     });
 
-    test(
-      'a document with no geometry writes an empty file rather than refusing',
-      () async {
-        // The decision, stated in `ObjWriter`'s doc comment: OBJ can say "no
-        // geometry" exactly, so the writer says it instead of inventing a result
-        // type. What comes back is the loader's own sentence about it.
-        final writer = ObjWriter(
-          PlainModelDocument(surfaces: <ModelSurface>[]),
-        );
-        final text = _text(writer);
+    test('a document with no geometry writes an empty file rather than refusing', () async {
+      // The decision, stated in `ObjWriter`'s doc comment: OBJ can say "no
+      // geometry" exactly, so the writer says it instead of inventing a result
+      // type. What comes back is the loader's own sentence about it.
+      final writer = ObjWriter(PlainModelDocument(surfaces: <ModelSurface>[]));
+      final text = _text(writer);
 
-        expect(
-          text.split('\n').where((line) => line.startsWith('v ')),
-          isEmpty,
-        );
-        expect(
-          text.split('\n').where((line) => line.startsWith('f ')),
-          isEmpty,
-        );
+      expect(text.split('\n').where((line) => line.startsWith('v ')), isEmpty);
+      expect(text.split('\n').where((line) => line.startsWith('f ')), isEmpty);
 
-        final reread = await _roundTrip(writer);
-        expect(reread.surfaces, isEmpty);
-        expect(reread.warnings, contains('The file contained no triangles.'));
-      },
-    );
+      final reread = await _roundTrip(writer);
+      expect(reread.surfaces, isEmpty);
+      expect(reread.warnings, contains('The file contained no triangles.'));
+    });
 
     test('a surface with no triangles is skipped whole', () async {
       // Otherwise it writes `v` records no face addresses, comes back as

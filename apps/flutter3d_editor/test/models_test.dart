@@ -78,14 +78,9 @@ void main() {
         'strategy',
       ]) {
         final looks = looksOf(genre);
-        final types =
-            (jsonDecode(
-                      File(
-                        'assets/templates/$genre/editor.json',
-                      ).readAsStringSync(),
-                    )
-                    as Map<String, Object?>)
-                .keys;
+        final types = (jsonDecode(
+          File('assets/templates/$genre/editor.json').readAsStringSync(),
+        ) as Map<String, Object?>).keys;
         for (final type in types) {
           final model = looks.modelFor(EntityDef(type: type));
           if (model == null) continue;
@@ -113,9 +108,8 @@ void main() {
       // size, and a `.glb` of one would be a file whose only content is a
       // number this package already holds.
       const UnitSize unit = UnitSize();
-      final Vector3? worker = looksOf(
-        'strategy',
-      ).sizeFor(EntityDef(type: 'worker'));
+      final Vector3? worker = looksOf('strategy')
+          .sizeFor(EntityDef(type: 'worker'));
 
       expect(modelsOf('strategy'), isEmpty);
       expect(worker, isNotNull);

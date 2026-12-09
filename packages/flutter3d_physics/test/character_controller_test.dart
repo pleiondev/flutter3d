@@ -819,66 +819,63 @@ void main() {
       },
     );
 
-    test(
-      'the snap sweep asks the filter, so a refused floor is not a floor',
-      () {
-        // The snap is the second sweep that can hold a body up, and
-        // [solidFilter] is how a game says which surfaces count for it —
-        // droppable platforms, phase states, a platform that is a floor only
-        // from above. Stepping off a lip onto a surface the filter refuses has
-        // to be stepping into space.
-        //
-        // Mutation: drop `allow: solidFilter` from the snap sweep in
-        // `_probeGround`. The reach finds the refused platform 0.2 m under the
-        // lip and stands the body on it.
-        //
-        // **For one step and not more**, which is worth saying rather than
-        // overselling: the step after, gravity sinks the box into the platform,
-        // and a sweep whose shape starts inside a box reports no hit at all — so
-        // the fall resumes by itself. One step is still a refilled jump budget,
-        // a reset coyote timer, a landing, and [ground] naming a collider the
-        // game has just said is not there.
-        final world = CollisionWorld();
-        // The lip: top at y = 0, z from -6 to 0.
-        world.addBox(Vector3(0.0, -1.0, -3.0), Vector3(8.0, 2.0, 6.0));
-        // A platform 0.2 m lower and well inside the snap's reach, which the
-        // filter refuses.
-        final refused = world.addBox(
-          Vector3(0.0, -0.35, 4.0),
-          Vector3(8.0, 0.3, 8.0),
-        );
-        // And the real floor, far below both.
-        world.addBox(Vector3(0.0, -6.5, 0.0), Vector3(40.0, 1.0, 40.0));
+    test('the snap sweep asks the filter, so a refused floor is not a floor', () {
+      // The snap is the second sweep that can hold a body up, and
+      // [solidFilter] is how a game says which surfaces count for it —
+      // droppable platforms, phase states, a platform that is a floor only
+      // from above. Stepping off a lip onto a surface the filter refuses has
+      // to be stepping into space.
+      //
+      // Mutation: drop `allow: solidFilter` from the snap sweep in
+      // `_probeGround`. The reach finds the refused platform 0.2 m under the
+      // lip and stands the body on it.
+      //
+      // **For one step and not more**, which is worth saying rather than
+      // overselling: the step after, gravity sinks the box into the platform,
+      // and a sweep whose shape starts inside a box reports no hit at all — so
+      // the fall resumes by itself. One step is still a refilled jump budget,
+      // a reset coyote timer, a landing, and [ground] naming a collider the
+      // game has just said is not there.
+      final world = CollisionWorld();
+      // The lip: top at y = 0, z from -6 to 0.
+      world.addBox(Vector3(0.0, -1.0, -3.0), Vector3(8.0, 2.0, 6.0));
+      // A platform 0.2 m lower and well inside the snap's reach, which the
+      // filter refuses.
+      final refused = world.addBox(
+        Vector3(0.0, -0.35, 4.0),
+        Vector3(8.0, 0.3, 8.0),
+      );
+      // And the real floor, far below both.
+      world.addBox(Vector3(0.0, -6.5, 0.0), Vector3(40.0, 1.0, 40.0));
 
-        final player = CharacterController(
-          world: world,
-          shape: CollisionBox(_playerHalf),
-          position: Vector3(0.0, 0.9, -3.0),
-          settings: const MovementSettings(floorSnapLength: 0.5),
-        )..solidFilter = (SweptContact c) => c.other != refused;
+      final player = CharacterController(
+        world: world,
+        shape: CollisionBox(_playerHalf),
+        position: Vector3(0.0, 0.9, -3.0),
+        settings: const MovementSettings(floorSnapLength: 0.5),
+      )..solidFilter = (SweptContact c) => c.other != refused;
 
-        // Two seconds: at the world's 9.81 the six metres down take until
-        // step 95, which at the 24 m/s² this was written under took 60.
-        var stoodOnIt = 0;
-        for (var i = 0; i < 120; i++) {
-          player.step(_dt, wishDirection: Vector3(0.0, 0.0, 1.0));
-          world.update();
-          // Past the lip, and not yet down on the real floor.
-          if (player.position.z > 0.36 &&
-              player.position.y > -2.0 &&
-              player.isGrounded) {
-            stoodOnIt++;
-          }
+      // Two seconds: at the world's 9.81 the six metres down take until
+      // step 95, which at the 24 m/s² this was written under took 60.
+      var stoodOnIt = 0;
+      for (var i = 0; i < 120; i++) {
+        player.step(_dt, wishDirection: Vector3(0.0, 0.0, 1.0));
+        world.update();
+        // Past the lip, and not yet down on the real floor.
+        if (player.position.z > 0.36 &&
+            player.position.y > -2.0 &&
+            player.isGrounded) {
+          stoodOnIt++;
         }
+      }
 
-        expect(stoodOnIt, 0, reason: 'the refused platform is not ground');
-        expect(
-          player.position.y,
-          closeTo(-5.1, 0.05),
-          reason: 'it fell past it to the floor at y = -6',
-        );
-      },
-    );
+      expect(stoodOnIt, 0, reason: 'the refused platform is not ground');
+      expect(
+        player.position.y,
+        closeTo(-5.1, 0.05),
+        reason: 'it fell past it to the floor at y = -6',
+      );
+    });
 
     test('a body that left the ground on purpose is not pulled back to it', () {
       // A spring, a stomp bounce or a jump the game owns writes `velocity.y`

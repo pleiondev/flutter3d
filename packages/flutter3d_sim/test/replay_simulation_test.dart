@@ -79,9 +79,8 @@ void main() {
     });
 
     test('a run from another genre is refused as that', () {
-      final reason = _demo(
-        simulation: const SimulationVersion(genre: 'racing'),
-      ).refusalOn(_platformer1)!;
+      final reason = _demo(simulation: const SimulationVersion(genre: 'racing'))
+          .refusalOn(_platformer1)!;
 
       expect(reason, contains('racing'));
     });

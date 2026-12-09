@@ -15,9 +15,8 @@ import 'package:flutter3d_education/experiment.dart';
 import 'package:test/test.dart';
 
 ExperimentEditing _pendulum() => ExperimentEditing.parse(
-  File(
-    '../flutter3d_education/test/fixtures/v1/pendulum.f3d.experiment',
-  ).readAsStringSync(),
+  File('../flutter3d_education/test/fixtures/v1/pendulum.f3d.experiment')
+      .readAsStringSync(),
   path: 'pendulum.f3d.experiment',
 );
 

@@ -33,9 +33,8 @@ void main() {
       ]);
       await storage.write('probe.bin', bytes);
 
-      final readBack = await defaultBinaryStorage(
-        'flutter3d_app_test',
-      ).read('probe.bin');
+      final readBack = await defaultBinaryStorage('flutter3d_app_test')
+          .read('probe.bin');
       // Mutation: store a `Blob`/base64 detour and unwrap it wrong, or read
       // back a truncated buffer. Bytes past 255 and a length past one
       // typed-array page both have to survive, not just the easy short case.

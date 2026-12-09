@@ -38,9 +38,8 @@ final class CabinetSaveFailed extends CabinetSaveOutcome {
 /// the request's own CSRF cookie. `postSourceToCabinet` in `cabinet_save.dart`
 /// is the real implementation; `ModelerScreen.cabinetSourceSender` is where a
 /// test hands in a fake instead.
-typedef CabinetSourceSender =
-    Future<CabinetSaveOutcome> Function({
-      required int modelId,
-      required String csrf,
-      required Uint8List bytes,
-    });
+typedef CabinetSourceSender = Future<CabinetSaveOutcome> Function({
+  required int modelId,
+  required String csrf,
+  required Uint8List bytes,
+});

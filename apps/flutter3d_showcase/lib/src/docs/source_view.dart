@@ -101,9 +101,8 @@ class SourceView extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: 12),
                       child: Text(
-                        <String>[
-                          for (var n = 1; n <= lines; n++) '$n',
-                        ].join('\n'),
+                        <String>[for (var n = 1; n <= lines; n++) '$n']
+                            .join('\n'),
                         textAlign: TextAlign.right,
                         style: style.copyWith(
                           color: Theme.of(context).hintColor,

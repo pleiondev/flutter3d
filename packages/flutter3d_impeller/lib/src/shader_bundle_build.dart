@@ -180,9 +180,9 @@ bool impellerComputeOf(Object? value) => switch (value) {
 /// (flutter/flutter#193805): its `ComputePass` source is in the SDK's copy
 /// of the package. The build asks the SDK it compiles with, as the device
 /// asks the context it runs on.
-bool sdkHasComputePass(String sdkRoot) => File(
-  '$sdkRoot/bin/cache/pkg/flutter_gpu/lib/src/compute_pass.dart',
-).existsSync();
+bool sdkHasComputePass(String sdkRoot) =>
+    File('$sdkRoot/bin/cache/pkg/flutter_gpu/lib/src/compute_pass.dart')
+        .existsSync();
 
 /// [drawing], the engine's bundle manifest, with one `compute` entry for
 /// each of [kernels] (`engineKernels` when not given), whose GLSL is

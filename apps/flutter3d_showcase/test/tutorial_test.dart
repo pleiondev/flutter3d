@@ -65,9 +65,8 @@ void main() {
 
     test('{{demo}} and {{shot}} become directive blocks', () {
       expect(
-        parseTutorial(
-          '{{demo}}\n\n{{shot}}',
-        ).map((Block b) => (b as DirectiveBlock).name),
+        parseTutorial('{{demo}}\n\n{{shot}}')
+            .map((Block b) => (b as DirectiveBlock).name),
         <String>['demo', 'shot'],
       );
     });

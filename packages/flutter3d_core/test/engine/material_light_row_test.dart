@@ -42,9 +42,8 @@ void main() {
     // the CONTRACTS sentence names inputs that do not exist.
     expect(program.readsLightRow, isTrue);
     expect(program.lightTypes, <String, String>{'tube': 'acme.tube'});
-    final model = describeMaterial(
-      program,
-    ).lightingModel(label: 'Hair', shaderName: 'acme_hair_Hair');
+    final model = describeMaterial(program)
+        .lightingModel(label: 'Hair', shaderName: 'acme_hair_Hair');
     expect(model.lightTypeMembers, <String, String>{
       'f3d_lighttype_tube': 'acme.tube',
     });
@@ -86,9 +85,8 @@ void main() {
     final renderer = Renderer.create(device: device);
     final camera = CameraNode()..setPosition(0.0, 3.0, 0.0);
     camera.lookAt(Vector3.zero());
-    final model = describeMaterial(
-      program,
-    ).lightingModel(label: 'Hair', shaderName: 'acme_hair_Hair');
+    final model = describeMaterial(program)
+        .lightingModel(label: 'Hair', shaderName: 'acme_hair_Hair');
     final material = RenderMaterial(
       lighting: model,
       parameters: MaterialParameters(schema: program.schema),

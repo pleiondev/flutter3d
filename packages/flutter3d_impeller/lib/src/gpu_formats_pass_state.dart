@@ -10,6 +10,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
+
 import 'gpu_refusal.dart' show impellerRefusal;
 
 /// Maps the engine's [LoadAction] to its `package:flutter_gpu` equivalent.

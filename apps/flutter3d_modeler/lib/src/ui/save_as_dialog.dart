@@ -68,9 +68,9 @@ class _SaveAsScreenState extends State<_SaveAsScreen> {
           child: Text(l.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).pop(SaveAsChoice(includeHistory: !_withoutHistory)),
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop(SaveAsChoice(includeHistory: !_withoutHistory)),
           child: Text(l.save),
         ),
       ],

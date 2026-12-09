@@ -263,16 +263,14 @@ material Bumpy {
         ShaderBundle.materialSection,
       ]);
       final section = bundle.sections[ShaderBundle.webgpuSection]!;
-      final document =
-          jsonDecode(
-                utf8.decode(
-                  section.buffer.asUint8List(
-                    section.offsetInBytes,
-                    section.lengthInBytes,
-                  ),
-                ),
-              )
-              as Map<String, Object?>;
+      final document = jsonDecode(
+        utf8.decode(
+          section.buffer.asUint8List(
+            section.offsetInBytes,
+            section.lengthInBytes,
+          ),
+        ),
+      ) as Map<String, Object?>;
       expect(document['version'], sectionVersion);
       final glow = (document['fragment']! as Map<String, Object?>)['Glow']!;
       expect(

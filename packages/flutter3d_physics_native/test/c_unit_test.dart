@@ -106,9 +106,11 @@ Future<ProcessResult> _buildWithCc(
 );
 
 void main() {
-  final tests = Directory(
-    'csrc/tests',
-  ).listSync().whereType<File>().where((f) => f.path.endsWith('.c')).toList();
+  final tests = Directory('csrc/tests')
+      .listSync()
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.c'))
+      .toList();
 
   test('there are C tests to run', () => expect(tests, isNotEmpty));
 

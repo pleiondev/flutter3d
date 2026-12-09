@@ -287,9 +287,9 @@ void main() {
     test('answers the same step the same way, in any order', () {
       final source = ScriptedDataSource(readings: <int, Object?>{0: 1, 4: 2});
       final forward = <Object?>[for (var s = 0; s < 8; s++) source.sample(s)];
-      final backward = <Object?>[
-        for (var s = 7; s >= 0; s--) source.sample(s),
-      ].reversed.toList();
+      final backward = <Object?>[for (var s = 7; s >= 0; s--) source.sample(s)]
+          .reversed
+          .toList();
       expect(backward, forward);
     });
   });

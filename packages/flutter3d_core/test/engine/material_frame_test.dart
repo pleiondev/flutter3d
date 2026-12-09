@@ -59,9 +59,8 @@ Map<String, List<double>>? _bound(
 
 void main() {
   final program = parseMaterial(_card);
-  final model = describeMaterial(
-    program,
-  ).lightingModel(label: 'Card', shaderName: 'acme_glyph_Card');
+  final model = describeMaterial(program)
+      .lightingModel(label: 'Card', shaderName: 'acme_glyph_Card');
 
   late FakeBackend device;
   late Renderer renderer;
@@ -213,9 +212,8 @@ material acme_grass_Grass {
       MeshNode(
         DeviceMesh.upload(device, const PlaneShape().build()),
         RenderMaterial(
-          lighting: describeMaterial(
-            grass,
-          ).lightingModel(label: 'Grass', shaderName: 'acme_grass_Grass'),
+          lighting: describeMaterial(grass)
+              .lightingModel(label: 'Grass', shaderName: 'acme_grass_Grass'),
           parameters: MaterialParameters(schema: grass.schema),
         ),
       ),

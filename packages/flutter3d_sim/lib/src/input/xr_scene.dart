@@ -3,6 +3,7 @@
 library;
 
 import 'dart:typed_data';
+
 import 'package:flutter3d_foundation/flutter3d_foundation.dart' show RigidPose;
 
 import 'package:flutter3d_physics/flutter3d_physics.dart'

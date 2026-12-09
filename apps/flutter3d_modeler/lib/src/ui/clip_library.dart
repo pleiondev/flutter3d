@@ -253,9 +253,8 @@ class _WarningCard extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: scheme.tertiary),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.tertiary),
             ),
           ),
         ],

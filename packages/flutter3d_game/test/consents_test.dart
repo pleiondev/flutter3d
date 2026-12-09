@@ -154,9 +154,9 @@ void main() {
     expect(newer.telemetry.wasAsked, isFalse);
 
     await newer.answerTelemetry(granted: false);
-    final written =
-        jsonDecode(storage.documents[Consents.telemetryName]!)
-            as Map<String, Object?>;
+    final written = jsonDecode(
+      storage.documents[Consents.telemetryName]!,
+    ) as Map<String, Object?>;
     expect(written['format'], 'f3d.telemetryConsent');
     expect(written['answer'], 'declined');
   });
@@ -244,9 +244,8 @@ void main() {
     // A scan, as `season_test.dart` in the racing game does: each game's
     // screen is a widget no test can mount without a window.
     for (final game in <String>['dungeon', 'platformer', 'racing']) {
-      final main = File(
-        '../../apps/flutter3d_demo_$game/lib/main.dart',
-      ).readAsStringSync();
+      final main = File('../../apps/flutter3d_demo_$game/lib/main.dart')
+          .readAsStringSync();
       expect(main, contains('privacy: _cloud.consents'), reason: game);
       expect(main, contains('_cloud.send('), reason: game);
     }
@@ -254,9 +253,8 @@ void main() {
 
   test('the two games with a run to keep sync it before they begin', () {
     for (final game in <String>['dungeon', 'platformer']) {
-      final main = File(
-        '../../apps/flutter3d_demo_$game/lib/main.dart',
-      ).readAsStringSync();
+      final main = File('../../apps/flutter3d_demo_$game/lib/main.dart')
+          .readAsStringSync();
       expect(
         main,
         contains('syncBeforeBegin(context, _cloud.sync)'),

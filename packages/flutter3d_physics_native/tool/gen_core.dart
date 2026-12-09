@@ -299,9 +299,8 @@ List<_Function> _functions(String text) {
   final found = <_Function>[];
   for (final m in RegExp(r'F3D_API\s+([^;#]*?)\s*;').allMatches(text)) {
     final declaration = m.group(1)!.split(RegExp(r'\s+')).join(' ');
-    final parts = RegExp(
-      r'^(.*?)\b(f3d_\w+)\s*\((.*)\)$',
-    ).firstMatch(declaration);
+    final parts = RegExp(r'^(.*?)\b(f3d_\w+)\s*\((.*)\)$')
+        .firstMatch(declaration);
     if (parts == null) throw FormatException('cannot read: $declaration');
     final params = <_Param>[];
     for (final raw in parts.group(3)!.split(',')) {

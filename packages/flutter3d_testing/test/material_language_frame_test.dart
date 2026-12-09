@@ -282,9 +282,8 @@ material LangLambert {
       final program = _program(source, const MaterialVariant('LangLambert'));
       final builtIn = await _render(LightingModel.lambert, null, sun: true);
       final written = await _render(
-        describeMaterial(
-          program,
-        ).lightingModel(label: 'Written Lambert', shaderName: 'LangLambert'),
+        describeMaterial(program)
+            .lightingModel(label: 'Written Lambert', shaderName: 'LangLambert'),
         CpuStage.fragment(MaterialProgramStage(program)),
         sun: true,
       );
@@ -297,9 +296,9 @@ material LangLambert {
   );
 
   group('the standard model\'s injection points — version 4', () {
-    LightingModel modelOf(MaterialProgram program) => describeMaterial(
-      program,
-    ).lightingModel(label: program.name, shaderName: program.name);
+    LightingModel modelOf(MaterialProgram program) =>
+        describeMaterial(program)
+            .lightingModel(label: program.name, shaderName: program.name);
 
     test('a material lit by it that injects nothing is the hand-written '
         'PBR', () async {

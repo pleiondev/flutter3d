@@ -231,9 +231,8 @@ List<SceneNode> addRoadsideTo(
       final foot = base + frame.forward * (lean * boardWidth * 0.35);
       putMesh(
         'sign-$i-post-$lean',
-        CuboidShape(
-          size: Vector3(0.4, standHeight + boardHeight * 0.5, 0.4),
-        ).build(),
+        CuboidShape(size: Vector3(0.4, standHeight + boardHeight * 0.5, 0.4))
+            .build(),
         Roadside.post,
         Vector3(
           foot.x,

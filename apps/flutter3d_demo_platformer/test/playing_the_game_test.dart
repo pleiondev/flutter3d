@@ -319,73 +319,76 @@ void main() {
   // seen through a real settings panel, and a touch drag reaching the runner.
   // Left rather than deleted because it names those, and whoever gets the
   // decodes to land inherits the assertions.
-  playing('and a run goes: begin, play, pause, come back, walk', (
-    WidgetTester tester,
-  ) async {
-    await _launch(tester);
+  playing(
+    'and a run goes: begin, play, pause, come back, walk',
+    (WidgetTester tester) async {
+      await _launch(tester);
 
-    // **Begin.** A touch anywhere takes the card down.
-    await _touchToBegin(tester);
-    await _play(tester, seconds: 0.5);
+      // **Begin.** A touch anywhere takes the card down.
+      await _touchToBegin(tester);
+      await _play(tester, seconds: 0.5);
 
-    expect(find.text('Ascent'), findsNothing, reason: 'the card stayed up');
-    expect(
-      find.byType(TouchStick),
-      findsOneWidget,
-      reason: 'a phone with no stick has no way to walk',
-    );
+      expect(find.text('Ascent'), findsNothing, reason: 'the card stayed up');
+      expect(
+        find.byType(TouchStick),
+        findsOneWidget,
+        reason: 'a phone with no stick has no way to walk',
+      );
 
-    // **Play.** The clock advancing is the whole of "the simulation is
-    // stepping", and nothing before today could say it.
-    final started = _clock(tester);
-    expect(
-      started,
-      isNotNull,
-      reason: 'no HUD, so no run — on screen: ${_onScreen(tester)}',
-    );
-    await _play(tester, seconds: 2.0);
-    final running = _clock(tester);
-    expect(running, greaterThan(started!));
+      // **Play.** The clock advancing is the whole of "the simulation is
+      // stepping", and nothing before today could say it.
+      final started = _clock(tester);
+      expect(
+        started,
+        isNotNull,
+        reason: 'no HUD, so no run — on screen: ${_onScreen(tester)}',
+      );
+      await _play(tester, seconds: 2.0);
+      final running = _clock(tester);
+      expect(running, greaterThan(started!));
 
-    // **Pause.** The bug this file exists for: opening the panel looked as
-    // though it paused, because on the desktop it released the pointer and the
-    // pointer was the gate. On a phone and in a browser there is no pointer, so
-    // the runner went on falling behind the settings — for as long as each of
-    // those builds has existed.
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pump();
-    final stopped = _clock(tester);
-    await _play(tester, seconds: 2.0);
-    expect(
-      _clock(tester),
-      stopped,
-      reason: 'the game kept running behind the settings',
-    );
+      // **Pause.** The bug this file exists for: opening the panel looked as
+      // though it paused, because on the desktop it released the pointer and the
+      // pointer was the gate. On a phone and in a browser there is no pointer, so
+      // the runner went on falling behind the settings — for as long as each of
+      // those builds has existed.
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pump();
+      final stopped = _clock(tester);
+      await _play(tester, seconds: 2.0);
+      expect(
+        _clock(tester),
+        stopped,
+        reason: 'the game kept running behind the settings',
+      );
 
-    // **Come back.**
-    await tester.tap(find.text('Back to the game'));
-    await tester.pump();
-    final resumed = _clock(tester);
-    await _play(tester, seconds: 2.0);
-    expect(_clock(tester), greaterThan(resumed!));
+      // **Come back.**
+      await tester.tap(find.text('Back to the game'));
+      await tester.pump();
+      final resumed = _clock(tester);
+      await _play(tester, seconds: 2.0);
+      expect(_clock(tester), greaterThan(resumed!));
 
-    // **Walk**, through the shipped input path — the widget, the translator,
-    // `InputState`, the fixed step — rather than through a handle a test was
-    // given. Where the runner ends up belongs to `playthrough_test.dart`, which
-    // drives the simulation directly and always has; what was missing was
-    // anybody driving it from the screen.
-    final stick = find.byType(TouchStick);
-    final gesture = await tester.startGesture(tester.getCenter(stick));
-    await gesture.moveBy(const Offset(0, -60));
-    await _play(tester, seconds: 1.0);
-    await gesture.up();
+      // **Walk**, through the shipped input path — the widget, the translator,
+      // `InputState`, the fixed step — rather than through a handle a test was
+      // given. Where the runner ends up belongs to `playthrough_test.dart`, which
+      // drives the simulation directly and always has; what was missing was
+      // anybody driving it from the screen.
+      final stick = find.byType(TouchStick);
+      final gesture = await tester.startGesture(tester.getCenter(stick));
+      await gesture.moveBy(const Offset(0, -60));
+      await _play(tester, seconds: 1.0);
+      await gesture.up();
 
-    expect(tester.takeException(), isNull);
-    expect(_clock(tester), isNotNull, reason: 'the run ended while walking');
-  }, skip: 'rc.3 run, unskipped: the level now decodes and the run starts; '
-      'it fails on settings-panel row overflows at 420 px '
-      '(settings_panel_controls.dart) and on a clock that does not advance '
-      'after resuming');
+      expect(tester.takeException(), isNull);
+      expect(_clock(tester), isNotNull, reason: 'the run ended while walking');
+    },
+    skip:
+        'rc.3 run, unskipped: the level now decodes and the run starts; '
+        'it fails on settings-panel row overflows at 420 px '
+        '(settings_panel_controls.dart) and on a clock that does not advance '
+        'after resuming',
+  );
 }
 
 /// A test of the touch build, with the platform put back afterwards.

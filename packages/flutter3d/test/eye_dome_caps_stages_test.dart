@@ -72,10 +72,8 @@ void main() {
   /// The stages a block named [block] was bound to in the last frame.
   Set<String> boundTo(String block) => <String>{
     for (final command in commands())
-      if (command case RecordedUniformBlock(
-        :final shader,
-        block: final b,
-      ) when b == block)
+      if (command case RecordedUniformBlock(:final shader, block: final b)
+          when b == block)
         shader.name,
   };
 
@@ -109,11 +107,13 @@ void main() {
     );
     final capPlanes = <double>[
       for (final command in commands())
-        if (command case RecordedUniformBlock(
-          :final shader,
-          block: 'FragInfo',
-          :final members,
-        ) when shader.name == 'Unlit')
+        if (command
+            case RecordedUniformBlock(
+              :final shader,
+              block: 'FragInfo',
+              :final members,
+            )
+            when shader.name == 'Unlit')
           members['clip_params']![0],
     ];
     expect(capPlanes, everyElement(1.0));
@@ -131,10 +131,8 @@ void main() {
     expect(
       <String>{
         for (final command in commands())
-          if (command case RecordedTexture(
-            :final slot,
-            :final shader,
-          ) when shader?.name == 'EyeDome')
+          if (command case RecordedTexture(:final slot, :final shader)
+              when shader?.name == 'EyeDome')
             slot,
       },
       <String>{'scene_texture', 'surface_texture'},

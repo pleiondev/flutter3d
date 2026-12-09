@@ -28,11 +28,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final shaders = Directory('../flutter3d_shaders/shaders').absolute.path;
-  final manifest =
-      jsonDecode(
-            File('$shaders/flutter3d.shaderbundle.json').readAsStringSync(),
-          )
-          as Map<String, Object?>;
+  final manifest = jsonDecode(
+    File('$shaders/flutter3d.shaderbundle.json').readAsStringSync(),
+  ) as Map<String, Object?>;
 
   /// [file] compiled for [target], as the text the driver is handed.
   String compiled(String name, String file, String target) {

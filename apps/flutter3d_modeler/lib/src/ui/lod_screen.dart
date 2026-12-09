@@ -22,8 +22,11 @@ import 'lod_zone_bar.dart';
 /// exactly what the plan's own acceptance ("the three thirds look visibly
 /// different") has to be checkable without a GPU. A `Widget` handed in whole
 /// would already have that choice baked in where nothing could see it happen.
-typedef LodViewportBuilder =
-    Widget Function(BuildContext context, int lodIndex, MeshData? mesh);
+typedef LodViewportBuilder = Widget Function(
+  BuildContext context,
+  int lodIndex,
+  MeshData? mesh,
+);
 
 /// Three thirds of [object], each fed [LodMeshCache.meshFor] at a different
 /// level, and a [LodZoneBar] underneath.

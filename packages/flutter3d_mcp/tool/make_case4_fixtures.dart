@@ -251,9 +251,8 @@ Future<void> main() async {
     ),
     deviceFactory: _cpuDevice,
   );
-  File(
-    '${assetDir.path}/02-weight-paint-gradient.png',
-  ).writeAsBytesSync(gradientPng);
+  File('${assetDir.path}/02-weight-paint-gradient.png')
+      .writeAsBytesSync(gradientPng);
   stderr.writeln('wrote ${assetDir.path}/02-weight-paint-gradient.png');
 
   const placeholders = <String, String>{

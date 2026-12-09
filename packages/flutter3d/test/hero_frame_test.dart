@@ -100,9 +100,8 @@ Future<({int pixels, int width, int height, double tall})> _shoot(
     views: <CameraView>[CameraView(camera: camera)],
     settings: const RenderSettings(bloom: BloomSettings(enabled: false)),
   );
-  final pixels = (await engine.device.readback(
-    frame.frame,
-  )).buffer.asUint8List();
+  final pixels = (await engine.device.readback(frame.frame)).buffer
+      .asUint8List();
 
   var minX = _width, maxX = -1, minY = _height, maxY = -1, lit = 0;
   for (var y = 0; y < _height; y++) {

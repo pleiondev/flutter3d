@@ -273,18 +273,16 @@ void main() {
       for (int version = 1; version <= MatchDemo.formatVersion; version++) {
         final MatchDemo read = MatchDemo.fromJson(
           jsonDecode(
-                File('test/fixtures/v$version/match.f3drun').readAsStringSync(),
-              )
-              as Map<String, Object?>,
+            File('test/fixtures/v$version/match.f3drun').readAsStringSync(),
+          ) as Map<String, Object?>,
         );
         expect(read.steps, 2, reason: 'v$version');
         expect(read.tape.frames.first.single, isA<MoveOrder>());
         expect(read.checkpoints.steps, <int>[2]);
       }
       expect(
-        File(
-          'test/fixtures/v${MatchDemo.formatVersion + 1}/match.f3drun',
-        ).existsSync(),
+        File('test/fixtures/v${MatchDemo.formatVersion + 1}/match.f3drun')
+            .existsSync(),
         isFalse,
         reason: 'a fixture from a version this build cannot read',
       );

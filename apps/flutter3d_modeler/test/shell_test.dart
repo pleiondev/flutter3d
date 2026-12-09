@@ -331,9 +331,8 @@ void main() {
         'it is called', (WidgetTester tester) async {
       await pumpShell(tester, mode: ModelerMode.mesh);
 
-      final ModelerTool dissolve = toolsFor(
-        ModelerMode.mesh,
-      ).firstWhere((ModelerTool it) => it.id == 'mesh.dissolve');
+      final ModelerTool dissolve = toolsFor(ModelerMode.mesh)
+          .firstWhere((ModelerTool it) => it.id == 'mesh.dissolve');
       final Tooltip tip = tester.widget<Tooltip>(
         find.ancestor(
           of: find.byIcon(dissolve.icon),

@@ -980,9 +980,9 @@ extension _ShadowPasses on Renderer {
     // bundle without the stage — and then every caster is drawn as before.
     final transmittanceShader =
         settings.translucentCasters &&
-            !_directionalTechnique(
-              settings,
-            ).kernelFor(ShadowTechniqueContext(settings: settings)).readsMoments
+            !_directionalTechnique(settings)
+                .kernelFor(ShadowTechniqueContext(settings: settings))
+                .readsMoments
         ? shaders['ShadowTransmittance']
         : null;
     final transmits = transmittanceShader != null;
@@ -2246,9 +2246,9 @@ extension _ShadowPasses on Renderer {
     );
     // The technique's count, which is `settings.cascades` for every
     // built-in filter.
-    final count = _directionalTechnique(
-      settings,
-    ).cascadesFor(ShadowTechniqueContext(settings: settings)).clamp(1, 3);
+    final count = _directionalTechnique(settings)
+        .cascadesFor(ShadowTechniqueContext(settings: settings))
+        .clamp(1, 3);
 
     // Where each cascade looks, and how much it covers.
     //

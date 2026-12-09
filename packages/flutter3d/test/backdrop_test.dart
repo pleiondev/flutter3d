@@ -236,27 +236,24 @@ void main() {
       );
     });
 
-    test(
-      'a scene that says nothing about depth draws what it always drew',
-      () async {
-        // The property the golden sets rest on. `setDepthCompare` is emitted only
-        // when a material asks for something other than the pass's own `less`, so
-        // an ordinary scene emits none at all — and `PassState`'s own history is
-        // the reason that matters: a redundant depth call has flipped behaviour
-        // on two backends out of three before now.
-        final a = _wallAhead();
-        final b = _wallAhead();
-        b.scene.add(_backdrop(b.device, depthWrite: null, depthCompare: null));
+    test('a scene that says nothing about depth draws what it always drew', () async {
+      // The property the golden sets rest on. `setDepthCompare` is emitted only
+      // when a material asks for something other than the pass's own `less`, so
+      // an ordinary scene emits none at all — and `PassState`'s own history is
+      // the reason that matters: a redundant depth call has flipped behaviour
+      // on two backends out of three before now.
+      final a = _wallAhead();
+      final b = _wallAhead();
+      b.scene.add(_backdrop(b.device, depthWrite: null, depthCompare: null));
 
-        final plain = await _draw(_engine(), a.scene, a.camera);
-        final withDefaults = await _draw(_engine(), b.scene, b.camera);
+      final plain = await _draw(_engine(), a.scene, a.camera);
+      final withDefaults = await _draw(_engine(), b.scene, b.camera);
 
-        // The second frame has a box in it; what is asserted is that the box
-        // behaves exactly like an ordinary opaque one.
-        expect(_redPixels(plain), greaterThan(1000));
-        expect(_redPixels(withDefaults), 0);
-      },
-    );
+      // The second frame has a box in it; what is asserted is that the box
+      // behaves exactly like an ordinary opaque one.
+      expect(_redPixels(plain), greaterThan(1000));
+      expect(_redPixels(withDefaults), 0);
+    });
   });
 
   group('the shadow volume', () {

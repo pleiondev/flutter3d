@@ -247,9 +247,8 @@ void unmountWidgetTree(
   RenderObjectToWidgetElement<RenderBox> element,
   RenderObjectWithChildMixin<RenderBox> container,
 ) {
-  RenderObjectToWidgetAdapter<RenderBox>(
-    container: container,
-  ).attachToRenderTree(build, element);
+  RenderObjectToWidgetAdapter<RenderBox>(container: container)
+      .attachToRenderTree(build, element);
   build.buildScope(element);
   build.finalizeTree();
 }

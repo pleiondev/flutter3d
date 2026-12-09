@@ -147,9 +147,8 @@ final class _Soft extends ShadowTechnique {
 Renderer _renderer() => Renderer.create(device: FakeBackend());
 
 PluginManager _install(Renderer renderer, List<Flutter3dPlugin> plugins) =>
-    PluginTestHost(
-      registries: <PluginRegistry>[renderer.renderSteps],
-    ).install(plugins);
+    PluginTestHost(registries: <PluginRegistry>[renderer.renderSteps])
+        .install(plugins);
 
 Matcher _refused(List<String> saying) => isA<PluginException>().having(
   (PluginException e) => e.message,

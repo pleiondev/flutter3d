@@ -114,9 +114,8 @@ void main() {
         closeTo(20, 1e-9),
       );
       expect(
-        WorldCellGrid(
-          10,
-        ).distanceTo(const CellKey(0, 0), const WorldPosition(5, 99, 5)),
+        WorldCellGrid(10)
+            .distanceTo(const CellKey(0, 0), const WorldPosition(5, 99, 5)),
         0,
       );
     });

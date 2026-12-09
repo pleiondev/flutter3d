@@ -287,9 +287,8 @@ final class ExportBlocked extends ExportResult {
 ModelProject bakeAllTransforms(ModelProject project) {
   var next = project;
   for (final ModelObject object in project.objects) {
-    final outcome = ApplyTransform(
-      object.id,
-    ).apply(next, ProjectSelection.none);
+    final outcome = ApplyTransform(object.id)
+        .apply(next, ProjectSelection.none);
     if (outcome.isOk) next = outcome.project!;
   }
   return next;

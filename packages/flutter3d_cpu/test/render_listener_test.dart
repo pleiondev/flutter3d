@@ -89,9 +89,8 @@ void main() {
     it.renderer.listen(RenderListener(onSkipped: told.add));
     final result = _render(
       it,
-      const RenderSettings(
-        wireframe: true,
-      ).without(<RenderStep>{RenderStep.tonemap}),
+      const RenderSettings(wireframe: true)
+          .without(<RenderStep>{RenderStep.tonemap}),
     );
     expect(told, result.skipped);
     expect(result.wireframeDeclined, isTrue);

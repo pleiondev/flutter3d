@@ -27,6 +27,7 @@ library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import '../format_exceptions.dart';
 
 /// The one header byte a version-0 vertex buffer starts with.

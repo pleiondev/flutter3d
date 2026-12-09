@@ -167,9 +167,9 @@ void main() {
       ),
     );
     final frame = device.readHdrPixels(result.frame);
-    double column(int x) => <double>[
-      for (var y = 0; y < height; y++) frame[(y * width + x) * 4],
-    ].reduce(math.max);
+    double column(int x) =>
+        <double>[for (var y = 0; y < height; y++) frame[(y * width + x) * 4]]
+            .reduce(math.max);
     final head = column(width - 4);
     final middle = column(width ~/ 2);
     final tail = column(2);

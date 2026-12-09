@@ -6,8 +6,9 @@ library;
 /// [ImportSettingsQuery] names: the plugin's own settings for that file,
 /// by name without its id. `flutter3d_build`'s `manifestImportSettings`
 /// reads them from a project's `flutter3d_assets.yaml`.
-typedef ImportSettingsLookup =
-    Map<String, Object?> Function(ImportSettingsQuery query);
+typedef ImportSettingsLookup = Map<String, Object?> Function(
+  ImportSettingsQuery query,
+);
 
 /// The file and the plugin an [ImportSettingsLookup] is asked about.
 ///

@@ -245,14 +245,12 @@ void main() {
 
     final live = _stage(wallAt: 2.5);
     run(live, 47);
-    final saved =
-        jsonDecode(
-              jsonEncode(<String, Object?>{
-                'actors': live.system.save(),
-                'body': live.walker.body!.save(),
-              }),
-            )
-            as Map<String, Object?>;
+    final saved = jsonDecode(
+      jsonEncode(<String, Object?>{
+        'actors': live.system.save(),
+        'body': live.walker.body!.save(),
+      }),
+    ) as Map<String, Object?>;
     final ahead = run(live, 100);
 
     final again = _stage(wallAt: 2.5);
@@ -275,14 +273,12 @@ void main() {
     _step(live.system, 1);
     expect(animations.graphOf(live.walker), isNotNull);
     _step(live.system, 46);
-    final saved =
-        jsonDecode(
-              jsonEncode(<String, Object?>{
-                'actors': live.system.save(),
-                'body': live.walker.body!.save(),
-              }),
-            )
-            as Map<String, Object?>;
+    final saved = jsonDecode(
+      jsonEncode(<String, Object?>{
+        'actors': live.system.save(),
+        'body': live.walker.body!.save(),
+      }),
+    ) as Map<String, Object?>;
     final ahead = <String>[
       for (var i = 0; i < 60; i++)
         (() {

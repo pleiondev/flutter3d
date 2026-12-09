@@ -94,9 +94,8 @@ PluginWorkshop _workshop(
   run: (String executable, List<String> arguments, String directory) async {
     ran?.add('$executable ${arguments.join(' ')}');
     if (report != null) {
-      File(
-        '$directory/duel.conformance.json',
-      ).writeAsStringSync(jsonEncode(report));
+      File('$directory/duel.conformance.json')
+          .writeAsStringSync(jsonEncode(report));
     }
     return PluginProcessResult(exitCode: exitCode, stdout: stdout, stderr: '');
   },

@@ -189,15 +189,13 @@ void main() {
       'simulation': false,
     });
     expect((change as PluginEnabled).plugin, 'flutter3d_post.bloom');
-    final set =
-        PluginChange.fromJson(<String, Object?>{
-              'kind': 'set',
-              'step': 0,
-              'plugins': <String>['flutter3d_addon_camera', 'acme_frost'],
-              'enabled': <String>['flutter3d_audio'],
-              'simulation': true,
-            })
-            as PluginsSet;
+    final set = PluginChange.fromJson(<String, Object?>{
+      'kind': 'set',
+      'step': 0,
+      'plugins': <String>['flutter3d_addon_camera', 'acme_frost'],
+      'enabled': <String>['flutter3d_audio'],
+      'simulation': true,
+    }) as PluginsSet;
     expect(set.order, <String>['flutter3d_camera', 'acme_frost']);
     expect(set.enabled, <String>['flutter3d_audio_core']);
     final simulation = SimulationVersion.fromJson(<String, Object?>{
@@ -442,9 +440,8 @@ void main() {
   test('a registry\'s companions are found as if handed in', () {
     final lights = _Lights();
     final plugin = _Asks();
-    PluginTestHost(
-      registries: <PluginRegistry>[_Steps(lights)],
-    ).install(<Flutter3dPlugin>[plugin]);
+    PluginTestHost(registries: <PluginRegistry>[_Steps(lights)])
+        .install(<Flutter3dPlugin>[plugin]);
     expect(plugin.found, isNotNull);
     expect(plugin.found!.scope?.manifest.id, 'acme_lamps.flicker');
   });

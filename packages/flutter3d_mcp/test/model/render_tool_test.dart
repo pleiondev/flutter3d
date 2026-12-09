@@ -88,10 +88,7 @@ void main() {
     await call('addPrimitive', <String, Object?>{'kind': 'box'});
     final result = await call('render', <String, Object?>{'view': 'viewer'});
     expect(result.isError, isNot(true));
-    expect(
-      (result.content.first as TextContent).text,
-      contains('viewer view'),
-    );
+    expect((result.content.first as TextContent).text, contains('viewer view'));
     expect(result.content.last.isImage, isTrue);
   });
 

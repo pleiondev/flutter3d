@@ -114,13 +114,10 @@ void main() {
     // impellerc does not warn — verified by hand against 3.44.6. The bundle then
     // holds two entries that name one function.
     test('no two shaders of one stage share a basename', () {
-      final spec =
-          jsonDecode(
-                File(
-                  '${_package.path}/shaders/flutter3d.shaderbundle.json',
-                ).readAsStringSync(),
-              )
-              as Map<String, Object?>;
+      final spec = jsonDecode(
+        File('${_package.path}/shaders/flutter3d.shaderbundle.json')
+            .readAsStringSync(),
+      ) as Map<String, Object?>;
 
       final seen = <String, String>{};
       spec.forEach((key, value) {

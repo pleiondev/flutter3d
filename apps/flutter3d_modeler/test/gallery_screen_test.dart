@@ -238,7 +238,10 @@ void main() {
               picked = await showGallery(
                 context,
                 sources: <GallerySource>[const RecipeSource()],
-                preview: DeviceSettings(device: device, presenter: _noPresenter),
+                preview: DeviceSettings(
+                  device: device,
+                  presenter: _noPresenter,
+                ),
               );
             },
             child: const Text('open'),
@@ -251,8 +254,11 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey<String>('gallery-preview-built-in/mug')),
     );
-    for (var i = 0; i < 40 && find.byType(DocumentViewer).evaluate().isEmpty;
-        i++) {
+    for (
+      var i = 0;
+      i < 40 && find.byType(DocumentViewer).evaluate().isEmpty;
+      i++
+    ) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
       );

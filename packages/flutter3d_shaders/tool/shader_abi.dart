@@ -94,13 +94,9 @@ Map<String, _Stage> _engineStages(String packageRoot) {
           file.path.endsWith('.vert'))
         file.path.substring(shaders.path.length + 1): file.readAsStringSync(),
   };
-  final manifest =
-      jsonDecode(
-            File(
-              '${shaders.path}/flutter3d.shaderbundle.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, Object?>;
+  final manifest = jsonDecode(
+    File('${shaders.path}/flutter3d.shaderbundle.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   return <String, _Stage>{
     for (final MapEntry(key: stage, value: entry) in manifest.entries)
       if (entry case {'type': final String type, 'file': final String file})

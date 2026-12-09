@@ -16,16 +16,14 @@ import 'runtime_shaders_native.dart'
 
 /// What makes the [RuntimeShaders] once the view has read what it needs:
 /// `platformRuntimeShaders`, which adds what only one platform has.
-typedef RuntimeShadersBuild =
-    RuntimeShaders Function({
-      required BackendId backend,
-      required Future<LoadedShaderLibrary> Function(ByteData bundle)
-      loadShaders,
-      required Registration Function(ShaderLibrary library) addMaterials,
-      required Future<ByteData?> Function(String stage) prebuilt,
-      Map<String, String>? engineSources,
-      GraphicsDevice? device,
-    });
+typedef RuntimeShadersBuild = RuntimeShaders Function({
+  required BackendId backend,
+  required Future<LoadedShaderLibrary> Function(ByteData bundle) loadShaders,
+  required Registration Function(ShaderLibrary library) addMaterials,
+  required Future<ByteData?> Function(String stage) prebuilt,
+  Map<String, String>? engineSources,
+  GraphicsDevice? device,
+});
 
 /// The run-time shaders for a device of [backend], loading through
 /// [loadShaders] and adding to the renderer through [addMaterials], with

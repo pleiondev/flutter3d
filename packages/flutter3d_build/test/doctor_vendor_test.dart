@@ -115,9 +115,8 @@ void main() {
     });
 
     // The licence travels with the file.
-    final attribution = File(
-      '${project.path}/assets_src/hub/ATTRIBUTION.md',
-    ).readAsStringSync();
+    final attribution = File('${project.path}/assets_src/hub/ATTRIBUTION.md')
+        .readAsStringSync();
     expect(attribution, contains('Chair'));
     expect(attribution, contains('A. Maker'));
     expect(attribution, contains('CC-BY-4.0'));
@@ -137,9 +136,8 @@ void main() {
       client: _client(),
     );
     expect(again.rewritten, isEmpty);
-    final attribution = File(
-      '${project.path}/assets_src/hub/ATTRIBUTION.md',
-    ).readAsStringSync();
+    final attribution = File('${project.path}/assets_src/hub/ATTRIBUTION.md')
+        .readAsStringSync();
     expect(RegExp('Chair').allMatches(attribution), hasLength(1));
   });
 

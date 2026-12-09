@@ -50,9 +50,8 @@ TextureTransform? sharedTextureTransform(SurfaceMaterial material) {
 /// honoured by one set of coordinates — the case a caller warns about.
 bool hasConflictingTextureTransforms(SurfaceMaterial material) =>
     sharedTextureTransform(material) == null &&
-    _texturesOf(
-      material,
-    ).any((binding) => !(binding.transform?.isIdentity ?? true));
+    _texturesOf(material)
+        .any((binding) => !(binding.transform?.isIdentity ?? true));
 
 List<TextureBinding> _texturesOf(SurfaceMaterial material) => <TextureBinding>[
   ?material.baseColorTexture,

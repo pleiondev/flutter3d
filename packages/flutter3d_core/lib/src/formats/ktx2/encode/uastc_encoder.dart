@@ -277,16 +277,14 @@ List<double> _principalAxis(List<List<int>> texels, int n) {
   // Seeded with the row sums, as `principal_axis.dart` seeds its own.
   var axis = <double>[
     for (var a = 0; a < n; a++)
-      <double>[
-        for (var b = 0; b < n; b++) covariance[a * n + b],
-      ].fold(0.0, (sum, v) => sum + v),
+      <double>[for (var b = 0; b < n; b++) covariance[a * n + b]]
+          .fold(0.0, (sum, v) => sum + v),
   ];
   for (var round = 0; round < 8; round++) {
     final next = <double>[
       for (var a = 0; a < n; a++)
-        <double>[
-          for (var b = 0; b < n; b++) covariance[a * n + b] * axis[b],
-        ].fold(0.0, (sum, v) => sum + v),
+        <double>[for (var b = 0; b < n; b++) covariance[a * n + b] * axis[b]]
+            .fold(0.0, (sum, v) => sum + v),
     ];
     final length = math.sqrt(next.fold(0.0, (sum, v) => sum + v * v));
     if (length == 0) break;

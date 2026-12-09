@@ -77,9 +77,9 @@ void main() {
   test('an unknown id is refused naming the plugin it belongs to, from a '
       'prefab too', () {
     expect(
-      () => _level(
-        entity: 'volcano.basalt',
-      ).requireMaterials(MaterialCatalog.builtIn()),
+      () =>
+          _level(entity: 'volcano.basalt')
+              .requireMaterials(MaterialCatalog.builtIn()),
       throwsA(
         isA<UnknownMaterialException>().having(
           (e) => e.plugin,

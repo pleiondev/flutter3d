@@ -79,9 +79,8 @@ void main() {
     expect(await runFlutter3d(<String>['cells', level.path]), CliExit.ok);
     final manifest = LevelCellManifest.fromJson(
       jsonDecode(
-            File('${scratch.path}/cells/valley.cells.json').readAsStringSync(),
-          )
-          as Map<String, Object?>,
+        File('${scratch.path}/cells/valley.cells.json').readAsStringSync(),
+      ) as Map<String, Object?>,
     );
     expect(manifest.grid.size, 16);
     expect(manifest.grid.layered, isFalse);

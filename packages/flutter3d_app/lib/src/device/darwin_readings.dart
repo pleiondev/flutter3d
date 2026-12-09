@@ -11,8 +11,11 @@ typedef _SendInt = int Function(Pointer<Void>, Pointer<Void>);
 // answer is the low byte.
 typedef _SendBoolNative = Uint8 Function(Pointer<Void>, Pointer<Void>);
 typedef _SendBool = int Function(Pointer<Void>, Pointer<Void>);
-typedef _RespondsNative =
-    Uint8 Function(Pointer<Void>, Pointer<Void>, Pointer<Void>);
+typedef _RespondsNative = Uint8 Function(
+  Pointer<Void>,
+  Pointer<Void>,
+  Pointer<Void>,
+);
 typedef _Responds = int Function(Pointer<Void>, Pointer<Void>, Pointer<Void>);
 typedef _MallocNative = Pointer<Uint8> Function(IntPtr);
 typedef _Malloc = Pointer<Uint8> Function(int);

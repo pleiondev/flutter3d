@@ -116,9 +116,9 @@ void main() {
       // Mutation: build a phase, an event or a system without `unknown`,
       // and a tool of this build saving a 1.1 plugin drops what 1.1 said
       // inside each entry.
-      final json =
-          jsonDecode(File('test/fixtures/v4/glow.f3dplugin').readAsStringSync())
-              as Map<String, Object?>;
+      final json = jsonDecode(
+        File('test/fixtures/v4/glow.f3dplugin').readAsStringSync(),
+      ) as Map<String, Object?>;
       Map<String, Object?> later(Object? entry) => <String, Object?>{
         ...(entry! as Map<String, Object?>),
         'later': <String, Object?>{'minor': 1},

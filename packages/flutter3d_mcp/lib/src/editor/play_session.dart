@@ -16,12 +16,11 @@ typedef NewRun = FlutterRun Function(String projectRoot, String? device);
 /// Asks a running game for one of its `ext.flutter3d.*` extensions — see
 /// [callGameExtension], which is what a session asks with unless a test
 /// hands in its own.
-typedef GameAsk =
-    Future<GameExtensionReply> Function(
-      String vmService,
-      String method, {
-      Map<String, String> args,
-    });
+typedef GameAsk = Future<GameExtensionReply> Function(
+  String vmService,
+  String method, {
+  Map<String, String> args,
+});
 
 FlutterRun _newRun(String projectRoot, String? device) =>
     FlutterRun(projectRoot: projectRoot, device: device);
@@ -29,11 +28,10 @@ FlutterRun _newRun(String projectRoot, String? device) =>
 /// Runs `flutter` with [arguments] in [workingDirectory] to the end — what
 /// [PlaySession.build] builds with. A parameter so a test answers for the
 /// tool.
-typedef RunFlutterIn =
-    Future<ProcessResult> Function(
-      List<String> arguments,
-      String workingDirectory,
-    );
+typedef RunFlutterIn = Future<ProcessResult> Function(
+  List<String> arguments,
+  String workingDirectory,
+);
 
 Future<ProcessResult> _runFlutterIn(
   List<String> arguments,

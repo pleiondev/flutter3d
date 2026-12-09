@@ -28,18 +28,14 @@ void main() {
     final outside = Directory('${scratch.path}/private')..createSync();
     secret = outside.absolute.path;
     File('$secret/tri.bin').writeAsBytesSync(_triangleBuffer());
-    File(
-      '$secret/stolen.mtl',
-    ).writeAsStringSync('newmtl Stolen\nKd 0.1 0.2 0.3\n');
-    File(
-      '$secret/id_rsa.png',
-    ).writeAsBytesSync(File('$fixtures/wood.png').readAsBytesSync());
-    File(
-      '$secret/prop.usda',
-    ).writeAsStringSync(File('$fixtures/usd/prop.usda').readAsStringSync());
-    File(
-      '$secret/hidden.gltf',
-    ).writeAsStringSync(File('$fixtures/triangle.gltf').readAsStringSync());
+    File('$secret/stolen.mtl')
+        .writeAsStringSync('newmtl Stolen\nKd 0.1 0.2 0.3\n');
+    File('$secret/id_rsa.png')
+        .writeAsBytesSync(File('$fixtures/wood.png').readAsBytesSync());
+    File('$secret/prop.usda')
+        .writeAsStringSync(File('$fixtures/usd/prop.usda').readAsStringSync());
+    File('$secret/hidden.gltf')
+        .writeAsStringSync(File('$fixtures/triangle.gltf').readAsStringSync());
   });
   tearDown(() => scratch.deleteSync(recursive: true));
 
@@ -50,27 +46,28 @@ void main() {
   /// The three payloads of the review — a glTF buffer, an OBJ `mtllib`, a
   /// USD asset path — and the same reach from a Godot scene and a MaterialX
   /// image, each as the file it is written as.
-  Map<String, String> payloads(
-    String Function(String) refer,
-  ) => <String, String>{
-    'scene.tscn': _godotNaming(
-      mesh: 'res://${refer('$secret/hidden.gltf')}',
-      texture: 'res://${refer('$secret/id_rsa.png')}',
-    ),
-    'look.mtlx': File('$fixtures/materials.mtlx').readAsStringSync().replaceAll(
-      'value="wood.png"',
-      'value="${refer('$secret/id_rsa.png')}"',
-    ),
-    'tri.gltf': _gltfWithBuffer(refer('$secret/tri.bin')),
-    'quad.obj': File('$fixtures/quad.obj').readAsStringSync().replaceFirst(
-      'mtllib quad.mtl',
-      'mtllib ${refer('$secret/stolen.mtl')}',
-    ),
-    'stage.usda': _usdaNaming(
-      texture: refer('$secret/id_rsa.png'),
-      layer: refer('$secret/prop.usda'),
-    ),
-  };
+  Map<String, String> payloads(String Function(String) refer) =>
+      <String, String>{
+        'scene.tscn': _godotNaming(
+          mesh: 'res://${refer('$secret/hidden.gltf')}',
+          texture: 'res://${refer('$secret/id_rsa.png')}',
+        ),
+        'look.mtlx': File('$fixtures/materials.mtlx')
+            .readAsStringSync()
+            .replaceAll(
+              'value="wood.png"',
+              'value="${refer('$secret/id_rsa.png')}"',
+            ),
+        'tri.gltf': _gltfWithBuffer(refer('$secret/tri.bin')),
+        'quad.obj': File('$fixtures/quad.obj').readAsStringSync().replaceFirst(
+          'mtllib quad.mtl',
+          'mtllib ${refer('$secret/stolen.mtl')}',
+        ),
+        'stage.usda': _usdaNaming(
+          texture: refer('$secret/id_rsa.png'),
+          layer: refer('$secret/prop.usda'),
+        ),
+      };
 
   group('the resolver', () {
     test('reads beside the model and below it, and refuses the rest', () async {
@@ -208,9 +205,9 @@ void _expectRefusalSaid(Map<String, Object?> report, String input) {
 
 /// The fixture triangle's buffer, which it carries as a data URI.
 Uint8List _triangleBuffer() {
-  final gltf =
-      jsonDecode(File('$fixtures/triangle.gltf').readAsStringSync())
-          as Map<String, Object?>;
+  final gltf = jsonDecode(
+    File('$fixtures/triangle.gltf').readAsStringSync(),
+  ) as Map<String, Object?>;
   final uri =
       ((gltf['buffers']! as List<Object?>).single!
               as Map<String, Object?>)['uri']!
@@ -220,9 +217,9 @@ Uint8List _triangleBuffer() {
 
 /// The fixture triangle with its buffer read from [uri].
 String _gltfWithBuffer(String uri) {
-  final gltf =
-      jsonDecode(File('$fixtures/triangle.gltf').readAsStringSync())
-          as Map<String, Object?>;
+  final gltf = jsonDecode(
+    File('$fixtures/triangle.gltf').readAsStringSync(),
+  ) as Map<String, Object?>;
   final buffer =
       (gltf['buffers']! as List<Object?>).single! as Map<String, Object?>;
   buffer['uri'] = uri;

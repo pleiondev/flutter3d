@@ -65,9 +65,8 @@ class _HomeViewState extends State<HomeView> {
         ),
         const SizedBox(height: 24),
         for (final Category category in Category.values)
-          if (featuresOf(
-            category,
-          ).any((Feature f) => shown.contains(f.id))) ...<Widget>[
+          if (featuresOf(category)
+              .any((Feature f) => shown.contains(f.id))) ...<Widget>[
             Text(category.title, style: text.titleLarge),
             const SizedBox(height: 8),
             Wrap(

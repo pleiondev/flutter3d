@@ -103,18 +103,15 @@ void main() {
     // this fixture: a max single-channel delta of 13 — the documented,
     // expected difference the library comment above explains, not slack
     // added after the fact to make a failing test pass.
-    test(
-      'gradient_420.jpg — subsampled chroma, wider documented tolerance',
-      () async {
-        final path =
-            '../../packages/flutter3d_core/test/formats/fixtures/gradient_420.jpg';
-        final fromDartUi = await _decodeWithDartUi(path);
-        final ours = decodeJpeg(File(path).readAsBytesSync());
-        expect(ours.width, fromDartUi.width);
-        expect(ours.height, fromDartUi.height);
-        expect(_maxDelta(ours.rgba, fromDartUi.rgba), lessThanOrEqualTo(20));
-      },
-    );
+    test('gradient_420.jpg — subsampled chroma, wider documented tolerance', () async {
+      final path =
+          '../../packages/flutter3d_core/test/formats/fixtures/gradient_420.jpg';
+      final fromDartUi = await _decodeWithDartUi(path);
+      final ours = decodeJpeg(File(path).readAsBytesSync());
+      expect(ours.width, fromDartUi.width);
+      expect(ours.height, fromDartUi.height);
+      expect(_maxDelta(ours.rgba, fromDartUi.rgba), lessThanOrEqualTo(20));
+    });
   });
 
   // The decoders answer a damaged file with an `ImageFormatException` that

@@ -47,16 +47,14 @@ void main() {
       // here rather than read back from anything this test wrote itself.
       final imported = await case1ImportedProject();
 
-      final journalBytes = File(
-        'test/model/fixtures/tutorial/case1.jsonl',
-      ).readAsBytesSync();
+      final journalBytes = File('test/model/fixtures/tutorial/case1.jsonl')
+          .readAsBytesSync();
       final replay = CommandJournal.replay(journalBytes, imported);
       expect(replay.isOk, isTrue, reason: replay.refused);
 
       final replayedBytes = writeProject(replay.history!.project);
-      final fixtureBytes = File(
-        'test/model/fixtures/tutorial/case1.f3dproj',
-      ).readAsBytesSync();
+      final fixtureBytes = File('test/model/fixtures/tutorial/case1.f3dproj')
+          .readAsBytesSync();
       expect(
         replayedBytes,
         fixtureBytes,
@@ -85,9 +83,8 @@ void main() {
       final exported = session.export('${workspace.path}/case1.glb');
       expect(exported.did, isTrue, reason: exported.says);
       final writtenGlb = File('${workspace.path}/case1.glb').readAsBytesSync();
-      final fixtureGlb = File(
-        'test/model/fixtures/tutorial/case1.glb',
-      ).readAsBytesSync();
+      final fixtureGlb = File('test/model/fixtures/tutorial/case1.glb')
+          .readAsBytesSync();
       expect(writtenGlb, fixtureGlb);
 
       // `compareModelDocuments` on top of the byte check: the acceptance
@@ -176,9 +173,8 @@ void main() {
         "rim/belly picks this case's own mesh edits depend on are on the "
         "journal too, and a cold replay no longer gets stuck at the first "
         'extrude for want of a selection nothing was recorded', () {
-      final journalBytes = File(
-        'test/model/fixtures/tutorial/case2.jsonl',
-      ).readAsBytesSync();
+      final journalBytes = File('test/model/fixtures/tutorial/case2.jsonl')
+          .readAsBytesSync();
       final replay = CommandJournal.replay(journalBytes, const ModelProject());
       // Mutation: assert `replay.ok` were false instead. A build that
       // stopped recording `select` as a real command would mean `tut-05`
@@ -208,9 +204,8 @@ void main() {
       final saved = session.save(path);
       expect(saved.did, isTrue, reason: saved.says);
       final writtenBytes = File(path).readAsBytesSync();
-      final fixtureBytes = File(
-        'test/model/fixtures/tutorial/case2.f3dproj',
-      ).readAsBytesSync();
+      final fixtureBytes = File('test/model/fixtures/tutorial/case2.f3dproj')
+          .readAsBytesSync();
       expect(
         writtenBytes,
         fixtureBytes,
@@ -360,9 +355,8 @@ void main() {
         '`SelectElements` command now too, so the box pick this case '
         'depends on is on the journal', () async {
       final starting = await case3StartingProject();
-      final journalBytes = File(
-        'test/model/fixtures/tutorial/case3.jsonl',
-      ).readAsBytesSync();
+      final journalBytes = File('test/model/fixtures/tutorial/case3.jsonl')
+          .readAsBytesSync();
       final replay = CommandJournal.replay(journalBytes, starting);
       // Mutation: assert `replay.ok` were false instead. A build that
       // stopped recording `select` as a real command would mean `tut-05`
@@ -391,9 +385,8 @@ void main() {
       final saved = session.save(path);
       expect(saved.did, isTrue, reason: saved.says);
       final writtenBytes = File(path).readAsBytesSync();
-      final fixtureBytes = File(
-        'test/model/fixtures/tutorial/case3.f3dproj',
-      ).readAsBytesSync();
+      final fixtureBytes = File('test/model/fixtures/tutorial/case3.f3dproj')
+          .readAsBytesSync();
       expect(
         writtenBytes,
         fixtureBytes,
@@ -414,9 +407,8 @@ void main() {
       final exported = session.export('${workspace.path}/case3.glb');
       expect(exported.did, isTrue, reason: exported.says);
       final writtenGlb = File('${workspace.path}/case3.glb').readAsBytesSync();
-      final fixtureGlb = File(
-        'test/model/fixtures/tutorial/case3.glb',
-      ).readAsBytesSync();
+      final fixtureGlb = File('test/model/fixtures/tutorial/case3.glb')
+          .readAsBytesSync();
       expect(writtenGlb, fixtureGlb);
 
       final writtenDocument = await GltfLoader().load(writtenGlb);
@@ -429,9 +421,8 @@ void main() {
         "mat-24's own acceptance for `ImportInto` plus a gizmo move, now "
         'through a real case rather than `scene_multi_asset_export_test.dart'
         "'s in-memory `_Doc` fixtures", () async {
-      final bytes = File(
-        'test/model/fixtures/tutorial/case3.glb',
-      ).readAsBytesSync();
+      final bytes = File('test/model/fixtures/tutorial/case3.glb')
+          .readAsBytesSync();
       final document = await GltfLoader().load(bytes);
 
       // Mutation: import the box but never run the `moveBy`/`rotateBy` — the
@@ -498,9 +489,8 @@ void main() {
         'to read before it, the same as the `rotateBy` on the elbow after '
         'it', () async {
       final starting = await case4StartingProject();
-      final journalBytes = File(
-        'test/model/fixtures/tutorial/case4.jsonl',
-      ).readAsBytesSync();
+      final journalBytes = File('test/model/fixtures/tutorial/case4.jsonl')
+          .readAsBytesSync();
       final replay = CommandJournal.replay(journalBytes, starting);
       // Mutation: assert `replay.ok` were false instead. A build that
       // stopped recording `select` as a real command would mean `tut-05`
@@ -530,9 +520,8 @@ void main() {
       final saved = session.save(path);
       expect(saved.did, isTrue, reason: saved.says);
       final writtenBytes = File(path).readAsBytesSync();
-      final fixtureBytes = File(
-        'test/model/fixtures/tutorial/case4.f3dproj',
-      ).readAsBytesSync();
+      final fixtureBytes = File('test/model/fixtures/tutorial/case4.f3dproj')
+          .readAsBytesSync();
       expect(
         writtenBytes,
         fixtureBytes,
@@ -553,9 +542,8 @@ void main() {
       final exported = session.export('${workspace.path}/case4.glb');
       expect(exported.did, isTrue, reason: exported.says);
       final writtenGlb = File('${workspace.path}/case4.glb').readAsBytesSync();
-      final fixtureGlb = File(
-        'test/model/fixtures/tutorial/case4.glb',
-      ).readAsBytesSync();
+      final fixtureGlb = File('test/model/fixtures/tutorial/case4.glb')
+          .readAsBytesSync();
       expect(writtenGlb, fixtureGlb);
 
       final writtenDocument = await GltfLoader().load(writtenGlb);
@@ -643,9 +631,8 @@ void main() {
         'the acceptance line `rig_pipeline_mcp_test.dart`\'s own `anim-30` '
         'scenario already checks for this exact file, now through this '
         "case's own committed fixture", () async {
-      final bytes = File(
-        'test/model/fixtures/tutorial/case4.glb',
-      ).readAsBytesSync();
+      final bytes = File('test/model/fixtures/tutorial/case4.glb')
+          .readAsBytesSync();
       final document = await GltfLoader().load(bytes);
 
       expect(
@@ -775,9 +762,8 @@ void main() {
         'build does know, refused for want of a selection), and one this '
         'fix actually closes', () async {
       final starting = await case5StartingProject();
-      final journalBytes = File(
-        'test/model/fixtures/tutorial/case5.jsonl',
-      ).readAsBytesSync();
+      final journalBytes = File('test/model/fixtures/tutorial/case5.jsonl')
+          .readAsBytesSync();
       final replay = CommandJournal.replay(journalBytes, starting);
       // Mutation: assert `replay.ok` were false instead. A build that
       // stopped knowing `applyClipResult` would mean `tut-14` had
@@ -812,9 +798,8 @@ void main() {
       final saved = session.save(path);
       expect(saved.did, isTrue, reason: saved.says);
       final writtenBytes = File(path).readAsBytesSync();
-      final fixtureBytes = File(
-        'test/model/fixtures/tutorial/case5.f3dproj',
-      ).readAsBytesSync();
+      final fixtureBytes = File('test/model/fixtures/tutorial/case5.f3dproj')
+          .readAsBytesSync();
       expect(
         writtenBytes,
         fixtureBytes,
@@ -835,9 +820,8 @@ void main() {
       final exported = session.export('${workspace.path}/case5.glb');
       expect(exported.did, isTrue, reason: exported.says);
       final writtenGlb = File('${workspace.path}/case5.glb').readAsBytesSync();
-      final fixtureGlb = File(
-        'test/model/fixtures/tutorial/case5.glb',
-      ).readAsBytesSync();
+      final fixtureGlb = File('test/model/fixtures/tutorial/case5.glb')
+          .readAsBytesSync();
       expect(writtenGlb, fixtureGlb);
 
       final writtenDocument = await GltfLoader().load(writtenGlb);
@@ -876,9 +860,8 @@ void main() {
     test('the exported GLB carries two animations — case 4\'s own short '
         'clip and the retargeted walk — the second with real multi-key '
         'tracks', () async {
-      final bytes = File(
-        'test/model/fixtures/tutorial/case5.glb',
-      ).readAsBytesSync();
+      final bytes = File('test/model/fixtures/tutorial/case5.glb')
+          .readAsBytesSync();
       final document = await GltfLoader().load(bytes);
 
       expect(document.skins, isNotEmpty);
@@ -917,9 +900,8 @@ void main() {
         'session is bound over lands on the recovery file exactly where it '
         'happened, under `StepAuthor.person`', () async {
       final imported = await case1ImportedProject();
-      final journalBytes = File(
-        'test/model/fixtures/tutorial/case6.jsonl',
-      ).readAsBytesSync();
+      final journalBytes = File('test/model/fixtures/tutorial/case6.jsonl')
+          .readAsBytesSync();
       final replay = CommandJournal.replay(journalBytes, imported);
       expect(replay.isOk, isTrue, reason: replay.refused);
 
@@ -968,9 +950,8 @@ void main() {
       final saved = session.save(path);
       expect(saved.did, isTrue, reason: saved.says);
       final writtenBytes = File(path).readAsBytesSync();
-      final fixtureBytes = File(
-        'test/model/fixtures/tutorial/case6.f3dproj',
-      ).readAsBytesSync();
+      final fixtureBytes = File('test/model/fixtures/tutorial/case6.f3dproj')
+          .readAsBytesSync();
       expect(
         writtenBytes,
         fixtureBytes,
@@ -991,9 +972,8 @@ void main() {
       final exported = session.export('${workspace.path}/case6.glb');
       expect(exported.did, isTrue, reason: exported.says);
       final writtenGlb = File('${workspace.path}/case6.glb').readAsBytesSync();
-      final fixtureGlb = File(
-        'test/model/fixtures/tutorial/case6.glb',
-      ).readAsBytesSync();
+      final fixtureGlb = File('test/model/fixtures/tutorial/case6.glb')
+          .readAsBytesSync();
       expect(writtenGlb, fixtureGlb);
 
       final writtenDocument = await GltfLoader().load(writtenGlb);

@@ -60,9 +60,9 @@ void main() {
 
     // Mutation: write `{'version': 1, 'slots': ids}` again and the envelope
     // and `pinned` are gone.
-    final written =
-        jsonDecode(storage.documents[SaveSlots.indexName]!)
-            as Map<String, Object?>;
+    final written = jsonDecode(
+      storage.documents[SaveSlots.indexName]!,
+    ) as Map<String, Object?>;
     expect(written['format'], 'f3d.saveSlots');
     expect(written['slots'], <String>['a', 'b']);
     expect(written['pinned'], 'a');

@@ -183,9 +183,10 @@ Set<String> outsidePromise(
   Set<String> outsideNames,
 ) {
   if (outsideNames.isEmpty) return const <String>{};
-  bool names(String text) => RegExp(
-    r"'([^']*)'",
-  ).allMatches(text).any((q) => _wordsOf(q[1]!).any(outsideNames.contains));
+  bool names(String text) =>
+      RegExp(r"'([^']*)'")
+          .allMatches(text)
+          .any((q) => _wordsOf(q[1]!).any(outsideNames.contains));
   final naming = {
     for (final e in errors)
       if (_errorAt.firstMatch(e.entry) case final m? when names(m[1]!)) e.line,

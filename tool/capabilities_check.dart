@@ -44,8 +44,7 @@ void main(List<String> args) {
     final source = File('${root.path}/$path');
     if (path.isEmpty || !source.existsSync()) {
       problems.add('$name: $path does not exist');
-    } else if (symbol.isEmpty ||
-        !source.readAsStringSync().contains(symbol)) {
+    } else if (symbol.isEmpty || !source.readAsStringSync().contains(symbol)) {
       problems.add('$name: $path does not contain `$symbol`');
     }
     if (test.isNotEmpty && !File('${root.path}/$test').existsSync()) {

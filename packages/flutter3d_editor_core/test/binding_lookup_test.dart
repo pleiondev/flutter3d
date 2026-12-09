@@ -24,8 +24,7 @@ void main() {
       "target": "lathe-body.material.emissiveColor"}
    ]}
 ]}
-''')
-            as Map<String, Object?>,
+''') as Map<String, Object?>,
       );
 
       final bindings = bindingsInLevel(level);
@@ -40,9 +39,8 @@ void main() {
     test('a level with no edu_step entities binds nothing', () {
       final level = Level.fromJson(
         jsonDecode(
-              '{"entities": [{"type": "door", "name": "d", "at": [0,0,0]}]}',
-            )
-            as Map<String, Object?>,
+          '{"entities": [{"type": "door", "name": "d", "at": [0,0,0]}]}',
+        ) as Map<String, Object?>,
       );
       expect(bindingsInLevel(level), isEmpty);
     });
@@ -50,9 +48,8 @@ void main() {
     test('an edu_step with no bindings field is skipped, not thrown', () {
       final level = Level.fromJson(
         jsonDecode(
-              '{"entities": [{"type": "edu_step", "name": "s", "at": [0,0,0]}]}',
-            )
-            as Map<String, Object?>,
+          '{"entities": [{"type": "edu_step", "name": "s", "at": [0,0,0]}]}',
+        ) as Map<String, Object?>,
       );
       expect(bindingsInLevel(level), isEmpty);
     });
@@ -67,8 +64,7 @@ void main() {
   {"type": "edu_step", "name": "step-2", "at": [0,0,0],
    "bindings": [{"source": "b", "path": "y", "target": "e.p"}]}
 ]}
-''')
-            as Map<String, Object?>,
+''') as Map<String, Object?>,
       );
 
       final binding = bindingsInLevel(level)['e.p']!;

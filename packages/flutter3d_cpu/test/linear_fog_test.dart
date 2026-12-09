@@ -131,13 +131,16 @@ void main() {
     expect(middle[1], greaterThan(buried[1] + 0.1));
   });
 
-  test('a range that is no ramp leaves the exponential fog as it was', () async {
-    const fog = FogSettings(color: red, density: 0.1, heightFalloff: 0.0);
-    final asWas = await _card(6.0, fog);
-    expect(fog.copyWith(linearStart: 4.0).isLinear, isFalse);
-    expect(await _card(6.0, fog.copyWith(linearStart: 4.0)), asWas);
-    expect(await _card(6.0, fog.copyWith(skyBlend: 1.0)), asWas);
-  });
+  test(
+    'a range that is no ramp leaves the exponential fog as it was',
+    () async {
+      const fog = FogSettings(color: red, density: 0.1, heightFalloff: 0.0);
+      final asWas = await _card(6.0, fog);
+      expect(fog.copyWith(linearStart: 4.0).isLinear, isFalse);
+      expect(await _card(6.0, fog.copyWith(linearStart: 4.0)), asWas);
+      expect(await _card(6.0, fog.copyWith(skyBlend: 1.0)), asWas);
+    },
+  );
 
   test('the sky takes the fog at the horizon, by the blend', () async {
     const plain = FogSettings.linear(color: red, start: 2.0, end: 10.0);
@@ -200,8 +203,10 @@ void main() {
     expect(math.exp(-density * 100.0), closeTo(0.02, 1e-6));
     expect(FogSettings.visibilityDensity(0.0), 0.0);
     expect(FogSettings.visibilityDensity(-5.0), 0.0);
-    expect(FogSettings.visibilityDensity(50.0, fraction: 0.5),
-        closeTo(math.ln2 / 50.0, 1e-9));
+    expect(
+      FogSettings.visibilityDensity(50.0, fraction: 0.5),
+      closeTo(math.ln2 / 50.0, 1e-9),
+    );
   });
 
   test('a frame with no fog lays nothing on the sky', () async {
@@ -219,9 +224,8 @@ void main() {
     ).writeFogInfo(fog: fog, eye: eye, projection: projection, eyeY: 2.0);
     expect(fog[3], 1.0);
     expect(projection, <double>[1.0, 3.0, 9.0, 0.0]);
-    const FogSettings(
-      density: 0.2,
-    ).writeFogInfo(fog: fog, eye: eye, projection: projection, eyeY: 0.0);
+    const FogSettings(density: 0.2)
+        .writeFogInfo(fog: fog, eye: eye, projection: projection, eyeY: 0.0);
     expect(fog[3], closeTo(0.2, 1e-6));
     expect(projection, <double>[1.0, 0.0, 0.0, 0.0]);
   });

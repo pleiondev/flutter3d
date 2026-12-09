@@ -120,9 +120,8 @@ Future<void> main(List<String> args) async {
       );
       Directory(outDir).createSync(recursive: true);
       File('$outDir/$name.md').writeAsStringSync(page);
-      File(
-        '$outDir/$name-rss.svg',
-      ).writeAsStringSync(soak.rssSvg(growth: failOn['rssGrowth'] ?? 1.15));
+      File('$outDir/$name-rss.svg')
+          .writeAsStringSync(soak.rssSvg(growth: failOn['rssGrowth'] ?? 1.15));
       stdout.write(page);
       exitCode = failures.isEmpty ? 0 : 1;
     default:
@@ -277,19 +276,18 @@ final class SoakRun {
       _ => const <String, Object?>{},
     };
     List<String> lines(String path) => File(path).existsSync()
-        ? File(
-            path,
-          ).readAsLinesSync().where((l) => l.trim().isNotEmpty).toList()
+        ? File(path)
+              .readAsLinesSync()
+              .where((l) => l.trim().isNotEmpty)
+              .toList()
         : const <String>[];
     return SoakRun(
       pacing: (data['pacing'] as Map?)?.cast<String, Object?>(),
       about: (data['about'] as Map?)?.cast<String, Object?>() ?? const {},
       rss: [
         for (final line in lines(rssPath))
-          if (line.split(RegExp(r'\s+')) case [
-            final t,
-            final kb,
-          ] when num.tryParse(t) != null && num.tryParse(kb) != null)
+          if (line.split(RegExp(r'\s+')) case [final t, final kb]
+              when num.tryParse(t) != null && num.tryParse(kb) != null)
             (seconds: num.parse(t).toDouble(), mb: num.parse(kb) / 1024),
       ],
       gc: File(gcPath).existsSync()

@@ -31,8 +31,7 @@ const List<Feature> shadowsFeatures = <Feature>[
       ),
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A light carries its own shadow through LightShadow; the page gives the sun a 2048 map and a softness of its own.',
+        note: 'A light carries its own shadow through LightShadow; the page gives the sun a 2048 map and a softness of its own.',
         evidence: 'A light can carry its own shadow.',
       ),
     ],
@@ -53,26 +52,22 @@ const List<Feature> shadowsFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'A long shadow no longer ends in a straight line at the far plane, and the normal offset grows with the cascade\'s texel.',
+        note: 'A long shadow no longer ends in a straight line at the far plane, and the normal offset grows with the cascade\'s texel.',
         evidence: 'A long shadow no longer ends in a straight line.',
       ),
       Change(
         version: '0.8.0',
-        note:
-            'A near cascade reaches back to a tall caster standing outside it, and shadows stop bleeding across the atlas tiles.',
+        note: 'A near cascade reaches back to a tall caster standing outside it, and shadows stop bleeding across the atlas tiles.',
         evidence: 'Shadows reach further and stop bleeding across tiles.',
       ),
       Change(
         version: '0.8.1',
-        note:
-            'The flat part of the normal offset is held to one texel of its cascade, so shadow edges sit about a pixel closer to the pillars that cast them.',
+        note: 'The flat part of the normal offset is held to one texel of its cascade, so shadow edges sit about a pixel closer to the pillars that cast them.',
         evidence: 'A fold no longer lets the sun through its upper layer.',
       ),
       Change(
         version: '0.8.2',
-        note:
-            'The sun records both faces of its casters, so where a caster stands on the ground its shadow no longer lets a thread of light through.',
+        note: 'The sun records both faces of its casters, so where a caster stands on the ground its shadow no longer lets a thread of light through.',
         evidence: "A sunlit room's inside corners no longer leak light.",
       ),
     ],
@@ -95,8 +90,7 @@ const List<Feature> shadowsFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A lamp\'s own LightShadow sets its atlas row\'s resolution, reach and bulb size; the page gives the lamp a bulb the spot does not share.',
+        note: 'A lamp\'s own LightShadow sets its atlas row\'s resolution, reach and bulb size; the page gives the lamp a bulb the spot does not share.',
         evidence: 'A lamp\'s is its atlas row\'s',
       ),
     ],
@@ -119,14 +113,12 @@ const List<Feature> shadowsFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.8.0',
-        note:
-            'The sun\'s radius is its apparent size in radians, and the penumbra is worked out in metres from the gap between blocker and receiver.',
+        note: 'The sun\'s radius is its apparent size in radians, and the penumbra is worked out in metres from the gap between blocker and receiver.',
         evidence: '`ShadowSettings.directionalLightRadius` is in radians.',
       ),
       Change(
         version: '0.8.2',
-        note:
-            'Each tap of the soft edge allows for the slope of the surface it lands on, so a slope the sun lights no longer darkens itself at the edge of its own penumbra.',
+        note: 'Each tap of the soft edge allows for the slope of the surface it lands on, so a slope the sun lights no longer darkens itself at the edge of its own penumbra.',
         evidence: "Each PCSS tap now allows for the receiver's own slope",
       ),
     ],
@@ -163,14 +155,12 @@ const List<Feature> shadowsFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'The march is jittered, and it follows the sun even when the sun casts no shadow map.',
+        note: 'The march is jittered, and it follows the sun even when the sun casts no shadow map.',
         evidence: 'Contact shadows march without a shadow map.',
       ),
       Change(
         version: '0.8.1',
-        note:
-            'Without a temporal resolve the edge no longer carries a comb: a resolve pass averages the march\'s fixed pattern.',
+        note: 'Without a temporal resolve the edge no longer carries a comb: a resolve pass averages the march\'s fixed pattern.',
         evidence:
             'Contact shadows lose their comb when no temporal resolve runs.',
       ),
@@ -195,8 +185,7 @@ const List<Feature> shadowsFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'Hiding a static caster drops it from the bake, and a swapped mesh or a morph redraws its shadow.',
+        note: 'Hiding a static caster drops it from the bake, and a swapped mesh or a morph redraws its shadow.',
         evidence: 'Shadow caches notice what they missed.',
       ),
     ],

@@ -78,9 +78,9 @@ Placeable _row(Editing editing, String what) =>
 void main() {
   group('the list', () {
     test('is what this level is made of', () {
-      final palette = paletteOf(
-        _open().level,
-      ).map((Placeable it) => it.what).toList();
+      final palette = paletteOf(_open().level)
+          .map((Placeable it) => it.what)
+          .toList();
 
       expect(palette, contains('monster'));
       expect(palette, contains('torch'));

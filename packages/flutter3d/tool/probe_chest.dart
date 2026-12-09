@@ -4,6 +4,7 @@
 
 // ignore_for_file: avoid_print
 import 'dart:io';
+
 import 'package:flutter3d_core/formats.dart';
 
 Future<void> main(List<String> args) async {

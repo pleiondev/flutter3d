@@ -57,9 +57,8 @@ void main() {
         isFalse,
       );
       expect(
-        await Gamepad(
-          platform: UnsupportedGamepad(),
-        ).rumble(const PadRumble(strong: 1.0)),
+        await Gamepad(platform: UnsupportedGamepad())
+            .rumble(const PadRumble(strong: 1.0)),
         isFalse,
       );
     });

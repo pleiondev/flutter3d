@@ -46,9 +46,9 @@ void main() {
 
     test('a clamp and a border each name their own feature', () {
       expect(
-        () => const SamplerDescriptor(
-          lodMaxClamp: 4,
-        ).checkFeatures(DeviceFeatures.none, backend: 'Null'),
+        () =>
+            const SamplerDescriptor(lodMaxClamp: 4)
+                .checkFeatures(DeviceFeatures.none, backend: 'Null'),
         _refusedFor(DeviceFeature.samplerLodClamp),
       );
       expect(
@@ -82,9 +82,8 @@ void main() {
       // Mutation: keep asking for the border whenever a colour is set. A
       // sampler whose colour no axis uses is refused for a border it never
       // samples.
-      const SamplerDescriptor(
-        borderColor: SamplerBorderColor.opaqueWhite,
-      ).checkFeatures(DeviceFeatures.none, backend: 'Null');
+      const SamplerDescriptor(borderColor: SamplerBorderColor.opaqueWhite)
+          .checkFeatures(DeviceFeatures.none, backend: 'Null');
     });
 
     test('a plain sampler needs nothing', () {
@@ -98,15 +97,15 @@ void main() {
   group('BlendState', () {
     test('each extended blend names its feature', () {
       expect(
-        () => const BlendState(
-          sourceColorFactor: BlendFactor.blendColor,
-        ).checkFeatures(DeviceFeatures.none, backend: 'Null'),
+        () =>
+            const BlendState(sourceColorFactor: BlendFactor.blendColor)
+                .checkFeatures(DeviceFeatures.none, backend: 'Null'),
         _refusedFor(DeviceFeature.blendConstant),
       );
       expect(
-        () => const BlendState(
-          colorOperation: BlendOperation.max,
-        ).checkFeatures(DeviceFeatures.none, backend: 'Null'),
+        () =>
+            const BlendState(colorOperation: BlendOperation.max)
+                .checkFeatures(DeviceFeatures.none, backend: 'Null'),
         _refusedFor(DeviceFeature.minMaxBlend),
       );
       const BlendState().checkFeatures(DeviceFeatures.none, backend: 'Null');
@@ -198,9 +197,9 @@ void main() {
       // one drawing unclamped, or refusing untyped, as WebGL2 used to.
       const clamped = DepthBias(constant: 1, clamp: 0.01);
       expect(
-        () => const DepthBias(
-          constant: 1,
-        ).checkFeatures(DeviceFeatures.none, backend: 'Null'),
+        () =>
+            const DepthBias(constant: 1)
+                .checkFeatures(DeviceFeatures.none, backend: 'Null'),
         _refusedFor(DeviceFeature.depthBias),
       );
       const DepthBias(constant: 1).checkFeatures(

@@ -325,15 +325,13 @@ void main() {
       final session = _session(runtime);
       await session.start(const XrSessionRequest());
       final device = _cpu();
-      final swapchain =
-          session.createSwapchain(
-                const XrSwapchainRequest(
-                  width: 4,
-                  height: 2,
-                  format: TextureFormat.r8g8b8a8UNormInt,
-                ),
-              )
-              as OpenXrSwapchain;
+      final swapchain = session.createSwapchain(
+        const XrSwapchainRequest(
+          width: 4,
+          height: 2,
+          format: TextureFormat.r8g8b8a8UNormInt,
+        ),
+      ) as OpenXrSwapchain;
       await session.waitFrame();
       final frame = await session.waitFrame();
       final image = swapchain.acquire(device);
@@ -519,15 +517,13 @@ void main() {
       final session = _session(runtime);
       await session.start(const XrSessionRequest());
       final device = _cpu();
-      final swapchain =
-          session.createSwapchain(
-                const XrSwapchainRequest(
-                  width: 2,
-                  height: 1,
-                  format: TextureFormat.r8g8b8a8UNormInt,
-                ),
-              )
-              as OpenXrSwapchain;
+      final swapchain = session.createSwapchain(
+        const XrSwapchainRequest(
+          width: 2,
+          height: 1,
+          format: TextureFormat.r8g8b8a8UNormInt,
+        ),
+      ) as OpenXrSwapchain;
       final made = runtime.swapchains.single;
       // A display-encoded frame goes into the sRGB twin, byte for byte.
       expect(made.create.format, TextureFormat.r8g8b8a8UNormIntSRGB.name);

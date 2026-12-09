@@ -117,7 +117,8 @@ int _offEdge(Uint8List a, Uint8List b) {
   for (var y = 1; y < _eye - 1; y++) {
     for (var x = 1; x < _eye - 1; x++) {
       final i = (y * _eye + x) * 4;
-      final edge = !same(i, i - 4) ||
+      final edge =
+          !same(i, i - 4) ||
           !same(i, i + 4) ||
           !same(i, i - _eye * 4) ||
           !same(i, i + _eye * 4);

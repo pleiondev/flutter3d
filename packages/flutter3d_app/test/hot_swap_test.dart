@@ -384,13 +384,12 @@ material Paint {
           view: it.view,
           onBeforeDraw: () {},
           settings: () => const RenderSettings(),
-          presentFrame:
-              (
-                GraphicsDevice device,
-                TextureHandle frame, {
-                BoxFit fit = BoxFit.fill,
-                FilterQuality quality = FilterQuality.none,
-              }) => const SizedBox.shrink(),
+          presentFrame: (
+            GraphicsDevice device,
+            TextureHandle frame, {
+            BoxFit fit = BoxFit.fill,
+            FilterQuality quality = FilterQuality.none,
+          }) => const SizedBox.shrink(),
         ),
       ),
     );

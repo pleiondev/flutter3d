@@ -35,11 +35,9 @@ final Map<String, Map<String, Map<String, ReflectedMember>>> reflectedBlocks =
 Map<String, StageBindings> reflectStages({required String shadersRoot}) {
   final compiler = impellercPath();
   final shaderLib = File(compiler).parent.uri.resolve('shader_lib').path;
-  final manifest =
-      jsonDecode(
-            File('$shadersRoot/flutter3d.shaderbundle.json').readAsStringSync(),
-          )
-          as Map<String, Object?>;
+  final manifest = jsonDecode(
+    File('$shadersRoot/flutter3d.shaderbundle.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   final scratch = Directory.systemTemp.createTempSync('f3d_stages_');
   try {
     final stages = <String, StageBindings>{};
@@ -61,9 +59,9 @@ Map<String, StageBindings> reflectStages({required String shadersRoot}) {
       if (result.exitCode != 0) {
         throw StateError('$name did not compile: ${result.stderr}');
       }
-      final reflected =
-          jsonDecode(File(reflection).readAsStringSync())
-              as Map<String, Object?>;
+      final reflected = jsonDecode(
+        File(reflection).readAsStringSync(),
+      ) as Map<String, Object?>;
       Set<String> kept(String kind) => <String>{
         for (final r in (reflected[kind] as List<Object?>? ?? const []))
           if ((r! as Map<String, Object?>)['ext_res_0'] != 0xFFFFFFFF)

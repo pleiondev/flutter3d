@@ -186,20 +186,17 @@ void main() {
         history: history,
         port: 0,
         sessionDirectory: workspace,
-        onToolCall:
-            (
-              String tool,
-              Map<String, Object?> arguments,
-              Answer answer,
-              Duration elapsed,
-            ) => seen.add((tool: tool, arguments: arguments, did: answer.did)),
+        onToolCall: (
+          String tool,
+          Map<String, Object?> arguments,
+          Answer answer,
+          Duration elapsed,
+        ) => seen.add((tool: tool, arguments: arguments, did: answer.did)),
       );
 
-      final written =
-          json.decode(
-                File('${workspace.path}/mcp-session.json').readAsStringSync(),
-              )
-              as Map<String, Object?>;
+      final written = json.decode(
+        File('${workspace.path}/mcp-session.json').readAsStringSync(),
+      ) as Map<String, Object?>;
       final port = written['port']! as int;
       final token = written['token']! as String;
 

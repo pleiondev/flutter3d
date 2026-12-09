@@ -961,9 +961,9 @@ class _Flutter3dViewState extends State<Flutter3dView>
           settings: xr,
           renderer: renderer,
           origin: camera,
-          drawPanel: (XrPanelRequest panel) => WidgetTexture(
-            device,
-          ).draw(panel.widget, width: panel.width, height: panel.height),
+          drawPanel: (XrPanelRequest panel) =>
+              WidgetTexture(device)
+                  .draw(panel.widget, width: panel.width, height: panel.height),
         );
         await driver.start(input: loop.input);
         if (!mounted) {

@@ -268,15 +268,12 @@ void main() {
 
     test('carries the document and its step through JSON', () {
       final edit = Level(name: 'crypt', fogDensity: 0.02);
-      final json =
-          jsonDecode(
-                jsonEncode(
-                  swapped(<DemoLevelSwap>[
-                    DemoLevelSwap(step: 4, level: edit),
-                  ]).toJson(),
-                ),
-              )
-              as Map<String, Object?>;
+      final json = jsonDecode(
+        jsonEncode(
+          swapped(<DemoLevelSwap>[DemoLevelSwap(step: 4, level: edit)])
+              .toJson(),
+        ),
+      ) as Map<String, Object?>;
 
       final read = Demo.fromJson(json);
 
@@ -554,9 +551,8 @@ void main() {
       expect(written['externalInputs'], external);
       expect(written['version'], 5);
       expect(
-        Demo.fromJson(
-          _demo().toJson()..['probes'] = probes,
-        ).toJson()['version'],
+        Demo.fromJson(_demo().toJson()..['probes'] = probes)
+            .toJson()['version'],
         1,
         reason: 'probes alone are skipped correctly by an older build',
       );

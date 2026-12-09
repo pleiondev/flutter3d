@@ -41,9 +41,11 @@ const String vocabularyHeader =
 String wasmVocabularySnapshot() {
   // The limit a declaration names; read off the class so a renamed key is
   // a stale file.
-  final frameLimit = const WasmLimits(
-    fuelPerFrame: 1,
-  ).toJson().keys.where((String key) => key.contains('Frame')).single;
+  final frameLimit = const WasmLimits(fuelPerFrame: 1)
+      .toJson()
+      .keys
+      .where((String key) => key.contains('Frame'))
+      .single;
   final lines = <String>[
     'wasm version $wasmPluginAbiMax',
     'wasm minimum $wasmPluginAbiMin',

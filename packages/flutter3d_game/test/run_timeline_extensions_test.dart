@@ -63,9 +63,8 @@ Future<_Served> _startAndConnect() async {
       keep(line);
       // The line `-v` prints once DDS has wrapped the raw VM service — the
       // same URI a tool attaching from outside would be handed.
-      final match = RegExp(
-        r'VM Service uri is available at (\S+)',
-      ).firstMatch(line);
+      final match = RegExp(r'VM Service uri is available at (\S+)')
+          .firstMatch(line);
       if (match != null && !uriFound.isCompleted) {
         uriFound.complete(match.group(1));
       }

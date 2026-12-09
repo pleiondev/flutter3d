@@ -16,6 +16,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+
 import 'format_exceptions.dart';
 
 /// A parsed `.cube` file.

@@ -213,8 +213,7 @@ const List<Feature> animationFeatures = <Feature>[
     id: 'animation-graph',
     title: 'An animation graph',
     category: Category.animation,
-    summary:
-        'A state machine over a model\'s own clips: typed parameters, crossfades, a blend space from walk to run, a masked layer, a look goal and root motion.',
+    summary: 'A state machine over a model\'s own clips: typed parameters, crossfades, a blend space from walk to run, a masked layer, a look goal and root motion.',
     since: '1.0.0-rc.1',
     evidence: 'An animation graph decides which clip plays, in the fixed step.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',

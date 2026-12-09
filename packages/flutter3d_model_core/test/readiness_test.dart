@@ -633,9 +633,8 @@ void main() {
         );
         expect(
           materialIssues(project).map((ExportIssue i) => i.message),
-          ExportReadiness.check(
-            project,
-          ).issues.map((ExportIssue i) => i.message),
+          ExportReadiness.check(project).issues
+              .map((ExportIssue i) => i.message),
         );
       },
     );

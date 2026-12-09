@@ -80,23 +80,20 @@ void main() {
       },
     );
 
-    test(
-      'several waiters all resolve once the one transaction they are all waiting on closes',
-      () async {
-        final history = freshHistory();
-        history.beginTransaction();
+    test('several waiters all resolve once the one transaction they are all waiting on closes', () async {
+      final history = freshHistory();
+      history.beginTransaction();
 
-        final order = <int>[];
-        final waiters = <Future<void>>[
-          for (var i = 0; i < 3; i++)
-            history.whenNotInTransaction.then((_) => order.add(i)),
-        ];
+      final order = <int>[];
+      final waiters = <Future<void>>[
+        for (var i = 0; i < 3; i++)
+          history.whenNotInTransaction.then((_) => order.add(i)),
+      ];
 
-        history.endTransaction();
-        await Future.wait(waiters);
-        expect(order.toSet(), <int>{0, 1, 2});
-      },
-    );
+      history.endTransaction();
+      await Future.wait(waiters);
+      expect(order.toSet(), <int>{0, 1, 2});
+    });
 
     test('runs in and out of a transaction() body the same way', () async {
       final history = freshHistory();

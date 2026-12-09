@@ -229,9 +229,9 @@ void main() {
 }
 
 Future<({int port, String token})> _session(Directory workspace) async {
-  final written =
-      json.decode(File('${workspace.path}/mcp-session.json').readAsStringSync())
-          as Map<String, Object?>;
+  final written = json.decode(
+    File('${workspace.path}/mcp-session.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   return (port: written['port']! as int, token: written['token']! as String);
 }
 

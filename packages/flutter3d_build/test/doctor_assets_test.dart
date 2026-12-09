@@ -95,9 +95,8 @@ void main() {
 
   test('a manifest that does not read is a problem, not a crash', () {
     final app = _app();
-    File(
-      '${app.path}/flutter3d_assets.yaml',
-    ).writeAsStringSync('nonsense: 3\n');
+    File('${app.path}/flutter3d_assets.yaml')
+        .writeAsStringSync('nonsense: 3\n');
     final check = _named(projectAssetChecks(app), 'Asset lines');
     expect(check.status, DoctorStatus.problem);
     expect(check.detail, contains('flutter3d_assets.yaml'));

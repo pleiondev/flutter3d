@@ -157,9 +157,9 @@ List<InitStep> planInit(Directory projectRoot, {bool force = false}) {
     // The engine's bundle and the plugins' materials the hook writes, in a
     // directory of their own, for a project that draws.
     if (basePubspecLines.any(
-      (line) => RegExp(
-        r'^\s+flutter3d(_impeller|_webgl|_webgpu)?\s*:',
-      ).hasMatch(line),
+      (line) =>
+          RegExp(r'^\s+flutter3d(_impeller|_webgl|_webgpu)?\s*:')
+              .hasMatch(line),
     ))
       '- ${EngineBundleStamp.projectDirectory}',
   };
@@ -178,9 +178,8 @@ List<InitStep> planInit(Directory projectRoot, {bool force = false}) {
             // The directory as well, empty until the first build fills it:
             // an `assets:` line naming one that is not there is a warning
             // from `flutter analyze` before anything has been built.
-            Directory(
-              '${projectRoot.path}/${entry.substring(2)}',
-            ).createSync(recursive: true);
+            Directory('${projectRoot.path}/${entry.substring(2)}')
+                .createSync(recursive: true);
           }
           pubspecFile.writeAsStringSync(_join(lines));
         },

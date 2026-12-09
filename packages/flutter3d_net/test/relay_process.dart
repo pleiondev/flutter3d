@@ -96,9 +96,8 @@ Future<({Process process, int port})> startRelay({
   final said = StringBuffer();
   process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(
     (String line) {
-      final match = RegExp(
-        r'flutter3d_net relay listening on (\d+)',
-      ).firstMatch(line);
+      final match = RegExp(r'flutter3d_net relay listening on (\d+)')
+          .firstMatch(line);
       if (match != null && !port.isCompleted) {
         port.complete(int.parse(match.group(1)!));
       }

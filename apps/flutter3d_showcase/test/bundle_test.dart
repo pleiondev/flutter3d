@@ -23,17 +23,16 @@ void main() {
     expect(bundle.failures, isEmpty, reason: bundle.failures.join('\n'));
     expect(bundle.pages, kCatalog.length);
 
-    final Map<String, Object?> manifest =
-        jsonDecode(File('${out.path}/manifest.json').readAsStringSync())
-            as Map<String, Object?>;
+    final Map<String, Object?> manifest = jsonDecode(
+      File('${out.path}/manifest.json').readAsStringSync(),
+    ) as Map<String, Object?>;
     final List<Object?> features = manifest['features']! as List<Object?>;
     expect(features, hasLength(kCatalog.length));
     for (final feature in kCatalog) {
       expect(File('${out.path}/learn/${feature.id}.md').existsSync(), isTrue);
       expect(File('${out.path}/src/${feature.id}.dart').existsSync(), isTrue);
-      final String guide = File(
-        '${out.path}/learn/${feature.id}.md',
-      ).readAsStringSync();
+      final String guide = File('${out.path}/learn/${feature.id}.md')
+          .readAsStringSync();
       // The directives that quote code are all expanded.
       expect(guide, isNot(contains('{{code')));
     }

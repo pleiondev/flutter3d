@@ -281,9 +281,9 @@ done
     // Mutation: drop `ownBindings` from the build's `prepareStage` and
     // `Strands` and `material_fur` are numbered among the engine's by name.
     final bundle = build();
-    final document =
-        jsonDecode(_text(bundle.section(ShaderBundle.webgpuSection)!))
-            as Map<String, dynamic>;
+    final document = jsonDecode(
+      _text(bundle.section(ShaderBundle.webgpuSection)!),
+    ) as Map<String, dynamic>;
     final stage =
         (document['fragment'] as Map<String, dynamic>)['acme_sample_Hair']
             as Map<String, dynamic>;

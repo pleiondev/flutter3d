@@ -279,9 +279,8 @@ final class StrategyVisuals {
     }
     final DeviceMesh tile = DeviceMesh.upload(
       device,
-      CuboidShape(
-        size: Vector3(fog.cellSize, _tileDepth, fog.cellSize),
-      ).build(),
+      CuboidShape(size: Vector3(fog.cellSize, _tileDepth, fog.cellSize))
+          .build(),
     );
     _unseen = _tileBatch(tile, unseen ?? _night(), 'unseen', fog.cellCount);
     _remembered = _tileBatch(

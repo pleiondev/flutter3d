@@ -122,9 +122,8 @@ final class LookAtGoal extends AnimationGoal {
   /// [target], within its limits.
   void _share(AnimationPose pose, LookJoint link, int facer) {
     final facing = _facings[facer] ??= _turn(
-      _rotationOf(
-        (_rest ??= pose.restCopy().modelMatrices())[facer],
-      ).conjugated(),
+      _rotationOf((_rest ??= pose.restCopy().modelMatrices())[facer])
+          .conjugated(),
       forward,
     );
     final world = pose.modelMatrixOf(facer, _world);

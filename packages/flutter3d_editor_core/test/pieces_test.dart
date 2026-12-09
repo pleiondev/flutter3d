@@ -323,9 +323,8 @@ void main() {
     });
 
     test('and a light wears its own colour', () {
-      final handles = handlesOf(
-        _open().level,
-      ).where((Handle it) => it.kind == Piece.light);
+      final handles = handlesOf(_open().level)
+          .where((Handle it) => it.kind == Piece.light);
 
       expect(
         handles.single.tint.r,

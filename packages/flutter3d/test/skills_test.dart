@@ -140,9 +140,8 @@ void main() {
       // `/skills`, which the file's own usage block already contains in
       // `--into docs/skills`: an assertion a comment can satisfy is an
       // assertion about nothing.
-      final entry = File(
-        '${_thisPackage.path}/bin/skills.dart',
-      ).readAsStringSync();
+      final entry = File('${_thisPackage.path}/bin/skills.dart')
+          .readAsStringSync();
       expect(
         entry,
         contains('package:flutter3d/'),
@@ -163,9 +162,8 @@ void main() {
       // consumer's project without a Flutter SDK on the path, which is the one
       // place this command is ever used and the one place nothing here runs.
       // The same argument `flutter3d_sim` makes about a server in a container.
-      final entry = File(
-        '${_thisPackage.path}/bin/skills.dart',
-      ).readAsStringSync();
+      final entry = File('${_thisPackage.path}/bin/skills.dart')
+          .readAsStringSync();
       final imports = RegExp(
         r"^import '([^']+)';",
         multiLine: true,

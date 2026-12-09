@@ -80,9 +80,8 @@ void main() {
       // A report an older suite wrote: the checks, and no manifest.
       final dir = _temp();
       PluginWorkshop().create(dir.path, 'duel', PluginKind.genre);
-      File(
-        '${dir.path}/duel.conformance.json',
-      ).writeAsStringSync(jsonEncode(_report('duel', null)));
+      File('${dir.path}/duel.conformance.json')
+          .writeAsStringSync(jsonEncode(_report('duel', null)));
       final says = PluginWorkshop().report(dir.path).says;
       expect(says, contains('no manifest in the report'));
       expect(says, isNot(contains('backends:')));
@@ -128,9 +127,8 @@ flutter3d_plugins:
   plugin: $name.dart#Plugin
 ''');
         if (manifest != null) {
-          File(
-            '${root.path}/packages/$name/$name.conformance.json',
-          ).writeAsStringSync(jsonEncode(_report(name, manifest)));
+          File('${root.path}/packages/$name/$name.conformance.json')
+              .writeAsStringSync(jsonEncode(_report(name, manifest)));
         }
       }
       File('${root.path}/packages/app/.dart_tool/package_config.json')
@@ -195,17 +193,15 @@ flutter3d_plugins:
           'acme_fog': _manifest('acme_fog', _fog),
           'rival_fog': _manifest('rival_fog'),
         });
-        final fog = projectPluginChecks(
-          app,
-        ).singleWhere((DoctorCheck c) => c.name == 'Plugin acme_fog');
+        final fog = projectPluginChecks(app)
+            .singleWhere((DoctorCheck c) => c.name == 'Plugin acme_fog');
         expect(fog.status, DoctorStatus.problem);
         expect(
           fog.detail,
           allOf(contains('"conflicts"'), contains('rival_fog')),
         );
-        final rival = projectPluginChecks(
-          app,
-        ).singleWhere((DoctorCheck c) => c.name == 'Plugin rival_fog');
+        final rival = projectPluginChecks(app)
+            .singleWhere((DoctorCheck c) => c.name == 'Plugin rival_fog');
         expect(rival.status, DoctorStatus.ok);
       },
     );

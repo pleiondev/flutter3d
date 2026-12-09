@@ -57,9 +57,8 @@ final class _AnimationGraphsListState extends State<AnimationGraphsList> {
 
   void _open(String name) => setState(() {
     _name.text = name;
-    _json.text = const JsonEncoder.withIndent(
-      '  ',
-    ).convert(widget.graphs[name]);
+    _json.text = const JsonEncoder.withIndent('  ')
+        .convert(widget.graphs[name]);
     _refusal = null;
   });
 

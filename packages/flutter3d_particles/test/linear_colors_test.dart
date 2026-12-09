@@ -26,9 +26,8 @@ void main() {
     expect(out.z, closeTo(0.125, 1e-6));
     expect(out.w, closeTo(0.5, 1e-6));
 
-    ParticleGradient.constant(
-      const LinearColor(0.2, 0.3, 0.4),
-    ).sampleInto(out, 0.7);
+    ParticleGradient.constant(const LinearColor(0.2, 0.3, 0.4))
+        .sampleInto(out, 0.7);
     expect(out.w, 1.0);
     expect(
       const GradientKey(0.5, LinearColor(1.0, 1.0, 1.0)).color,

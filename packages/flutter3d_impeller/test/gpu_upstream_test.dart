@@ -104,21 +104,18 @@ void main() {
 
   test('a context that answers no is no', () {
     expect(
-      FlutterGpuReach.probe(
-        _NewerContext(compute: false, arrays: false),
-      ).features,
+      FlutterGpuReach.probe(_NewerContext(compute: false, arrays: false))
+          .features,
       isEmpty,
     );
     expect(
-      FlutterGpuReach.probe(
-        _NewerContext(compute: false, arrays: true),
-      ).features,
+      FlutterGpuReach.probe(_NewerContext(compute: false, arrays: true))
+          .features,
       <DeviceFeature>{DeviceFeature.textureArrays},
     );
     expect(
-      FlutterGpuReach.probe(
-        _NewerContext(compute: true, arrays: false),
-      ).features,
+      FlutterGpuReach.probe(_NewerContext(compute: true, arrays: false))
+          .features,
       <DeviceFeature>{DeviceFeature.compute},
     );
   });

@@ -478,10 +478,9 @@ DataMigration migrateData(
     final away = _outOfReachFor(path);
     // The longer suffix decides, as it would between two registered ones:
     // a strategy match ends in `.f3drun` too.
-    if (away case (
-      final format,
-      final length,
-    ) when length > _longestSuffix(spec?.suffixes ?? const <String>[], path)) {
+    if (away case (final format, final length)
+        when length >
+            _longestSuffix(spec?.suffixes ?? const <String>[], path)) {
       final at = _versionOutOfReach(file, format);
       if (at == format.version) {
         result.current[format.id] = (result.current[format.id] ?? 0) + 1;

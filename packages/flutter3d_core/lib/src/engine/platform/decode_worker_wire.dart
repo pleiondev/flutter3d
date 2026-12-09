@@ -113,15 +113,15 @@ ModelFormat? wireFormat(String name) {
 
 /// What crosses for [faces]: the size and every level's six faces, as
 /// typed arrays the reply transfers.
-JSObject wirePanoramaDone(int job, PanoramaFaces faces) => wireObject(
-  <String, JSAny?>{
-    'type': DecodeWorkerMessage.done.toJS,
-    'job': job.toJS,
-    'size': faces.size.toJS,
-    'faces': _wireFaces(faces.faces),
-    'chain': <JSAny?>[for (final level in faces.chain) _wireFaces(level)].toJS,
-  },
-);
+JSObject wirePanoramaDone(int job, PanoramaFaces faces) =>
+    wireObject(<String, JSAny?>{
+      'type': DecodeWorkerMessage.done.toJS,
+      'job': job.toJS,
+      'size': faces.size.toJS,
+      'faces': _wireFaces(faces.faces),
+      'chain': <JSAny?>[for (final level in faces.chain) _wireFaces(level)]
+          .toJS,
+    });
 
 JSArray<JSAny?> _wireFaces(List<ByteData> faces) =>
     <JSAny?>[for (final face in faces) Uint8List.sublistView(face).toJS].toJS;

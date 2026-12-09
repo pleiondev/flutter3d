@@ -127,28 +127,25 @@ void main() {
       expect(back.toJson(), mirror.toJson());
     });
 
-    test(
-      'PaintWeights round-trips through JSON, mirror and maxInfluences included',
-      () {
-        final command = PaintWeights(
-          objectId: 10,
-          skeletonIndex: 0,
-          joint: 3,
-          samples: <BrushSample>[
-            BrushSample(center: Vector3(1, 1, 0), radius: 0.3),
-            BrushSample(center: Vector3(0, 0, 0), radius: 0.1),
-          ],
-          strength: 0.6,
-          mode: PaintWeightsMode.assign,
-          mirror: const PaintMirror(axis: 0, jointMirror: <int, int>{1: 2}),
-          normalize: false,
-          maxInfluences: 3,
-        );
-        final back = modelCommandFromJson(command.toJson());
-        expect(back, isA<PaintWeights>());
-        expect(back!.toJson(), command.toJson());
-      },
-    );
+    test('PaintWeights round-trips through JSON, mirror and maxInfluences included', () {
+      final command = PaintWeights(
+        objectId: 10,
+        skeletonIndex: 0,
+        joint: 3,
+        samples: <BrushSample>[
+          BrushSample(center: Vector3(1, 1, 0), radius: 0.3),
+          BrushSample(center: Vector3(0, 0, 0), radius: 0.1),
+        ],
+        strength: 0.6,
+        mode: PaintWeightsMode.assign,
+        mirror: const PaintMirror(axis: 0, jointMirror: <int, int>{1: 2}),
+        normalize: false,
+        maxInfluences: 3,
+      );
+      final back = modelCommandFromJson(command.toJson());
+      expect(back, isA<PaintWeights>());
+      expect(back!.toJson(), command.toJson());
+    });
   });
 
   group('refusals', () {

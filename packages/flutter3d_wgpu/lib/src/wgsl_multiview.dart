@@ -148,9 +148,8 @@ String _paramName(String param) {
 /// The member of the structure [type] declared in [wgsl] that is the
 /// stage's `@builtin(position)`.
 String _positionField(String wgsl, String type) {
-  final body = RegExp(
-    'struct\\s+${RegExp.escape(type)}\\s*\\{([^}]*)\\}',
-  ).firstMatch(wgsl);
+  final body = RegExp('struct\\s+${RegExp.escape(type)}\\s*\\{([^}]*)\\}')
+      .firstMatch(wgsl);
   if (body == null) {
     throw WgslViewsException(
       'the stage returns "$type", which it does not '

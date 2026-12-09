@@ -8,6 +8,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter3d_core/formats.dart' show inflate;
+
 import '../build_exceptions.dart';
 
 /// The entries of the ZIP archive [bytes], by name, in archive order.

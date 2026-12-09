@@ -121,20 +121,17 @@ void main() {
       },
     );
 
-    test(
-      'and a level that will not read says so rather than going black',
-      () async {
-        // In two of the three games this used to be a black screen for ever: the
-        // load caught its own throw and printed it to a console nobody playing
-        // can see.
-        final game = _game()..broken.add('one');
+    test('and a level that will not read says so rather than going black', () async {
+      // In two of the three games this used to be a black screen for ever: the
+      // load caught its own throw and printed it to a console nobody playing
+      // can see.
+      final game = _game()..broken.add('one');
 
-        await game.begin();
+      await game.begin();
 
-        expect(game.status, isA<RunFailed<_Level>>());
-        expect((game.status as RunFailed<_Level>).asset, 'one');
-      },
-    );
+      expect(game.status, isA<RunFailed<_Level>>());
+      expect((game.status as RunFailed<_Level>).asset, 'one');
+    });
 
     test(
       'and a save naming a level that is gone gives a game, not an error',

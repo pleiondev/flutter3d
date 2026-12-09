@@ -549,9 +549,8 @@ bool _jsonEquals(Object? a, Object? b) {
   }
   if (a is List<Object?> && b is List<Object?>) {
     return a.length == b.length &&
-        Iterable<int>.generate(
-          a.length,
-        ).every((int i) => _jsonEquals(a[i], b[i]));
+        Iterable<int>.generate(a.length)
+            .every((int i) => _jsonEquals(a[i], b[i]));
   }
   return a == b;
 }

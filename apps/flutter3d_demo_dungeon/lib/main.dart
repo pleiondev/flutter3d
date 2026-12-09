@@ -2540,9 +2540,8 @@ class _GameScreenState extends State<_GameScreen> {
     final cutscene = _sim?.cutscene;
     final fieldOfView = cutscene == null
         ? null
-        : _viewOf(
-            cutscene,
-          ).cameraOf(cutscene.player, _eye, _target, alpha: _loop.alpha);
+        : _viewOf(cutscene)
+              .cameraOf(cutscene.player, _eye, _target, alpha: _loop.alpha);
     if (fieldOfView != null) {
       _camera
         ..projection = PerspectiveProjection(fieldOfView: fieldOfView)

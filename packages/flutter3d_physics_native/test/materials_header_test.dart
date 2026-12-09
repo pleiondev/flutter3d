@@ -222,9 +222,9 @@ void main() {
 
   test('σ is one number on both sides', () {
     expect(
-      RegExp(
-        r'#define F3D_STEFAN_BOLTZMANN F3D_R\(([^)]+)\)',
-      ).firstMatch(File(headerPath).readAsStringSync())!.group(1),
+      RegExp(r'#define F3D_STEFAN_BOLTZMANN F3D_R\(([^)]+)\)')
+          .firstMatch(File(headerPath).readAsStringSync())!
+          .group(1),
       stefanBoltzmann.toString(),
     );
   });

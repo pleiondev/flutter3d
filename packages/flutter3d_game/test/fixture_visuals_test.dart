@@ -182,30 +182,27 @@ void main() {
       );
     });
 
-    test(
-      'and offers a fixture built from a shape its own material each frame',
-      () {
-        // **The checkpoint that stayed blue.** `fallbackFor` is asked once, when
-        // the node is built, which is right for "what colour is a key" and wrong
-        // for anything whose look depends on what has happened. Without this
-        // call, the one thing a checkpoint exists to say it never says.
-        //
-        // Mutation: call `refresh` only when the node is created.
-        final answers = _Answers();
-        final it = visuals(answers)..add(_fixture());
+    test('and offers a fixture built from a shape its own material each frame', () {
+      // **The checkpoint that stayed blue.** `fallbackFor` is asked once, when
+      // the node is built, which is right for "what colour is a key" and wrong
+      // for anything whose look depends on what has happened. Without this
+      // call, the one thing a checkpoint exists to say it never says.
+      //
+      // Mutation: call `refresh` only when the node is created.
+      final answers = _Answers();
+      final it = visuals(answers)..add(_fixture());
 
-        it.sync(0.0);
-        it.sync(1.0);
+      it.sync(0.0);
+      it.sync(1.0);
 
-        expect(
-          answers.refreshed,
-          hasLength(2),
-          reason:
-              'the material was offered ${answers.refreshed.length} times '
-              'across two frames',
-        );
-      },
-    );
+      expect(
+        answers.refreshed,
+        hasLength(2),
+        reason:
+            'the material was offered ${answers.refreshed.length} times '
+            'across two frames',
+      );
+    });
 
     test('and turns one the game says spins, and not one it does not', () {
       // Mutation: spin everything. A door rotating on the spot is a door

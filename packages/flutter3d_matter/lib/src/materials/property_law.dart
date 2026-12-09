@@ -747,11 +747,12 @@ final class FormulaLaw extends PropertyLaw {
     };
     final inputs = switch (json['inputs']) {
       null => standardInputs,
-      final Map<String, Object?> map =>
-        Map<String, LawInput>.unmodifiable(<String, LawInput>{
+      final Map<String, Object?> map => Map<String, LawInput>.unmodifiable(
+        <String, LawInput>{
           for (final MapEntry(:key, :value) in map.entries)
             key: LawInput.fromJson(value),
-        }),
+        },
+      ),
       final other => throw MaterialFormatException(
         'a formula\'s "inputs" map symbols to quantities, not $other',
       ),

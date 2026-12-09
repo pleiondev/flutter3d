@@ -632,14 +632,12 @@ void main() {
     test('and each call hands out its own', () {
       // A shared default is rebound for the menu, the second window and the
       // next level by the first player who changes anything.
-      PadInput.addDefaultsTo(
-        _map(Bindings()),
-      ).buttons.unbind(InputSource.pad('face.south'));
+      PadInput.addDefaultsTo(_map(Bindings())).buttons
+          .unbind(InputSource.pad('face.south'));
 
       expect(
-        PadInput.addDefaultsTo(_map(Bindings())).buttons[InputSource.pad(
-          'face.south',
-        )],
+        PadInput.addDefaultsTo(_map(Bindings()))
+            .buttons[InputSource.pad('face.south')],
         GameAction.jump,
       );
     });

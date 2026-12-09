@@ -97,9 +97,8 @@ void main() {
 
     test('with a step switched off', () {
       final both = _both(
-        const RenderSettings(
-          bloom: BloomSettings(intensity: 0.8),
-        ).without(<RenderStep>{RenderStep.bloom}),
+        const RenderSettings(bloom: BloomSettings(intensity: 0.8))
+            .without(<RenderStep>{RenderStep.bloom}),
       );
       expect(both.planned, both.drawn);
       expect(both.drawn, isNot(contains('bloom')));
@@ -121,9 +120,8 @@ void main() {
       final plan = renderer.planFrame(
         scene: scene,
         views: _views(scene),
-        settings: const RenderSettings(
-          bloom: BloomSettings(intensity: 0.8),
-        ).without(<RenderStep>{RenderStep.bloom}),
+        settings: const RenderSettings(bloom: BloomSettings(intensity: 0.8))
+            .without(<RenderStep>{RenderStep.bloom}),
       );
 
       expect(<String, PassSkip>{

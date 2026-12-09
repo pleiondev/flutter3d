@@ -16,9 +16,8 @@ import 'vm_connect.dart';
 /// differ only in whitespace are the same level and digest the same.
 Map<String, String> levelApplyArguments(String document) => <String, String>{
   'document': document,
-  'hash': Level.fromJson(
-    jsonDecode(document) as Map<String, Object?>,
-  ).digestHex,
+  'hash': Level.fromJson(jsonDecode(document) as Map<String, Object?>)
+      .digestHex,
 };
 
 /// The parameters `ext.flutter3d.level.patch` takes to turn [base], the level

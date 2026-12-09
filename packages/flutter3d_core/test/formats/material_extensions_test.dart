@@ -250,9 +250,10 @@ void main() {
       // thickness reads nought.
       check(asset.materials.single.extensions);
       check(
-        (await GltfLoader().load(
-          GltfWriter(asset).writeGlb(),
-        )).materials.single.extensions,
+        (await GltfLoader().load(GltfWriter(asset).writeGlb()))
+            .materials
+            .single
+            .extensions,
       );
       // An infinite attenuation distance, the default, is not written.
       final plain = materialExtensionsToJson(

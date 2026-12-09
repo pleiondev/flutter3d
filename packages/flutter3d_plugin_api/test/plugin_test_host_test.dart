@@ -175,9 +175,8 @@ void main() {
       isNot(SystemSettings(runIf: (_) => true)),
     );
     expect(
-      const SystemSetSettings(
-        after: <String>['x'],
-      ).copyWith(runIf: _Thinks.awake),
+      const SystemSetSettings(after: <String>['x'])
+          .copyWith(runIf: _Thinks.awake),
       const SystemSetSettings(after: <String>['x'], runIf: _Thinks.awake),
     );
   });

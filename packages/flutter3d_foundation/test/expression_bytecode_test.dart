@@ -46,9 +46,8 @@ void main() {
   });
 
   test('the header names the format and its version', () {
-    final bytes = ExpressionBytecode.compile(
-      parseExpression('1.0 + 2.0'),
-    ).encode();
+    final bytes = ExpressionBytecode.compile(parseExpression('1.0 + 2.0'))
+        .encode();
     expect(bytes.sublist(0, 4), expressionBytecodeMagic);
     expect(
       ByteData.sublistView(bytes).getUint16(4, Endian.little),
@@ -121,9 +120,8 @@ void main() {
     // and the dimension it writes both turned to the seventeenth, so the
     // units still agree and only the limit stands in the way.
     final bytes = Uint8List.fromList(
-      ExpressionBytecode.compile(
-        parseExpression('pow(x, 16.0)', scope: scope),
-      ).encode(),
+      ExpressionBytecode.compile(parseExpression('pow(x, 16.0)', scope: scope))
+          .encode(),
     );
     final data = ByteData.sublistView(bytes);
     final constants = data.getUint16(10, Endian.little);

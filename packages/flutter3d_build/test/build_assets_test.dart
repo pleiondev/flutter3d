@@ -180,12 +180,10 @@ f 1 2 3
 
   test('a broken cache file is treated as empty, not fatal', () async {
     writeSource('hero.obj');
-    Directory(
-      '${project.path}/flutter3d_generated',
-    ).createSync(recursive: true);
-    File(
-      '${project.path}/flutter3d_generated/.flutter3d_cache.json',
-    ).writeAsStringSync('not json at all {{{');
+    Directory('${project.path}/flutter3d_generated')
+        .createSync(recursive: true);
+    File('${project.path}/flutter3d_generated/.flutter3d_cache.json')
+        .writeAsStringSync('not json at all {{{');
 
     final report = await runAssetBuild(project, log: log);
 

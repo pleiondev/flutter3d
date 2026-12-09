@@ -437,7 +437,10 @@ abstract final class GoldenEffects {
         ground,
         cloud,
         MeshNode(
-          DeviceMesh.upload(device, CuboidShape(size: Vector3.all(0.9)).build()),
+          DeviceMesh.upload(
+            device,
+            CuboidShape(size: Vector3.all(0.9)).build(),
+          ),
           RenderMaterial(
             lighting: LightingModel.unlit,
             baseColor: LinearColor.fromSrgb(0.62, 0.6, 0.58, 1.0),

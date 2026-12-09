@@ -64,9 +64,8 @@ class LabClockControls extends StatelessWidget {
           const SizedBox(width: 8.0),
           Text(
             'Time',
-            style: Theme.of(
-              context,
-            ).textTheme.labelLarge?.copyWith(color: LabTheme.onScrim),
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(color: LabTheme.onScrim),
           ),
           SizedBox(
             width: 200.0,
@@ -107,9 +106,8 @@ class LabClockControls extends StatelessWidget {
             builder: (context, value, _) => ExcludeSemantics(
               child: Text(
                 label(value),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(color: LabTheme.onScrim),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: LabTheme.onScrim),
               ),
             ),
           ),

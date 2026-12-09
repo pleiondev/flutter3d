@@ -267,9 +267,9 @@ final class WebGpuPipelineSignature {
 
   /// Compared as [writeMaskOf] reads them over the attachments, so a list
   /// that stops early and one that spells the trailing `all` out are one key.
-  bool _sameMasks(WebGpuPipelineSignature other) => Iterable<int>.generate(
-    colorFormats.length,
-  ).every((int i) => other.writeMaskOf(i) == writeMaskOf(i));
+  bool _sameMasks(WebGpuPipelineSignature other) =>
+      Iterable<int>.generate(colorFormats.length)
+          .every((int i) => other.writeMaskOf(i) == writeMaskOf(i));
 
   static bool _same<T>(List<T> a, List<T> b) {
     if (a.length != b.length) return false;

@@ -28,8 +28,9 @@ import 'trace_values.dart';
 
 /// One step of [Trace.decode]'s migration chain: a JSON header of one format
 /// version, as the next one writes it.
-typedef _TraceMigration =
-    Map<String, Object?> Function(Map<String, Object?> header);
+typedef _TraceMigration = Map<String, Object?> Function(
+  Map<String, Object?> header,
+);
 
 /// Calls made of a device, in order, with every resource named by an id.
 final class Trace {

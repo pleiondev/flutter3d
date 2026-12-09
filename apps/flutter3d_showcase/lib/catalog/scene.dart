@@ -29,8 +29,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'tangents',
     title: 'Generate tangent frames',
     category: Category.scene,
-    summary:
-        'Derive render-ready tangents and handedness from positions, normals, and UVs.',
+    summary: 'Derive render-ready tangents and handedness from positions, normals, and UVs.',
     since: '0.7.0',
     evidence: 'They are `package:flutter3d_core/geometry.dart`',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
@@ -59,8 +58,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'culling',
     title: 'BVH and frustum culling',
     category: Category.scene,
-    summary:
-        'Skip hundreds of meshes whose world-space boxes miss the current view.',
+    summary: 'Skip hundreds of meshes whose world-space boxes miss the current view.',
     since: '0.7.0',
     evidence:
         'The render list culls by the mesh\'s world box where it used the '
@@ -77,8 +75,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'impostors',
     title: 'Impostors',
     category: Category.scene,
-    summary:
-        'Draw a far tree as one card that turns to the eye and shows views baked in advance.',
+    summary: 'Draw a far tree as one card that turns to the eye and shows views baked in advance.',
     since: '0.8.0',
     evidence: 'Impostors.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
@@ -94,8 +91,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'occlusion-culling',
     title: 'Occlusion culling',
     category: Category.scene,
-    summary:
-        'Leave out meshes hidden behind a wall marked as an occluder, before they are drawn.',
+    summary: 'Leave out meshes hidden behind a wall marked as an occluder, before they are drawn.',
     since: '0.8.0',
     evidence: 'Occlusion culling.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
@@ -139,8 +135,7 @@ const List<Feature> sceneFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'One copy of a batch can be outlined as selected through highlightedInstances; the page outlines the copy its slider picks.',
+        note: 'One copy of a batch can be outlined as selected through highlightedInstances; the page outlines the copy its slider picks.',
         evidence: 'A selected copy is outlined, not its batch.',
       ),
     ],
@@ -166,8 +161,7 @@ const List<Feature> sceneFeatures = <Feature>[
     summary:
         'Draw edges, vertex handles, a face wash, and a through-mesh gizmo.',
     since: '0.7.0',
-    evidence:
-        '`MeshOverlay` draws edges, vertex handles and a face wash in three batches',
+    evidence: '`MeshOverlay` draws edges, vertex handles and a face wash in three batches',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
     keywords: <String>['MeshOverlay'],
     packages: <String>['flutter3d_core'],
@@ -209,8 +203,7 @@ const List<Feature> sceneFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A polyline can be dashed in metres along it and the dashes can flow towards its end; the page dashes its last route.',
+        note: 'A polyline can be dashed in metres along it and the dashes can flow towards its end; the page dashes its last route.',
         evidence: 'A patterned line.',
       ),
     ],
@@ -219,8 +212,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'gaussian-splats',
     title: 'Gaussian splats',
     category: Category.scene,
-    summary:
-        'Decode a binary PLY cloud and draw its translucent ellipses back to front.',
+    summary: 'Decode a binary PLY cloud and draw its translucent ellipses back to front.',
     since: '0.7.0',
     evidence: 'A captured cloud of Gaussians loads, sorts and draws',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
@@ -234,10 +226,8 @@ const List<Feature> sceneFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.1',
-        note:
-            'On WebGPU the cloud is sorted on the GPU, in two radix passes that write the draw\'s indices; every other device keeps the CPU sort, which gives the same picture to the byte.',
-        evidence:
-            'A sorted splat cloud is ordered on the GPU where the device computes',
+        note: 'On WebGPU the cloud is sorted on the GPU, in two radix passes that write the draw\'s indices; every other device keeps the CPU sort, which gives the same picture to the byte.',
+        evidence: 'A sorted splat cloud is ordered on the GPU where the device computes',
       ),
     ],
   ),
@@ -245,8 +235,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'splat-budget',
     title: 'Splats under a budget',
     category: Category.scene,
-    summary:
-        'Cut a cloud of Gaussians into a tree and draw only as many splats as a budget allows.',
+    summary: 'Cut a cloud of Gaussians into a tree and draw only as many splats as a budget allows.',
     since: '0.8.0',
     evidence: 'Large captures by budget.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
@@ -304,8 +293,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'frame-stats',
     title: 'What a frame reports',
     category: Category.scene,
-    summary:
-        'Read draw, triangle, instance, culling, and per-pass counts after a frame.',
+    summary: 'Read draw, triangle, instance, culling, and per-pass counts after a frame.',
     since: '0.7.0',
     evidence:
         '`FrameResult.passes` is one `FramePass` per node the compiled graph '
@@ -321,11 +309,9 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'frame-graph',
     title: 'Plan a frame before drawing',
     category: Category.scene,
-    summary:
-        'Compile the render graph without drawing and compare it with the frame.',
+    summary: 'Compile the render graph without drawing and compare it with the frame.',
     since: '0.7.0',
-    evidence:
-        '`Renderer.planFrame` compiles the graph for a frame without drawing it',
+    evidence: '`Renderer.planFrame` compiles the graph for a frame without drawing it',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
     keywords: <String>['Renderer.planFrame'],
     packages: <String>['flutter3d_core'],
@@ -352,8 +338,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'multi-view',
     title: 'Several views in one frame',
     category: Category.scene,
-    summary:
-        'Crop a view to a rectangle and combine two of them in one render call.',
+    summary: 'Crop a view to a rectangle and combine two of them in one render call.',
     since: '0.7.0',
     evidence: 'RenderSettings.forStereo()',
     keywords: <String>['forStereo'],
@@ -380,8 +365,7 @@ const List<Feature> sceneFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A ValueTracer names the first pass that left a NaN, an infinity or a value out of range, and traces a capture too; the page traces its own.',
+        note: 'A ValueTracer names the first pass that left a NaN, an infinity or a value out of range, and traces a capture too; the page traces its own.',
         evidence: 'The pass that wrote the NaN is named.',
       ),
     ],
@@ -424,8 +408,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'draw-control',
     title: 'Draw order, alpha to coverage and index windows',
     category: Category.scene,
-    summary:
-        'Which of two meshes in one place is drawn first, a masked edge smoothed by coverage, and a draw of part of an index buffer.',
+    summary: 'Which of two meshes in one place is drawn first, a masked edge smoothed by coverage, and a draw of part of an index buffer.',
     since: '1.0.0-rc.1',
     evidence:
         '**`MeshNode.drawOrder`** puts nodes that share a material in an order',
@@ -447,8 +430,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'cad-edges-and-clip',
     title: 'CAD edges and a section',
     category: Category.scene,
-    summary:
-        'A machined part inked along its creases, cut open by a section plane, and a ray that passes through the cut to the shaft inside.',
+    summary: 'A machined part inked along its creases, cut open by a section plane, and a ray that passes through the cut to the shaft inside.',
     since: '1.0.0-rc.3',
     evidence: "A part's edges inked over any look.",
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
@@ -463,8 +445,7 @@ const List<Feature> sceneFeatures = <Feature>[
     id: 'point-clouds-and-lines',
     title: 'Point clouds and lines',
     category: Category.scene,
-    summary:
-        'A scanned dune drawn as points under a budget and coloured by height through a colour map, a point found by a ray, the octree drawn as lines a window at a time, and a dashed route flowing over it.',
+    summary: 'A scanned dune drawn as points under a budget and coloured by height through a colour map, a point found by a ray, the octree drawn as lines a window at a time, and a dashed route flowing over it.',
     since: '1.0.0-rc.3',
     evidence: 'Point clouds, from a file or a sensor.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',

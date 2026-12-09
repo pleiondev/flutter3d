@@ -24,8 +24,10 @@ import 'watched.dart';
 
 /// Starts `flutter` with [arguments] in [workingDirectory]. A parameter of
 /// [FlutterRun] so a test hands it a process of its own making.
-typedef StartFlutter =
-    Future<Process> Function(List<String> arguments, String workingDirectory);
+typedef StartFlutter = Future<Process> Function(
+  List<String> arguments,
+  String workingDirectory,
+);
 
 Future<Process> _startFlutter(
   List<String> arguments,

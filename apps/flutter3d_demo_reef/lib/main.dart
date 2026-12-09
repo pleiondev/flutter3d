@@ -698,9 +698,11 @@ class _ReefScreenState extends State<_ReefScreen> {
                       // Read again each time the dive publishes a step.
                       child: ValueListenableBuilder<PublishedState>(
                         valueListenable: engine.published,
-                        builder:
-                            (BuildContext context, PublishedState state, _) =>
-                                _Panel(run: playing, state: state, told: _told),
+                        builder: (
+                          BuildContext context,
+                          PublishedState state,
+                          _,
+                        ) => _Panel(run: playing, state: state, told: _told),
                       ),
                     ),
                   ),

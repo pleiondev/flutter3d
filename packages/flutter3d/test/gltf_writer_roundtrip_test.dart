@@ -39,27 +39,24 @@ Future<({Vector3 position, Quaternion rotation})> poseAt(
 }
 
 void main() {
-  test(
-    'RiggedSimple.glb: a joint\'s pose at t=0.5 matches after writeGlb and decode',
-    () async {
-      final source = await GltfLoader().load(readSample('RiggedSimple.glb'));
-      expect(source.animations, isNotEmpty);
-      final track = source.animations.first.tracks.first;
+  test('RiggedSimple.glb: a joint\'s pose at t=0.5 matches after writeGlb and decode', () async {
+    final source = await GltfLoader().load(readSample('RiggedSimple.glb'));
+    expect(source.animations, isNotEmpty);
+    final track = source.animations.first.tracks.first;
 
-      final rewritten = await GltfLoader().load(GltfWriter(source).writeGlb());
+    final rewritten = await GltfLoader().load(GltfWriter(source).writeGlb());
 
-      final before = await poseAt(source, track.nodeIndex, 0.5);
-      final after = await poseAt(rewritten, track.nodeIndex, 0.5);
+    final before = await poseAt(source, track.nodeIndex, 0.5);
+    final after = await poseAt(rewritten, track.nodeIndex, 0.5);
 
-      expect(after.position.x, closeTo(before.position.x, 1e-5));
-      expect(after.position.y, closeTo(before.position.y, 1e-5));
-      expect(after.position.z, closeTo(before.position.z, 1e-5));
-      expect(after.rotation.x, closeTo(before.rotation.x, 1e-5));
-      expect(after.rotation.y, closeTo(before.rotation.y, 1e-5));
-      expect(after.rotation.z, closeTo(before.rotation.z, 1e-5));
-      expect(after.rotation.w, closeTo(before.rotation.w, 1e-5));
-    },
-  );
+    expect(after.position.x, closeTo(before.position.x, 1e-5));
+    expect(after.position.y, closeTo(before.position.y, 1e-5));
+    expect(after.position.z, closeTo(before.position.z, 1e-5));
+    expect(after.rotation.x, closeTo(before.rotation.x, 1e-5));
+    expect(after.rotation.y, closeTo(before.rotation.y, 1e-5));
+    expect(after.rotation.z, closeTo(before.rotation.z, 1e-5));
+    expect(after.rotation.w, closeTo(before.rotation.w, 1e-5));
+  });
 
   test('BoxAnimated.glb: the same check on a second rig, so this is not one '
       'model\'s coincidence', () async {

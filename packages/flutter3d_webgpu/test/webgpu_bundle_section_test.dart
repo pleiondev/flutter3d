@@ -100,9 +100,9 @@ void main() {
   });
 
   group('refusals', () {
-    ByteData bytes(Object document) => Uint8List.fromList(
-      utf8.encode(jsonEncode(document)),
-    ).buffer.asByteData();
+    ByteData bytes(Object document) =>
+        Uint8List.fromList(utf8.encode(jsonEncode(document))).buffer
+            .asByteData();
 
     test('bytes that are not the document', () {
       expect(

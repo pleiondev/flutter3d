@@ -1449,16 +1449,18 @@ final class MapWorld {
       ..addAll(<MapPiece>[
         if (data['pieces'] case final List<Object?> all)
           for (final Object? row in all)
-            if (row case [
-              final num raw,
-              final num kind,
-              final num x,
-              final num y,
-              final num z,
-              final num aim,
-              final num age,
-              ...,
-            ] when kind >= 0 && kind < PieceKind.values.length)
+            if (row
+                case [
+                  final num raw,
+                  final num kind,
+                  final num x,
+                  final num y,
+                  final num z,
+                  final num aim,
+                  final num age,
+                  ...,
+                ]
+                when kind >= 0 && kind < PieceKind.values.length)
               MapPiece._(
                   NativeBody(raw.toInt()),
                   PieceKind.values[kind.toInt()],
@@ -1493,12 +1495,8 @@ final class MapWorld {
       ..addAll(<_Arrow>[
         if (data['arrows'] case final List<Object?> all)
           for (final Object? row in all)
-            if (row case [
-              final num raw,
-              final num hall,
-              final num age,
-              ...,
-            ] when hall >= 0 && hall < halls.length)
+            if (row case [final num raw, final num hall, final num age, ...]
+                when hall >= 0 && hall < halls.length)
               (
                 body: NativeBody(raw.toInt()),
                 hall: halls[hall.toInt()],

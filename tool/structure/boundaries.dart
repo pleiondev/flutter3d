@@ -113,9 +113,8 @@ List<int> bareFormatThrowsIn(String source) {
   return <int>[
     for (var i = 0; i < lines.length; i++)
       if (!lines[i].trimLeft().startsWith('//') &&
-          RegExp(
-            r'\bthrow\s+(?:const\s+)?FormatException\(',
-          ).hasMatch(lines[i]))
+          RegExp(r'\bthrow\s+(?:const\s+)?FormatException\(')
+              .hasMatch(lines[i]))
         i + 1,
   ];
 }

@@ -294,9 +294,8 @@ final class ModelSession {
   String describe(int id, {String? level, int? limit, List<int>? elements}) {
     final ModelObject? object = project[id];
     if (object == null) return 'there is no object $id';
-    final Listed row = contentsOf(
-      project,
-    ).firstWhere((Listed it) => it.id == id);
+    final Listed row = contentsOf(project)
+        .firstWhere((Listed it) => it.id == id);
 
     final String flags = <String>[
       if (object.parent case final int parent) ', under $parent',
@@ -902,9 +901,8 @@ final class ModelSession {
     );
     for (var i = 0; i < written.files.length; i++) {
       final WrittenFile each = written.files[i];
-      File(
-        i == 0 ? to : '$directory/${each.name}',
-      ).writeAsBytesSync(each.bytes);
+      File(i == 0 ? to : '$directory/${each.name}')
+          .writeAsBytesSync(each.bytes);
     }
     final warnings = <String>[
       for (final ExportIssue issue in readiness.issues)
@@ -1230,9 +1228,8 @@ final class ModelSession {
     final List<String> done = _recipe(() {
       final imported = <int>{
         for (final ModelObject object in project.objects)
-          if (object.geometry case ImportedGeometry(
-            :final data,
-          ) when data.triangleCount > 0)
+          if (object.geometry case ImportedGeometry(:final data)
+              when data.triangleCount > 0)
             object.id,
       };
       final bool rebuilt =

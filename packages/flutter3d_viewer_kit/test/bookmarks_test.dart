@@ -181,9 +181,8 @@ void main() {
   });
 
   test('the version 1 fixture reads and writes back what it holds', () {
-    final text = File(
-      'test/fixtures/v1/first.bookmarks.json',
-    ).readAsStringSync();
+    final text = File('test/fixtures/v1/first.bookmarks.json')
+        .readAsStringSync();
     final json = (jsonDecode(text) as Map).cast<String, Object?>();
     final shelf = BookmarkShelf.fromJson(json);
     expect(shelf.bookmarks.map((ViewBookmark b) => b.name), <String>[

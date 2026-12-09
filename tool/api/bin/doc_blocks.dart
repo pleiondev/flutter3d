@@ -144,9 +144,8 @@ Future<void> main(List<String> args) async {
   }
 
   _writePackageConfig(root, scratch);
-  File(
-    '${scratch.path}/analysis_options.yaml',
-  ).writeAsStringSync('analyzer:\n  errors:\n    todo: ignore\n');
+  File('${scratch.path}/analysis_options.yaml')
+      .writeAsStringSync('analyzer:\n  errors:\n    todo: ignore\n');
   final analyzed = await Process.run(Platform.resolvedExecutable, <String>[
     'analyze',
     '--format=machine',
@@ -225,9 +224,8 @@ Set<String> _apiFunctions(Directory root, Map<String, Directory> packages) {
         if (next == bare) break;
         bare = next;
       }
-      final m = RegExp(
-        r'(?<![\w$])([a-z_$][\w$]*)\s*(?:\(| =|$)',
-      ).firstMatch(bare);
+      final m = RegExp(r'(?<![\w$])([a-z_$][\w$]*)\s*(?:\(| =|$)')
+          .firstMatch(bare);
       if (m != null) out.add(m.group(1)!);
     }
   }

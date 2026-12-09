@@ -548,9 +548,8 @@ void main() {
       // Which a box does not: the corner of a cube is further away than its
       // face.
       expect(
-        CollisionBox(
-          Vector3.all(0.5),
-        ).supportAlong(0.70710678, 0.70710678, 0.0),
+        CollisionBox(Vector3.all(0.5))
+            .supportAlong(0.70710678, 0.70710678, 0.0),
         closeTo(0.70710678, 1e-6),
       );
     });

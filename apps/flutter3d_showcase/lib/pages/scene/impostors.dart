@@ -72,9 +72,9 @@ final class ImpostorsDemo extends ShowcaseDemo {
     // #region mesh
     final MeshData tree = MeshData.merge(<MeshData>[
       _painted(
-        CuboidShape(
-          size: _trunk.max - _trunk.min,
-        ).build().transformed(Matrix4.translation(_trunk.center)),
+        CuboidShape(size: _trunk.max - _trunk.min)
+            .build()
+            .transformed(Matrix4.translation(_trunk.center)),
         _bark,
       ),
       for (final _Ball ball in _balls)
@@ -381,18 +381,16 @@ MeshData _painted(MeshData mesh, Vector3 srgb) {
 double _radiusAround(MeshData mesh, Vector3 center) {
   final int stride = mesh.layout.floatsPerVertex;
   final int at = mesh.layout.floatOffsetOf(VertexLayout.position.name);
-  return Iterable<int>.generate(mesh.vertexCount).fold(0.0, (
-    double furthest,
-    int v,
-  ) {
-    final int o = v * stride + at;
-    return math.max(
-      furthest,
-      Vector3(
-        mesh.vertices[o] - center.x,
-        mesh.vertices[o + 1] - center.y,
-        mesh.vertices[o + 2] - center.z,
-      ).length,
-    );
-  });
+  return Iterable<int>.generate(mesh.vertexCount)
+      .fold(0.0, (double furthest, int v) {
+        final int o = v * stride + at;
+        return math.max(
+          furthest,
+          Vector3(
+            mesh.vertices[o] - center.x,
+            mesh.vertices[o + 1] - center.y,
+            mesh.vertices[o + 2] - center.z,
+          ).length,
+        );
+      });
 }

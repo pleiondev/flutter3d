@@ -410,8 +410,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'Each of the rig\'s views says which eye it is, and the pair can draw in one multiview pass; the page asks for both.',
+        note: 'Each of the rig\'s views says which eye it is, and the pair can draw in one multiview pass; the page asks for both.',
         evidence: 'Each eye of a `StereoRig` says which eye it is.',
         evidenceFile: 'packages/flutter3d_stereo/CHANGELOG.md',
       ),
@@ -455,8 +454,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A headset runs the engine through OpenXR and hands it the head\'s whole pose, position as well as turn; the page\'s stand-in leans the head too.',
+        note: 'A headset runs the engine through OpenXR and hands it the head\'s whole pose, position as well as turn; the page\'s stand-in leans the head too.',
         evidence: 'A headset runs the engine through OpenXR.',
         evidenceFile: 'packages/flutter3d_openxr/CHANGELOG.md',
       ),
@@ -466,8 +464,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     id: 'replay-tests',
     title: 'Replays as tests',
     category: Category.simAudioXr,
-    summary:
-        'A recorded run played back with no screen, its digests checked at the steps it took them, so a change to the game fails at the step it first shows.',
+    summary: 'A recorded run played back with no screen, its digests checked at the steps it took them, so a change to the game fails at the step it first shows.',
     since: '1.0.0-rc.1',
     evidence: 'turns a recorded run into a test that needs no GPU',
     evidenceFile: 'packages/flutter3d_testing/CHANGELOG.md',
@@ -477,8 +474,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     id: 'navmesh-crowds',
     title: 'Navigation meshes and crowds',
     category: Category.simAudioXr,
-    summary:
-        'A level baked into convex polygons, a route round a wall pulled tight by the funnel, a jump onto a ledge, a broken wall baked again by its tiles, and a crowd that never touches.',
+    summary: 'A level baked into convex polygons, a route round a wall pulled tight by the funnel, a jump onto a ledge, a broken wall baked again by its tiles, and a crowd that never touches.',
     since: '1.0.0-rc.1',
     evidence: 'A level bakes into a navigation mesh as well as a grid.',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
@@ -495,8 +491,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     id: 'behaviour-trees',
     title: 'Behaviour trees',
     category: Category.simAudioXr,
-    summary:
-        'A guard\'s mind read from JSON: patrol until the target comes into sight, then chase, with the path the tree took drawn over it.',
+    summary: 'A guard\'s mind read from JSON: patrol until the target comes into sight, then chase, with the path the tree took drawn over it.',
     since: '1.0.0-rc.1',
     evidence: 'Behaviour trees and utility choices as data.',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
@@ -513,8 +508,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     id: 'cutscenes',
     title: 'Cutscenes',
     category: Category.simAudioXr,
-    summary:
-        'A scene written as a document: a camera on a curve, subtitles, a fade and signals the game answers, played in the fixed step and skipped to the same end.',
+    summary: 'A scene written as a document: a camera on a curve, subtitles, a fade and signals the game answers, played in the fixed step and skipped to the same end.',
     since: '1.0.0-rc.1',
     evidence: 'A cutscene is a document played in the fixed step.',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
@@ -530,8 +524,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     id: 'sharing-ghosts',
     title: 'Sharing runs and racing ghosts',
     category: Category.simAudioXr,
-    summary:
-        'A level and a run through it filed behind a short code, refused when the run is for another version of the level, and played again as a ghost to race.',
+    summary: 'A level and a run through it filed behind a short code, refused when the run is for another version of the level, and played again as a ghost to race.',
     since: '1.0.0-rc.1',
     evidence: 'A level can be shared behind a short code.',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
@@ -546,8 +539,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     id: 'terrain-erosion',
     title: 'Terrain erosion',
     category: Category.simAudioXr,
-    summary:
-        'One hill before and after scree has slid off it and rain has run down it, with none of the ground lost.',
+    summary: 'One hill before and after scree has slid off it and rain has run down it, with none of the ground lost.',
     since: '1.0.0-rc.1',
     evidence:
         '`erodeThermally` and `erodeHydraulically` shape a `Heightfield`.',
@@ -562,8 +554,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     id: 'playtest-heatmaps',
     title: 'Playtest heatmaps',
     category: Category.simAudioXr,
-    summary:
-        'Recorded runs played again through the same simulation, and where they went and where they were lost drawn over the level.',
+    summary: 'Recorded runs played again through the same simulation, and where they went and where they were lost drawn over the level.',
     since: '1.0.0-rc.1',
     evidence: 'bins trails into cells, counting samples and distinct runs',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',

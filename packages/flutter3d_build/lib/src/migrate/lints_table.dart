@@ -23,9 +23,9 @@ import 'table.dart';
 /// rest breaks every use.
 ({String match, String? switchOver}) inferMatch(MigrationEntry e) {
   final explicit = e.fields['match'] as String?;
-  final over = RegExp(
-    r'^`(\w+)` has (?:a new case|new values|a new value)',
-  ).firstMatch(e.text)?.group(1);
+  final over = RegExp(r'^`(\w+)` has (?:a new case|new values|a new value)')
+      .firstMatch(e.text)
+      ?.group(1);
   if (explicit != null) return (match: explicit, switchOver: over);
   if (over != null) return (match: 'switches', switchOver: over);
   if (RegExp(
@@ -93,10 +93,8 @@ Map<String, String> renamedParametersOf(MigrationEntry e) => <String, String>{
 /// call of a named constructor (`NativeLiquidHeat.water()`).
 Map<String, String> addedArgumentsOf(MigrationEntry e) => <String, String>{
   for (final c in e.changes)
-    if ((c['add'], c['value']) case (
-      final String name,
-      final Object value,
-    ) when c['named'] == true && c['required'] == true)
+    if ((c['add'], c['value']) case (final String name, final Object value)
+        when c['named'] == true && c['required'] == true)
       '+$name': '$value',
 };
 

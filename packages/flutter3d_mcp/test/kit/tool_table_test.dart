@@ -73,9 +73,9 @@ List<OfferedTool<List<String>, Answer>> get _countTool =>
         ToolSpec(
           name: 'count',
           description: 'Counts.',
-          inputSchema:
-              ObjectSchema(properties: <String, Schema>{'by': IntegerSchema()})
-                  as Map<String, Object?>,
+          inputSchema: ObjectSchema(
+            properties: <String, Schema>{'by': IntegerSchema()},
+          ) as Map<String, Object?>,
         ),
         (SessionToolCall<List<String>> call) {
           final calls = call.session;

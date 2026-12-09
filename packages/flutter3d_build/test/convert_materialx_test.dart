@@ -76,9 +76,8 @@ void main() {
       'dielectric', () {
     // Mutation: write the program's F0 as anything but `dielectricF0` and
     // the converted look moves off the engine's own.
-    final program = File(
-      '${scratch.path}/materials/Gradient.f3dmat',
-    ).readAsStringSync();
+    final program = File('${scratch.path}/materials/Gradient.f3dmat')
+        .readAsStringSync();
     // The catalog's own formula for an index of 1.5, glTF's for a
     // non-metal: the default is the optical group's, not a number of its own.
     const glTF = OpticalProperties(

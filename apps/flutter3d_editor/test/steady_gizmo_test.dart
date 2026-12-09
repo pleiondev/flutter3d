@@ -29,65 +29,64 @@ const int _height = 64;
 /// The crypt's own arrangement, cut down to the pair that overlaps.
 Level _level() => Level.fromJson(
   jsonDecode(
-        jsonEncode(<String, Object?>{
-          'version': 1,
-          'materials': <String, Object?>{
-            'stone': <String, Object?>{
-              'baseColor': <double>[0.7, 0.7, 0.7, 1.0],
-            },
-          },
-          'brushes': <Object?>[
-            <String, Object?>{
-              'at': <double>[0.0, -0.5, -12.0],
-              'size': <double>[20.0, 1.0, 20.0],
-              'material': 'stone',
-            },
-            // A wall, and the mark below sits flush against it — which is how a
-            // trigger or a note is placed, and where a flat box and a flat wall
-            // have the same depth.
-            <String, Object?>{
-              'at': <double>[0.0, 2.0, -14.0],
-              'size': <double>[20.0, 4.0, 1.0],
-              'material': 'stone',
-            },
-          ],
-          'lights': <Object?>[
-            <String, Object?>{
-              'type': 'point',
-              'at': <double>[0.0, 3.0, -10.0],
-              'color': <double>[1.0, 1.0, 1.0],
-              'intensity': 6.0,
-              'range': 20.0,
-            },
-          ],
-          'entities': <Object?>[
-            <String, Object?>{
-              'type': 'monster',
-              'at': <double>[0.0, 1.0, -12.0],
-            },
-            <String, Object?>{
-              'type': 'trigger',
-              'at': <double>[0.0, 1.5, -12.4],
-              'size': <double>[4.0, 3.0, 2.0],
-            },
-            // Flush with the wall's face at z = −13.5.
-            <String, Object?>{
-              'type': 'note',
-              'at': <double>[3.0, 2.0, -13.25],
-              'size': <double>[1.5, 2.0, 0.5],
-            },
-            // A door: sized like the trigger and made of something, which is what
-            // tells the two apart.
-            <String, Object?>{
-              'type': 'door',
-              'at': <double>[-6.0, 2.0, -13.5],
-              'size': <double>[3.0, 4.0, 1.0],
-              'material': 'stone',
-            },
-          ],
-        }),
-      )
-      as Map<String, Object?>,
+    jsonEncode(<String, Object?>{
+      'version': 1,
+      'materials': <String, Object?>{
+        'stone': <String, Object?>{
+          'baseColor': <double>[0.7, 0.7, 0.7, 1.0],
+        },
+      },
+      'brushes': <Object?>[
+        <String, Object?>{
+          'at': <double>[0.0, -0.5, -12.0],
+          'size': <double>[20.0, 1.0, 20.0],
+          'material': 'stone',
+        },
+        // A wall, and the mark below sits flush against it — which is how a
+        // trigger or a note is placed, and where a flat box and a flat wall
+        // have the same depth.
+        <String, Object?>{
+          'at': <double>[0.0, 2.0, -14.0],
+          'size': <double>[20.0, 4.0, 1.0],
+          'material': 'stone',
+        },
+      ],
+      'lights': <Object?>[
+        <String, Object?>{
+          'type': 'point',
+          'at': <double>[0.0, 3.0, -10.0],
+          'color': <double>[1.0, 1.0, 1.0],
+          'intensity': 6.0,
+          'range': 20.0,
+        },
+      ],
+      'entities': <Object?>[
+        <String, Object?>{
+          'type': 'monster',
+          'at': <double>[0.0, 1.0, -12.0],
+        },
+        <String, Object?>{
+          'type': 'trigger',
+          'at': <double>[0.0, 1.5, -12.4],
+          'size': <double>[4.0, 3.0, 2.0],
+        },
+        // Flush with the wall's face at z = −13.5.
+        <String, Object?>{
+          'type': 'note',
+          'at': <double>[3.0, 2.0, -13.25],
+          'size': <double>[1.5, 2.0, 0.5],
+        },
+        // A door: sized like the trigger and made of something, which is what
+        // tells the two apart.
+        <String, Object?>{
+          'type': 'door',
+          'at': <double>[-6.0, 2.0, -13.5],
+          'size': <double>[3.0, 4.0, 1.0],
+          'material': 'stone',
+        },
+      ],
+    }),
+  ) as Map<String, Object?>,
 );
 
 void main() {

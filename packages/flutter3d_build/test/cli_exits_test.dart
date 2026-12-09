@@ -111,23 +111,20 @@ void main() {
     expect(run.out, isEmpty);
   });
 
-  test(
-    'init --check is 1 for a hook edited by hand, as its usage says',
-    () async {
-      File('${scratch.path}/pubspec.yaml').writeAsStringSync('name: game\n');
-      File('${scratch.path}/hook/build.dart')
-        ..createSync(recursive: true)
-        ..writeAsStringSync('// mine\n');
-      final run = await _run(<String>['init', '--check', scratch.path]);
-      expect(run.code, CliExit.failure);
-      expect(
-        initUsage,
-        contains(
-          '1 the directory is not there, or\nhook/build.dart was edited by hand',
-        ),
-      );
-    },
-  );
+  test('init --check is 1 for a hook edited by hand, as its usage says', () async {
+    File('${scratch.path}/pubspec.yaml').writeAsStringSync('name: game\n');
+    File('${scratch.path}/hook/build.dart')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('// mine\n');
+    final run = await _run(<String>['init', '--check', scratch.path]);
+    expect(run.code, CliExit.failure);
+    expect(
+      initUsage,
+      contains(
+        '1 the directory is not there, or\nhook/build.dart was edited by hand',
+      ),
+    );
+  });
 }
 
 /// What one run of the command printed and answered.

@@ -565,9 +565,9 @@ final class WebGlDevice extends GraphicsDevice
           .._baseVertexBaseInstance = gl.getExtension(
             'WEBGL_draw_instanced_base_vertex_base_instance',
           )
-          .._drawBuffersIndexed =
-              gl.getExtension('OES_draw_buffers_indexed')
-                  as web.OES_draw_buffers_indexed?
+          .._drawBuffersIndexed = gl.getExtension(
+            'OES_draw_buffers_indexed',
+          ) as web.OES_draw_buffers_indexed?
           .._msaaSamples = _provenMsaaSamples(
             gl,
             depth: clipControl
@@ -592,9 +592,9 @@ final class WebGlDevice extends GraphicsDevice
   static web.EXT_disjoint_timer_query_webgl2? _grantedTimestamps(
     web.WebGL2RenderingContext gl,
   ) {
-    final timer =
-        gl.getExtension('EXT_disjoint_timer_query_webgl2')
-            as web.EXT_disjoint_timer_query_webgl2?;
+    final timer = gl.getExtension(
+      'EXT_disjoint_timer_query_webgl2',
+    ) as web.EXT_disjoint_timer_query_webgl2?;
     if (timer == null) return null;
     final bits = gl.callMethod<JSAny?>(
       'getQuery'.toJS,

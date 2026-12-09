@@ -16,9 +16,10 @@ void main() {
       'every getter its fields map to', () {
     final problems = <String>[];
     for (final file
-        in Directory('lib/migrations').listSync().whereType<File>().where(
-          (File f) => f.path.endsWith('.yaml'),
-        )) {
+        in Directory('lib/migrations')
+            .listSync()
+            .whereType<File>()
+            .where((File f) => f.path.endsWith('.yaml'))) {
       final table = MigrationTable.parse(file.readAsStringSync());
       final classes = _classesAt(table.to);
       for (final e in table.entries.where(

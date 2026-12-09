@@ -35,13 +35,10 @@ final class _Tap extends PeerWire {
   void send(PeerSend context) => sent.add(context.message);
 }
 
-Map<String, Object?> _golden(String name) =>
-    jsonDecode(
-          File(
-            'test/fixtures/wire/v${WireHello.currentProtocolMajor}/$name.json',
-          ).readAsStringSync(),
-        )
-        as Map<String, Object?>;
+Map<String, Object?> _golden(String name) => jsonDecode(
+  File('test/fixtures/wire/v${WireHello.currentProtocolMajor}/$name.json')
+      .readAsStringSync(),
+) as Map<String, Object?>;
 
 void main() {
   final wire = readWire();

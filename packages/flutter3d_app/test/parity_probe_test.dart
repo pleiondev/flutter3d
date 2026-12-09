@@ -221,9 +221,9 @@ void main() {
         _stage(gpu).frame,
         capture: true,
       );
-      final bundle =
-          jsonDecode(jsonEncode(report.toJson(notes: 'on a phone')))
-              as Map<String, Object?>;
+      final bundle = jsonDecode(
+        jsonEncode(report.toJson(notes: 'on a phone')),
+      ) as Map<String, Object?>;
 
       expect(bundle['format'], ParityReport.fileFormat);
       expect(bundle['notes'], 'on a phone');

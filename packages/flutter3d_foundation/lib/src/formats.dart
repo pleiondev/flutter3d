@@ -36,8 +36,9 @@ import 'exceptions.dart';
 
 /// One step of a format's migration chain: a document at one version, as
 /// the next version writes it. Handed a copy, so it may change it in place.
-typedef FormatMigration =
-    Map<String, Object?> Function(Map<String, Object?> document);
+typedef FormatMigration = Map<String, Object?> Function(
+  Map<String, Object?> document,
+);
 
 /// Turns a sentence into the format's own exception, so a level reader
 /// still throws `LevelFormatException` when the envelope is what refused.

@@ -159,9 +159,9 @@ final class Wreck {
                   Vector3(1.0, 1.0, 1.0),
                 ),
               ),
-              CuboidShape(
-                size: Vector3(0.7, 0.25, 0.5),
-              ).build().transformed(Matrix4.translationValues(0, 5.1, 0)),
+              CuboidShape(size: Vector3(0.7, 0.25, 0.5))
+                  .build()
+                  .transformed(Matrix4.translationValues(0, 5.1, 0)),
             ]),
           ),
           timber,

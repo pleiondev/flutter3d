@@ -53,8 +53,11 @@ final class _Storage extends Storage {
         saves: SaveFile(appName: 'platformer', storage: storage),
         input: InputState(),
         openDevice: () async => device,
-        onLevelBuilt:
-            (String asset, LevelReady level, GraphicsDevice device) {},
+        onLevelBuilt: (
+          String asset,
+          LevelReady level,
+          GraphicsDevice device,
+        ) {},
         pauseBetweenLevels: Duration.zero,
       ),
     ),

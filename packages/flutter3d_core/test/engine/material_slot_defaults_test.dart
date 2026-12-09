@@ -32,9 +32,8 @@ material acme_hair_Hair {
 }
 ''';
 
-final LightingModel _model = describeMaterial(
-  parseMaterial(_hair),
-).lightingModel(label: 'Hair', shaderName: 'acme_hair_Hair');
+final LightingModel _model = describeMaterial(parseMaterial(_hair))
+    .lightingModel(label: 'Hair', shaderName: 'acme_hair_Hair');
 
 /// Draws one plane with [material] and answers what the fragment stage of
 /// the plugin's model was handed.

@@ -167,9 +167,8 @@ Future<void> renderReplayVideo(Demo demo, String outputPath) async {
       input.endStep();
       final pixels = await _drawOne(shown);
       final png = encodePng(pixels, _width, _height);
-      File(
-        '${frameDir.path}/frame_${step.toString().padLeft(6, '0')}.png',
-      ).writeAsBytesSync(png);
+      File('${frameDir.path}/frame_${step.toString().padLeft(6, '0')}.png')
+          .writeAsBytesSync(png);
     }
 
     final result = Process.runSync('ffmpeg', <String>[

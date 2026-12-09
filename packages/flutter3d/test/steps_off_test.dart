@@ -111,9 +111,8 @@ void main() {
       // Which needs the node registered: a step owning a pass nothing
       // registers would switch nothing off and report nothing.
       final result = renderWith(
-        const RenderSettings(
-          reflections: ReflectionSettings(enabled: true),
-        ).without(<RenderStep>{RenderStep.reflections}),
+        const RenderSettings(reflections: ReflectionSettings(enabled: true))
+            .without(<RenderStep>{RenderStep.reflections}),
       );
 
       expect(result.skipReasonOf('reflections'), PassSkip.switchedOff);

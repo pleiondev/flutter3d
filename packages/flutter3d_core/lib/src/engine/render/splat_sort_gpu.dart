@@ -83,9 +83,8 @@ final class SplatGpuSort {
   /// **Breaking in 1.0.0-rc.1**: in place of the constructor, which took
   /// the device as it was and bypassed the placement.
   static SplatGpuSort? place(GraphicsDevice device, {bool readable = false}) {
-    final site = FrameCompute.of(
-      device,
-    ).placeOnFrame('splat sort', availableOn);
+    final site = FrameCompute.of(device)
+        .placeOnFrame('splat sort', availableOn);
     return site == null ? null : SplatGpuSort._(site, readable: readable);
   }
 

@@ -163,9 +163,8 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           theme: modelerTheme(),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(1.3)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
           home: Scaffold(
@@ -233,9 +232,8 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           theme: modelerTheme(),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(1.3)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
           home: Scaffold(
@@ -331,9 +329,8 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           theme: modelerTheme(),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(1.3)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
           home: Scaffold(

@@ -175,9 +175,8 @@ void main() {
       1.0,
     );
     expect(
-      const ReflectionSettings(
-        resolutionScale: double.nan,
-      ).resolvedResolutionScale,
+      const ReflectionSettings(resolutionScale: double.nan)
+          .resolvedResolutionScale,
       1.0,
     );
   });

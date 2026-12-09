@@ -69,24 +69,21 @@ void main() {
       expect(read.volumeOf(AudioBus.master), 1.0);
     });
 
-    test(
-      'and a document somebody hand-edited into nonsense costs one launch',
-      () async {
-        // Never throws. What is lost is the bindings, which is a bad day; what is
-        // avoided is a game that will not start, which is a bug report nobody can
-        // act on.
-        final storage = MemoryStorage()
-          ..documents['settings.json'] = '{"volumes": ';
+    test('and a document somebody hand-edited into nonsense costs one launch', () async {
+      // Never throws. What is lost is the bindings, which is a bad day; what is
+      // avoided is a game that will not start, which is a bug report nobody can
+      // act on.
+      final storage = MemoryStorage()
+        ..documents['settings.json'] = '{"volumes": ';
 
-        expect(
-          (await SettingsFile(
-            appName: 'game',
-            storage: storage,
-          ).read()).volumeOf(AudioBus.sfx),
-          1.0,
-        );
-      },
-    );
+      expect(
+        (await SettingsFile(
+          appName: 'game',
+          storage: storage,
+        ).read()).volumeOf(AudioBus.sfx),
+        1.0,
+      );
+    });
 
     test('and a storage that refuses says so rather than pretending', () async {
       // A quota that ran out in a browser, or a disk that filled. The boolean is

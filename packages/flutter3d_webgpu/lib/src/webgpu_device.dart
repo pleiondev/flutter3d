@@ -592,8 +592,9 @@ final class WebGpuDevice extends GraphicsDevice
   /// clamp to `[0, 1]` before it quantises. So the range is held by the choice
   /// of intermediate format, which is the thing `a value outside the range
   /// clamps rather than wrapping` actually guards.
-  late final GPUShaderModule _conversionModule =
-      compileModule('readback conversion', r'''
+  late final GPUShaderModule _conversionModule = compileModule(
+    'readback conversion',
+    r'''
 @group(0) @binding(0) var source: texture_2d<f32>;
 
 @vertex
@@ -607,8 +608,8 @@ fn vs_main(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
 fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     return textureLoad(source, vec2<i32>(at.xy), 0);
 }
-''')
-          as GPUShaderModule;
+''',
+  ) as GPUShaderModule;
 
   final Map<String, GPUBindGroupLayout> _conversionLayouts =
       <String, GPUBindGroupLayout>{};

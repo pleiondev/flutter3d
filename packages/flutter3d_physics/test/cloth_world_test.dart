@@ -66,14 +66,12 @@ void main() {
   test("the world's wind blows the sheet", () {
     // Mutation: drop the wind from `inWorld` and the two sheets hang alike.
     final still = _meanZ(
-      ClothSettings.of(
-        WorldProperties.standard,
-      ).inWorld(WorldProperties.standard),
+      ClothSettings.of(WorldProperties.standard)
+          .inWorld(WorldProperties.standard),
     );
     final windy = _meanZ(
-      ClothSettings.of(
-        WorldProperties.standard,
-      ).inWorld(WorldProperties(wind: Vector3(0.0, 0.0, 6.0))),
+      ClothSettings.of(WorldProperties.standard)
+          .inWorld(WorldProperties(wind: Vector3(0.0, 0.0, 6.0))),
     );
     expect(still, closeTo(0.0, 1e-6));
     // At rest, a sheet under a uniform load across it and its weight down
@@ -93,9 +91,8 @@ void main() {
       stepCloth(sheet, ClothSettings.of(WorldProperties.standard), 1 / 60);
       stepCloth(
         other,
-        ClothSettings.of(
-          WorldProperties.standard,
-        ).inWorld(WorldProperties.standard),
+        ClothSettings.of(WorldProperties.standard)
+            .inWorld(WorldProperties.standard),
         1 / 60,
       );
     }
@@ -117,24 +114,21 @@ void main() {
       0.5 * WindSettings(airDensity: WorldProperties.standard.airDensity).drag,
     );
     expect(
-      WindSettings(
-        airDensity: WorldProperties.standard.airDensity,
-      ).effectiveDrag,
+      WindSettings(airDensity: WorldProperties.standard.airDensity)
+          .effectiveDrag,
       WindSettings(airDensity: WorldProperties.standard.airDensity).drag,
     );
     final standard = _meanZ(
-      ClothSettings.of(
-        WorldProperties.standard,
-      ).inWorld(WorldProperties(wind: Vector3(0.0, 0.0, 6.0))),
+      ClothSettings.of(WorldProperties.standard)
+          .inWorld(WorldProperties(wind: Vector3(0.0, 0.0, 6.0))),
     );
     // Small leans are linear in the load: half the air, half the lean.
     expect(_meanZ(settings), closeTo(0.5 * standard, 0.05 * standard));
   });
 
   test("a sheet of a material slides by the material's friction", () {
-    final settings = ClothSettings.of(
-      WorldProperties.standard,
-    ).inWorld(WorldProperties.standard, material: Materials.cotton);
+    final settings = ClothSettings.of(WorldProperties.standard)
+        .inWorld(WorldProperties.standard, material: Materials.cotton);
     expect(settings.friction, Materials.cotton.mechanical!.friction!.value);
     // A material that says none keeps the friction the settings had.
     expect(
@@ -147,9 +141,11 @@ void main() {
     // And inWorld twice is the last world's, not both.
     final thin = WorldProperties(airDensity: 0.5);
     expect(
-      ClothSettings.of(
-        WorldProperties.standard,
-      ).inWorld(thin).inWorld(WorldProperties.standard).wind.effectiveDrag,
+      ClothSettings.of(WorldProperties.standard)
+          .inWorld(thin)
+          .inWorld(WorldProperties.standard)
+          .wind
+          .effectiveDrag,
       WindSettings(airDensity: WorldProperties.standard.airDensity).drag,
     );
   });
@@ -172,9 +168,9 @@ void main() {
       ClothSettings.of(WorldProperties.standard).inWorld(windy),
     );
     final accurate = _meanZ(
-      ClothSettings.of(
-        WorldProperties.standard,
-      ).copyWith(profile: SimulationProfile.accurate).inWorld(windy),
+      ClothSettings.of(WorldProperties.standard)
+          .copyWith(profile: SimulationProfile.accurate)
+          .inWorld(windy),
     );
     expect(accurate, closeTo(fixed, 0.1 * fixed));
   });

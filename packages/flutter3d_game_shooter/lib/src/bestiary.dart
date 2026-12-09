@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Severity, WorldPosition, WorldPositionVector;
 

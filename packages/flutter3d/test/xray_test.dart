@@ -168,9 +168,8 @@ void main() {
     // The whole reason the stencil is there: the second monster's silhouette
     // must be masked by the first monster's visible part, which only holds if
     // the first monster's mark exists when the second is painted.
-    final pass = _Frame.build(
-      markedNodes: 3,
-    ).render(const XraySettings(layerMask: _marked));
+    final pass = _Frame.build(markedNodes: 3)
+        .render(const XraySettings(layerMask: _marked));
     expect(pass.drawCount, 1 + 3 + 3 + 3);
 
     final stencils = pass.recordedOf<RecordedStencil>().toList();
@@ -196,17 +195,15 @@ void main() {
     // with none is a test that passes always on one API and an invalid
     // descriptor on another, and a picture without silhouettes is the honest
     // answer to both.
-    final pass = _Frame.build(
-      supportsStencil: false,
-    ).render(const XraySettings(layerMask: _marked));
+    final pass = _Frame.build(supportsStencil: false)
+        .render(const XraySettings(layerMask: _marked));
     expect(pass.recordedOf<RecordedStencil>(), isEmpty);
     expect(pass.drawCount, 2);
   });
 
   test('a layer nothing visible is on costs nothing', () {
-    final pass = _Frame.build(
-      markedNodes: 0,
-    ).render(const XraySettings(layerMask: _marked));
+    final pass = _Frame.build(markedNodes: 0)
+        .render(const XraySettings(layerMask: _marked));
     expect(pass.recordedOf<RecordedStencil>(), isEmpty);
     expect(pass.drawCount, 1);
   });

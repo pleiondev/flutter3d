@@ -78,9 +78,10 @@ void main() {
     // parameter of that name is legal, and one in version 2 is not.
     // Mutation: drop the `since` filter from `takenInputs`.
     expect(
-      parseMaterial(
-        _surface(1, 'uniform float lightmap = 0.5;'),
-      ).parameters.single.name,
+      parseMaterial(_surface(1, 'uniform float lightmap = 0.5;'))
+          .parameters
+          .single
+          .name,
       'lightmap',
     );
     expect(

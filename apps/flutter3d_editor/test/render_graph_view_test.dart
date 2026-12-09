@@ -188,13 +188,12 @@ void main() {
               device: it.renderer.device,
               renderer: it.renderer,
               fallbackBanner: false,
-              presenter:
-                  (
-                    GraphicsDevice device,
-                    TextureHandle frame, {
-                    BoxFit fit = BoxFit.fill,
-                    FilterQuality quality = FilterQuality.none,
-                  }) => const SizedBox.shrink(),
+              presenter: (
+                GraphicsDevice device,
+                TextureHandle frame, {
+                BoxFit fit = BoxFit.fill,
+                FilterQuality quality = FilterQuality.none,
+              }) => const SizedBox.shrink(),
             ),
             loop: const LoopSettings(originShift: null),
             view: ViewSettings(views: <CameraView>[it.view], warmUp: false),

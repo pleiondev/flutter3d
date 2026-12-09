@@ -939,33 +939,30 @@ void main() {
       resources.endNode(1);
     });
 
-    test(
-      'an optional read whose producer was culled answers null, not an error',
-      () {
-        // The distinction the first version of the rule got wrong. A node that
-        // declared the read is entitled to ask, and when nothing surviving writes
-        // the name the honest answer is "nothing" — that is what optionalReads is
-        // for. Asking the node's declarations rather than its resolved bindings
-        // is what tells the two apart, because a culled producer is precisely
-        // what leaves the binding missing.
-        final graph = compile(
-          const <FrameGraphNode>[
-            _Pass('atlas', keeps: <ResourceId>[atlas], isActive: false),
-            _Pass(
-              'scene',
-              optionalReads: <ResourceId>[atlas],
-              writes: <ResourceId>[frame],
-            ),
-          ],
-          outputs: const <ResourceId>[frame],
-        );
-        final resources = resourcesFor(graph, _CountingSource());
+    test('an optional read whose producer was culled answers null, not an error', () {
+      // The distinction the first version of the rule got wrong. A node that
+      // declared the read is entitled to ask, and when nothing surviving writes
+      // the name the honest answer is "nothing" — that is what optionalReads is
+      // for. Asking the node's declarations rather than its resolved bindings
+      // is what tells the two apart, because a culled producer is precisely
+      // what leaves the binding missing.
+      final graph = compile(
+        const <FrameGraphNode>[
+          _Pass('atlas', keeps: <ResourceId>[atlas], isActive: false),
+          _Pass(
+            'scene',
+            optionalReads: <ResourceId>[atlas],
+            writes: <ResourceId>[frame],
+          ),
+        ],
+        outputs: const <ResourceId>[frame],
+      );
+      final resources = resourcesFor(graph, _CountingSource());
 
-        final scene = graph.order.indexWhere((node) => node.name == 'scene');
-        resources.beginNode(scene);
-        expect(resources.tryTexture(atlas), isNull);
-        resources.endNode(scene);
-      },
-    );
+      final scene = graph.order.indexWhere((node) => node.name == 'scene');
+      resources.beginNode(scene);
+      expect(resources.tryTexture(atlas), isNull);
+      resources.endNode(scene);
+    });
   });
 }

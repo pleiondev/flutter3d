@@ -32,9 +32,8 @@ void main() {
     final world = _world();
     final a = world.spawn();
     world.set(a, _Health(5));
-    final entities = EntityLayout.ecs(const <String>[
-      'world',
-    ]).entitiesOf(Snapshot(<String, Object?>{'world': world.save()}));
+    final entities = EntityLayout.ecs(const <String>['world'])
+        .entitiesOf(Snapshot(<String, Object?>{'world': world.save()}));
 
     expect(entities, <String, Map<String, Object?>>{
       '${a.index}': <String, Object?>{'Health': 5},

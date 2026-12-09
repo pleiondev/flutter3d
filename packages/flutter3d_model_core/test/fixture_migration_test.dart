@@ -247,9 +247,9 @@ void main() {
 
   test('the version 2 history fixture opens with its step, image and '
       'cache', () {
-    final read =
-        readProject(File('test/fixtures/v2/history.f3dproj').readAsBytesSync())
-            as ProjectOpened;
+    final read = readProject(
+      File('test/fixtures/v2/history.f3dproj').readAsBytesSync(),
+    ) as ProjectOpened;
     expect(read.history, hasLength(1));
     expect(read.history.single.before.images, hasLength(2));
     expect(read.project.objects[1].simulationCache?.frameCount, 3);
@@ -299,9 +299,8 @@ void main() {
 
     test('a directory entry size past the cap is refused', () {
       final bytes = Uint8List.fromList(fixtureBytes(3));
-      ByteData.sublistView(
-        bytes,
-      ).setUint32(projectEntryBytesOffset, 0xFFFFFFF0, Endian.little);
+      ByteData.sublistView(bytes)
+          .setUint32(projectEntryBytesOffset, 0xFFFFFFF0, Endian.little);
       expect(readProject(bytes), isA<ProjectRefused>());
     });
   });

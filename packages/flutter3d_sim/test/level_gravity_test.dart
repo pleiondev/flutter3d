@@ -56,9 +56,9 @@ void main() {
 
   test('no gravity is a level; a negative one is not', () {
     expect(
-      Level.fromJson(<String, Object?>{
-        'gravity': 0,
-      }).worldOver(_game).gravityMagnitude,
+      Level.fromJson(<String, Object?>{'gravity': 0})
+          .worldOver(_game)
+          .gravityMagnitude,
       0.0,
     );
     expect(

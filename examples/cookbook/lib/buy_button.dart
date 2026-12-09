@@ -37,9 +37,8 @@ class BuyButton extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(16),
           child: FilledButton.icon(
-            onPressed: () => ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('In your cart'))),
+            onPressed: () => ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text('In your cart'))),
             icon: const Icon(Icons.shopping_cart),
             label: const Text('Buy for 19 €'),
           ),

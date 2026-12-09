@@ -47,15 +47,15 @@ void main() {
       fragment: true,
     );
     for (final block in table.blocks) {
-      final declared = RegExp(
-        'uniform ${block.name}\\s*\\{([^}]*)\\}',
-      ).firstMatch(es);
+      final declared = RegExp('uniform ${block.name}\\s*\\{([^}]*)\\}')
+          .firstMatch(es);
       expect(declared, isNotNull, reason: 'no block ${block.name} in:\n$es');
       // Members in the table's order, which is the std140 order the
       // renderer's offsets assume.
-      final names = RegExp(
-        r'(\w+)\s*;',
-      ).allMatches(declared!.group(1)!).map((m) => m.group(1)).toList();
+      final names = RegExp(r'(\w+)\s*;')
+          .allMatches(declared!.group(1)!)
+          .map((m) => m.group(1))
+          .toList();
       expect(names, <String>[for (final m in block.members) m.name]);
     }
     for (final texture in table.textures) {

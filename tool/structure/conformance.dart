@@ -88,9 +88,8 @@ String _textOf(String literals) => <String>[
 /// [source], keys to values, with Dart's escaped quotes unescaped and
 /// adjacent string literals joined.
 Map<String, String> stringMapIn(String source, String name) {
-  final start = RegExp(
-    'const Map<String, String> $name = <String, String>\\{',
-  ).firstMatch(source);
+  final start = RegExp('const Map<String, String> $name = <String, String>\\{')
+      .firstMatch(source);
   if (start == null) return const <String, String>{};
   final end = source.indexOf('\n};', start.end);
   final body = source.substring(start.end, end < 0 ? source.length : end);

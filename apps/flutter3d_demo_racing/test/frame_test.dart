@@ -509,67 +509,61 @@ void main() {
       expect(_brightnessOf(into) - _brightnessOf(away), greaterThan(15.0));
     });
 
-    test(
-      'and the road is lit by this circuit\'s own sky, not by a grey',
-      () async {
-        // **The claim the preset's doc comment used to say was impossible.** It
-        // said the renderer wrote one number for ambient and the shader read it
-        // as a scalar, so a coloured sky could not reach a surface. That stopped
-        // being true when the shader learned to blend an upper and a lower
-        // ambient from the sky's own gradient — and nothing here had ever checked
-        // it, which is how the comment survived being wrong.
-        final it = await _Shown.build(sky: SkyPresets.golden);
-        it.run(2.0);
+    test('and the road is lit by this circuit\'s own sky, not by a grey', () async {
+      // **The claim the preset's doc comment used to say was impossible.** It
+      // said the renderer wrote one number for ambient and the shader read it
+      // as a scalar, so a coloured sky could not reach a surface. That stopped
+      // being true when the shader learned to blend an upper and a lower
+      // ambient from the sky's own gradient — and nothing here had ever checked
+      // it, which is how the comment survived being wrong.
+      final it = await _Shown.build(sky: SkyPresets.golden);
+      it.run(2.0);
 
-        final lit = _averageRoad(await it.draw());
-        final grey = _averageRoad(
-          await it.draw(withSky: const SkySettings(enabled: false)),
-        );
+      final lit = _averageRoad(await it.draw());
+      final grey = _averageRoad(
+        await it.draw(withSky: const SkySettings(enabled: false)),
+      );
 
-        // A golden-hour gradient is nowhere near white, so its ambient is both
-        // dimmer and warmer than the default. Five per cent is well above the
-        // frame-to-frame noise of two renders of the same scene, which is none.
-        expect(
-          (lit.x - grey.x).abs() / grey.x,
-          greaterThan(0.05),
-          reason: 'the sky the circuit is raced under does not light it',
-        );
-        expect(
-          lit.x,
-          lessThan(grey.x),
-          reason: 'a coloured sky lit the road more brightly than white did',
-        );
-      },
-    );
+      // A golden-hour gradient is nowhere near white, so its ambient is both
+      // dimmer and warmer than the default. Five per cent is well above the
+      // frame-to-frame noise of two renders of the same scene, which is none.
+      expect(
+        (lit.x - grey.x).abs() / grey.x,
+        greaterThan(0.05),
+        reason: 'the sky the circuit is raced under does not light it',
+      );
+      expect(
+        lit.x,
+        lessThan(grey.x),
+        reason: 'a coloured sky lit the road more brightly than white did',
+      );
+    });
 
-    test(
-      'the haze itself carries the direction, not just the background',
-      () async {
-        // The test above would pass on the strength of the background alone, and
-        // the background is the easy half. This one holds the camera still and
-        // changes only which way the *air* is lit, so the difference can come
-        // from nowhere but `FogSettings.color` reaching the frame.
-        //
-        // Mutation: return `horizonFogColor` from `inScatterAlong` and ignore
-        // the view direction — which is what the engine's own fog does, and what
-        // makes distance the same grey whichever way a car is pointing. Nothing
-        // else in the repository notices; the frames here go identical.
-        final shown = await _Shown.build(sky: SkyPresets.golden);
-        shown.run(3.0);
+    test('the haze itself carries the direction, not just the background', () async {
+      // The test above would pass on the strength of the background alone, and
+      // the background is the easy half. This one holds the camera still and
+      // changes only which way the *air* is lit, so the difference can come
+      // from nowhere but `FogSettings.color` reaching the frame.
+      //
+      // Mutation: return `horizonFogColor` from `inScatterAlong` and ignore
+      // the view direction — which is what the engine's own fog does, and what
+      // makes distance the same grey whichever way a car is pointing. Nothing
+      // else in the repository notices; the frames here go identical.
+      final shown = await _Shown.build(sky: SkyPresets.golden);
+      shown.run(3.0);
 
-        final toSun = shown.sky.directionToSun;
-        final away = Vector3(-toSun.x, -toSun.y, -toSun.z);
+      final toSun = shown.sky.directionToSun;
+      final away = Vector3(-toSun.x, -toSun.y, -toSun.z);
 
-        final lit = await shown.draw(hazeAlong: toSun);
-        final unlit = await shown.draw(hazeAlong: away);
+      final lit = await shown.draw(hazeAlong: toSun);
+      final unlit = await shown.draw(hazeAlong: away);
 
-        expect(
-          _brightnessOf(lit) - _brightnessOf(unlit),
-          greaterThan(2.0),
-          reason: 'the fog colour never reached the renderer',
-        );
-      },
-    );
+      expect(
+        _brightnessOf(lit) - _brightnessOf(unlit),
+        greaterThan(2.0),
+        reason: 'the fog colour never reached the renderer',
+      );
+    });
   });
 
   group('the track file', () {
@@ -584,15 +578,14 @@ void main() {
           // and not in `sky.dart`. The generated circuit and the fallback every fixture
           // uses would then be two different afternoons, and nothing else in the
           // repository compares them.
-          final document =
-              jsonDecode(File(circuit.track).readAsStringSync())
-                  as Map<String, Object?>;
+          final document = jsonDecode(
+            File(circuit.track).readAsStringSync(),
+          ) as Map<String, Object?>;
           final block = document['sky'];
           expect(
             block,
             isA<Map<String, Object?>>(),
-            reason:
-                'run the level generators in flutter3d_editor_core (dart run tool/regenerate_levels.dart)',
+            reason: 'run the level generators in flutter3d_editor_core (dart run tool/regenerate_levels.dart)',
           );
 
           final written = SkyPreset.fromJson(block! as Map<String, Object?>);
@@ -622,9 +615,9 @@ void main() {
           // generator. If it ever stops being, shadows fall one way and the glow in
           // the sky sits the other, which is the sort of wrongness a person sees
           // without being able to name.
-          final document =
-              jsonDecode(File(circuit.track).readAsStringSync())
-                  as Map<String, Object?>;
+          final document = jsonDecode(
+            File(circuit.track).readAsStringSync(),
+          ) as Map<String, Object?>;
           final level = document['level']! as Map<String, Object?>;
           final light =
               (level['lights']! as List<Object?>).first!
@@ -656,9 +649,9 @@ void main() {
           // Mutation: put the reach back to a literal. A preset with clearer air
           // would then end in a visible line halfway to the horizon, and every
           // other test in this file would pass.
-          final document =
-              jsonDecode(File(circuit.track).readAsStringSync())
-                  as Map<String, Object?>;
+          final document = jsonDecode(
+            File(circuit.track).readAsStringSync(),
+          ) as Map<String, Object?>;
           final level = document['level']! as Map<String, Object?>;
           final brushes = level['brushes']! as List<Object?>;
           final ground = brushes.first! as Map<String, Object?>;

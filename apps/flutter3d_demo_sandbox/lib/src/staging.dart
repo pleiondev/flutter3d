@@ -97,9 +97,10 @@ const String sandboxLevel = 'sandbox-terrain';
 
 /// The hills as a run file checks them: a run recorded over another seed
 /// says so rather than parting at its first dig.
-String get sandboxLevelHash => StateDigest.of(<String, Object?>{
-  'terrain': sandboxTerrain.toJson(),
-}).toRadixString(16).padLeft(8, '0');
+String get sandboxLevelHash =>
+    StateDigest.of(<String, Object?>{'terrain': sandboxTerrain.toJson()})
+        .toRadixString(16)
+        .padLeft(8, '0');
 
 /// One sandbox being played: the blocks, the physics they collide in, the
 /// navigation kept on them, and the body walking them.
@@ -167,9 +168,8 @@ final class SandboxRun {
   }) {
     if (text == null) return SandboxRun.fresh(backend: backend);
     try {
-      final saved = Snapshot.fromJson(
-        jsonDecode(text) as Map<String, Object?>,
-      ).data;
+      final saved = Snapshot.fromJson(jsonDecode(text) as Map<String, Object?>)
+          .data;
       final body = saved['body']! as List<Object?>;
       return SandboxRun(
         VoxelWorld.fromJson(

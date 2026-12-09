@@ -661,8 +661,7 @@ final class Runner
   /// which on a level floor is every step.
   MovementSettings _gripped(MovementSettings moving) {
     if (settings.grip <= 0.0) return moving;
-    final most =
-        settings.grip * gravity * (1.0 - _lifted.clamp(0.0, 1.0));
+    final most = settings.grip * gravity * (1.0 - _lifted.clamp(0.0, 1.0));
     if (moving.groundAcceleration <= most) return moving;
     final kept = _grippedTuning;
     if (kept != null && identical(_grippedFrom, moving) && _grippedAt == most) {

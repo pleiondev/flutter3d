@@ -5683,9 +5683,8 @@ final class Renderer with RenderServices {
       into: candidates,
       settings: settings.shadows,
     );
-    final assignment = ShadowSlotAllocator(
-      slotCount: shadowedLights,
-    ).assign(candidates);
+    final assignment = ShadowSlotAllocator(slotCount: shadowedLights)
+        .assign(candidates);
     var slot = 0;
     for (var row = 0; row < assignment.owners.length; row++) {
       if (assignment.owners[row] is LightNode) slot = math.max(slot, row + 1);

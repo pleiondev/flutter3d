@@ -81,9 +81,9 @@ Future<void> main(List<String> arguments) async {
   }
 
   final config = ReleaseConfig(release: release, tag: 'v$release');
-  final gates = defaultGates(
-    root,
-  ).map((gate) => auto ? gate : gate.withoutAuto()).toList();
+  final gates = defaultGates(root)
+      .map((gate) => auto ? gate : gate.withoutAuto())
+      .toList();
   final unknown = run.where((id) => !gates.any((g) => g.id == id));
   if (unknown.isNotEmpty) {
     stderr.writeln('No such check: ${unknown.join(', ')}');

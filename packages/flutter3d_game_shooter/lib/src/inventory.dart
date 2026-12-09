@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter3d_sim/flutter3d_sim.dart';
+
 import 'combat/weapon.dart';
 
 /// Everything the player is carrying.

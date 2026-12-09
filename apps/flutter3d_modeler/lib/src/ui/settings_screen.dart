@@ -97,9 +97,8 @@ class _SettingsScreenState extends State<_SettingsScreen> {
     if (sure != true) return;
     final String said = await clear();
     if (!mounted) return;
-    ScaffoldMessenger.maybeOf(
-      context,
-    )?.showSnackBar(SnackBar(content: Text(said)));
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(said)));
   }
 
   /// A step has to be a positive number: zero would divide by zero the moment

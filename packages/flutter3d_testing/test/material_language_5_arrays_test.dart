@@ -42,9 +42,8 @@ Future<List<int>> _centre(Map<String, List<double>> values) async {
     parseMaterial(_source),
     const MaterialVariant('Swatch'),
   );
-  final model = describeMaterial(
-    program,
-  ).lightingModel(label: 'Swatch', shaderName: 'Swatch');
+  final model = describeMaterial(program)
+      .lightingModel(label: 'Swatch', shaderName: 'Swatch');
   final scene = Scene()
     ..add(
       MeshNode(
@@ -79,9 +78,8 @@ Future<List<int>> _centre(Map<String, List<double>> values) async {
       ),
     ],
   );
-  final Uint8List pixels = (await device.readback(
-    result.frame,
-  )).buffer.asUint8List();
+  final Uint8List pixels = (await device.readback(result.frame)).buffer
+      .asUint8List();
   final at = ((_height ~/ 2) * _width + _width ~/ 2) * 4;
   return pixels.sublist(at, at + 3);
 }

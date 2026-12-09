@@ -16,6 +16,7 @@ library;
 // names them with this import and not `flutter3d_sim`'s.
 export 'package:flutter3d_sim/flutter3d_sim.dart'
     show DataSourceTrace, Demo, DigestTrace, Divergence;
+
 export 'src/lab/lab_review.dart';
 export 'src/lab/pendulum.dart';
 export 'src/lab/pendulum_lab_run.dart';

@@ -6,6 +6,7 @@ library;
 import 'package:flutter3d_core/geometry.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:vector_math/vector_math.dart';
+
 import '../build_exceptions.dart';
 
 /// Where an attribute's values sit.

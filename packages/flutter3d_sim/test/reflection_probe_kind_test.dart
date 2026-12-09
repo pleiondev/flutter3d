@@ -145,9 +145,8 @@ void main() {
     // The registry seam, from the probe's side: a game that composes its
     // vocabulary without this kind reads the entity as an unknown type, and
     // is told so, rather than growing a reflection it did not ask for.
-    final issues = LevelValidator(
-      registry: EntityRegistry(<EntityKind>[]),
-    ).validate(_room(<String, Object?>{}));
+    final issues = LevelValidator(registry: EntityRegistry(<EntityKind>[]))
+        .validate(_room(<String, Object?>{}));
 
     expect(
       issues.where((LevelIssue issue) => issue.isError).single.message,

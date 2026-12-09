@@ -6,8 +6,9 @@ typedef MaterialSourceRead = Future<String?> Function();
 
 /// Compiles a material's source into a bundle for the running backend;
 /// throws a `RuntimeShadersException` saying why it cannot.
-typedef MaterialSourceCompile =
-    ShaderBundle Function(MaterialSourceCompileRequest request);
+typedef MaterialSourceCompile = ShaderBundle Function(
+  MaterialSourceCompileRequest request,
+);
 
 /// What a [MaterialSourceCompile] is asked to compile: the [source], the
 /// file it came [from], and the [backend] it runs on.

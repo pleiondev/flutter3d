@@ -89,16 +89,11 @@ ByteData _bundle({
 
 ByteData _withVersion(ByteData section, int? version) {
   if (version == null) return section;
-  final document =
-      jsonDecode(
-            utf8.decode(
-              section.buffer.asUint8List(
-                section.offsetInBytes,
-                section.lengthInBytes,
-              ),
-            ),
-          )
-          as Map<String, dynamic>;
+  final document = jsonDecode(
+    utf8.decode(
+      section.buffer.asUint8List(section.offsetInBytes, section.lengthInBytes),
+    ),
+  ) as Map<String, dynamic>;
   return Uint8List.fromList(
     utf8.encode(jsonEncode(<String, Object?>{'version': version, ...document})),
   ).buffer.asByteData();

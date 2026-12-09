@@ -94,9 +94,9 @@ _Stepped _both(
   return _Stepped(mesh, _apart(mesh, reference));
 }
 
-double _lowest(ClothMesh m) => <double>[
-  for (var i = 0; i < m.particleCount; i++) m.positions[3 * i + 1],
-].reduce(math.min);
+double _lowest(ClothMesh m) =>
+    <double>[for (var i = 0; i < m.particleCount; i++) m.positions[3 * i + 1]]
+        .reduce(math.min);
 
 void main() {
   test('the run\'s backend makes its cloth: the core\'s, or the '
@@ -131,9 +131,8 @@ void main() {
     final _Stepped(:core, :apart) = _both(
       mesh,
       30,
-      settings: ClothSettings.of(
-        WorldProperties.standard,
-      ).copyWith(gravity: 0.0),
+      settings: ClothSettings.of(WorldProperties.standard)
+          .copyWith(gravity: 0.0),
     );
     expect(apart, lessThan(5e-3));
     // Mutation: the core keeping the lengths it was made at.
@@ -165,9 +164,8 @@ void main() {
     final _Stepped(:core, :apart) = _both(
       mesh,
       30,
-      settings: ClothSettings.of(
-        WorldProperties.standard,
-      ).copyWith(friction: 0.5),
+      settings: ClothSettings.of(WorldProperties.standard)
+          .copyWith(friction: 0.5),
       obstacles: <ClothObstacle>[floor],
     );
     expect(apart, lessThan(5e-3));
@@ -206,9 +204,8 @@ void main() {
     final _Stepped(:core, :apart) = _both(
       _sheet(free: true),
       45,
-      settings: ClothSettings.of(
-        WorldProperties.standard,
-      ).copyWith(friction: 0.5),
+      settings: ClothSettings.of(WorldProperties.standard)
+          .copyWith(friction: 0.5),
       obstacles: <ClothObstacle>[ball],
     );
     expect(apart, lessThan(5e-3));
@@ -236,9 +233,8 @@ void main() {
       final _Stepped(:core, :apart) = _both(
         _sheet(free: true),
         45,
-        settings: ClothSettings.of(
-          WorldProperties.standard,
-        ).copyWith(friction: 0.5),
+        settings: ClothSettings.of(WorldProperties.standard)
+            .copyWith(friction: 0.5),
         obstacles: <ClothObstacle>[at],
       );
       expect(apart, lessThan(5e-3), reason: '$shape');
@@ -264,9 +260,8 @@ void main() {
     final _Stepped(:core, :apart) = _both(
       _sheet(free: true, height: 1.0),
       60,
-      settings: ClothSettings.of(
-        WorldProperties.standard,
-      ).copyWith(friction: 0.8),
+      settings: ClothSettings.of(WorldProperties.standard)
+          .copyWith(friction: 0.8),
       obstacles: <ClothObstacle>[ground],
     );
     expect(apart, lessThan(5e-3));

@@ -68,9 +68,8 @@ void main() {
       settings: const RenderSettings(),
     );
     final pixels = (await device.readback(result.frame)).buffer.asUint8List();
-    File(
-      '/tmp/note_render.png',
-    ).writeAsBytesSync(encodePng(pixels, width, height));
+    File('/tmp/note_render.png')
+        .writeAsBytesSync(encodePng(pixels, width, height));
 
     // Paper is pale and warm; ink is dark and warm; the background is blue.
     // Both halves of the page have to be on screen, because a page with no

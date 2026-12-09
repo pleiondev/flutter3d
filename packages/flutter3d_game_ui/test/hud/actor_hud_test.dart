@@ -54,9 +54,12 @@ CpuDevice _device() => CpuDevice(
 // A variable, so the presenter's parameter types come from `FramePresenter`
 // and this package need not depend on the hardware package that names them.
 // ignore: prefer_function_declarations_over_variables
-final FramePresenter _noPresenter =
-    (device, frame, {fit = BoxFit.contain, quality = FilterQuality.low}) =>
-        const SizedBox.expand();
+final FramePresenter _noPresenter = (
+  device,
+  frame, {
+  fit = BoxFit.contain,
+  quality = FilterQuality.low,
+}) => const SizedBox.expand();
 
 final engine.RenderMaterial _grey = engine.RenderMaterial(
   baseColor: LinearColor.fromSrgb(0.6, 0.6, 0.6, 1.0),

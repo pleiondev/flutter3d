@@ -71,9 +71,8 @@ void main() {
   test('a look with its own table keeps it', () {
     final device = _device();
     final graded = LookSettings(
-      lut: const ColorVision.simulate(
-        ColorVisionDeficiency.tritan,
-      ).upload(device),
+      lut: const ColorVision.simulate(ColorVisionDeficiency.tritan)
+          .upload(device),
     );
     final look = ColorVisionLook(device);
     final config = const GameSettings().withValue(

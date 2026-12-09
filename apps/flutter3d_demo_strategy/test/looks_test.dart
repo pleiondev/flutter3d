@@ -42,9 +42,8 @@ void main() {
 
   test('the splat map is the painting\'s weights: earth at a hall, rock on '
       'a cliff, and grass where neither is', () async {
-    final StrategySimulation simulation = openMatch(
-      await StrategyMap.load(),
-    ).simulation;
+    final StrategySimulation simulation = openMatch(await StrategyMap.load())
+        .simulation;
     final Building hall = simulation.buildings.first;
     final Rgba8Image splat = await paintSplat(
       ground: simulation.ground,
@@ -93,9 +92,8 @@ void main() {
   });
 
   test('the mist lies along the river, low, in boxes the fog marches', () {
-    final StrategySimulation simulation = openMatch(
-      StrategyMap.parse(_mapText),
-    ).simulation;
+    final StrategySimulation simulation = openMatch(StrategyMap.parse(_mapText))
+        .simulation;
     final List<FogVolumeNode> mist = valleyMist(mapAWater, simulation.ground);
     expect(mist, hasLength(5));
     expect(mist.length, lessThanOrEqualTo(FogVolumeNode.maxDrawn));
@@ -148,9 +146,8 @@ void main() {
     const width = 48, height = 32;
     final it = cpuTestDevice(width: width, height: height);
     final renderer = Renderer.create(device: it.device);
-    final StrategySimulation simulation = openMatch(
-      StrategyMap.parse(_mapText),
-    ).simulation;
+    final StrategySimulation simulation = openMatch(StrategyMap.parse(_mapText))
+        .simulation;
     final scene = Scene(name: 'valley')
       ..add(
         LightNode(type: LightType.directional, name: 'sun')
@@ -178,9 +175,8 @@ void main() {
         views: <CameraView>[CameraView(camera: camera)],
         settings: const RenderSettings(volumetricFog: mistFog),
       );
-      final Uint8List pixels = (await it.device.readback(
-        result.frame,
-      )).buffer.asUint8List();
+      final Uint8List pixels = (await it.device.readback(result.frame)).buffer
+          .asUint8List();
       var sum = 0;
       for (var i = 0; i < pixels.length; i += 4) {
         sum += pixels[i] + pixels[i + 1] + pixels[i + 2];

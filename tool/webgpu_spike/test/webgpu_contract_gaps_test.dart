@@ -61,9 +61,8 @@ void main() {
   });
 
   test('the README says how many points there are, and is right', () {
-    final claim = RegExp(
-      r'\*\*(\w+) points of the contract\*\*',
-    ).firstMatch(readme);
+    final claim = RegExp(r'\*\*(\w+) points of the contract\*\*')
+        .firstMatch(readme);
     expect(
       claim,
       isNotNull,

@@ -559,9 +559,8 @@ final class EditorSession {
         png: null,
       );
     }
-    final png = await LevelView.of(
-      editing.level,
-    ).picture(camera, debugView: view);
+    final png = await LevelView.of(editing.level)
+        .picture(camera, debugView: view);
     return Answer(
       did: true,
       says:
@@ -827,9 +826,8 @@ final class EditorSession {
     if (layers == null || (identical(layers, _layersWritten) && !always)) {
       return;
     }
-    File(
-      TerrainLayerMask.pathFor(to, editing.level.heightfield),
-    ).writeAsBytesSync(layers.toPng());
+    File(TerrainLayerMask.pathFor(to, editing.level.heightfield))
+        .writeAsBytesSync(layers.toPng());
     _layersWritten = layers;
   }
 

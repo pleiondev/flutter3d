@@ -393,9 +393,9 @@ void main() {
     // made in each would start from different bodies. Mutation: put back
     // `Quaternion.axisAngle(Vector3(1.0, 0.0, 0.0), 3.141592653589793)` for
     // a bone pointing down — fails here.
-    final source = File(
-      'lib/src/native_ragdoll.dart',
-    ).readAsLinesSync().where((line) => !line.trimLeft().startsWith('//'));
+    final source = File('lib/src/native_ragdoll.dart')
+        .readAsLinesSync()
+        .where((line) => !line.trimLeft().startsWith('//'));
     final asks = RegExp(
       r'axisAngle\(|fromTwoVectors\(|Quaternion\.euler\(|setAxisAngle\(|'
       r'setEuler\(|rotation[XYZ]\(|\bmath\.(sin|cos|tan|asin|acos|atan2?|exp|log|pow)\(',

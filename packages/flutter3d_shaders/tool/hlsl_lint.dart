@@ -206,9 +206,9 @@ List<_Stage> _renderStages(ShaderSet shaders) {
 /// (`engineKernels`) and never passes through HLSL.
 List<_Stage> _computeStages() {
   final root = '${packageRoot('flutter3d_shaders')}/shaders';
-  final manifest =
-      jsonDecode(File('$root/flutter3d.compute.json').readAsStringSync())
-          as Map<String, Object?>;
+  final manifest = jsonDecode(
+    File('$root/flutter3d.compute.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   final sources = <String, String>{
     for (final file
         in Directory(root)

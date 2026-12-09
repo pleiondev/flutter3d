@@ -431,9 +431,8 @@ void main() {
     test('that touches only the view is refused a subsystem', () {
       expect(
         installRefusal(
-          _loop(
-            plugins: <Flutter3dPlugin>[_Acme(touches: PluginTouches.view)],
-          ).plugins,
+          _loop(plugins: <Flutter3dPlugin>[_Acme(touches: PluginTouches.view)])
+              .plugins,
         ),
         isA<PluginException>(),
       );

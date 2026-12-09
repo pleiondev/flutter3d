@@ -56,9 +56,8 @@ void main() {
         '${deps.isEmpty ? '' : 'dependencies:\n$deps'}',
       );
       if (changelog != null) {
-        File(
-          '${root.path}/packages/$name/CHANGELOG.md',
-        ).writeAsStringSync('# Changelog\n\n## $changelog\n\nText.\n');
+        File('${root.path}/packages/$name/CHANGELOG.md')
+            .writeAsStringSync('# Changelog\n\n## $changelog\n\nText.\n');
       }
     }
 
@@ -102,9 +101,8 @@ void main() {
     });
 
     test('a directory with no pubspec is a ghost, not a package', () async {
-      Directory(
-        '${root.path}/packages/left_over/build',
-      ).createSync(recursive: true);
+      Directory('${root.path}/packages/left_over/build')
+          .createSync(recursive: true);
       final snapshot = await scanPackages(
         root,
         release: '0.7.0',

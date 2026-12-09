@@ -48,38 +48,42 @@ final class WireNames<T extends Object> {
 }
 
 /// [BlendOperation] in a trace.
-const WireNames<BlendOperation> blendOperationWire =
-    WireNames<BlendOperation>('BlendOperation', <BlendOperation, String>{
-      BlendOperation.add: 'add',
-      BlendOperation.subtract: 'subtract',
-      BlendOperation.reverseSubtract: 'reverseSubtract',
-      BlendOperation.min: 'min',
-      BlendOperation.max: 'max',
-    });
+const WireNames<BlendOperation> blendOperationWire = WireNames<BlendOperation>(
+  'BlendOperation',
+  <BlendOperation, String>{
+    BlendOperation.add: 'add',
+    BlendOperation.subtract: 'subtract',
+    BlendOperation.reverseSubtract: 'reverseSubtract',
+    BlendOperation.min: 'min',
+    BlendOperation.max: 'max',
+  },
+);
 
 /// [BlendFactor] in a trace.
-const WireNames<BlendFactor> blendFactorWire =
-    WireNames<BlendFactor>('BlendFactor', <BlendFactor, String>{
-      BlendFactor.zero: 'zero',
-      BlendFactor.one: 'one',
-      BlendFactor.sourceColor: 'sourceColor',
-      BlendFactor.oneMinusSourceColor: 'oneMinusSourceColor',
-      BlendFactor.sourceAlpha: 'sourceAlpha',
-      BlendFactor.oneMinusSourceAlpha: 'oneMinusSourceAlpha',
-      BlendFactor.destinationColor: 'destinationColor',
-      BlendFactor.oneMinusDestinationColor: 'oneMinusDestinationColor',
-      BlendFactor.destinationAlpha: 'destinationAlpha',
-      BlendFactor.oneMinusDestinationAlpha: 'oneMinusDestinationAlpha',
-      BlendFactor.sourceAlphaSaturated: 'sourceAlphaSaturated',
-      BlendFactor.blendColor: 'blendColor',
-      BlendFactor.oneMinusBlendColor: 'oneMinusBlendColor',
-      BlendFactor.blendAlpha: 'blendAlpha',
-      BlendFactor.oneMinusBlendAlpha: 'oneMinusBlendAlpha',
-      BlendFactor.source1Color: 'source1Color',
-      BlendFactor.oneMinusSource1Color: 'oneMinusSource1Color',
-      BlendFactor.source1Alpha: 'source1Alpha',
-      BlendFactor.oneMinusSource1Alpha: 'oneMinusSource1Alpha',
-    });
+const WireNames<BlendFactor> blendFactorWire = WireNames<BlendFactor>(
+  'BlendFactor',
+  <BlendFactor, String>{
+    BlendFactor.zero: 'zero',
+    BlendFactor.one: 'one',
+    BlendFactor.sourceColor: 'sourceColor',
+    BlendFactor.oneMinusSourceColor: 'oneMinusSourceColor',
+    BlendFactor.sourceAlpha: 'sourceAlpha',
+    BlendFactor.oneMinusSourceAlpha: 'oneMinusSourceAlpha',
+    BlendFactor.destinationColor: 'destinationColor',
+    BlendFactor.oneMinusDestinationColor: 'oneMinusDestinationColor',
+    BlendFactor.destinationAlpha: 'destinationAlpha',
+    BlendFactor.oneMinusDestinationAlpha: 'oneMinusDestinationAlpha',
+    BlendFactor.sourceAlphaSaturated: 'sourceAlphaSaturated',
+    BlendFactor.blendColor: 'blendColor',
+    BlendFactor.oneMinusBlendColor: 'oneMinusBlendColor',
+    BlendFactor.blendAlpha: 'blendAlpha',
+    BlendFactor.oneMinusBlendAlpha: 'oneMinusBlendAlpha',
+    BlendFactor.source1Color: 'source1Color',
+    BlendFactor.oneMinusSource1Color: 'oneMinusSource1Color',
+    BlendFactor.source1Alpha: 'source1Alpha',
+    BlendFactor.oneMinusSource1Alpha: 'oneMinusSource1Alpha',
+  },
+);
 
 /// [CompareFunction] in a trace.
 const WireNames<CompareFunction> compareFunctionWire =
@@ -146,67 +150,71 @@ const WireNames<SamplerBorderColor> samplerBorderColorWire =
     );
 
 /// [TextureFormat] in a trace.
-const WireNames<TextureFormat> textureFormatWire =
-    WireNames<TextureFormat>('TextureFormat', <TextureFormat, String>{
-      TextureFormat.unknown: 'unknown',
-      TextureFormat.a8UNormInt: 'a8UNormInt',
-      TextureFormat.r8UNormInt: 'r8UNormInt',
-      TextureFormat.r8g8UNormInt: 'r8g8UNormInt',
-      TextureFormat.r8g8b8a8UNormInt: 'r8g8b8a8UNormInt',
-      TextureFormat.r8g8b8a8UNormIntSRGB: 'r8g8b8a8UNormIntSRGB',
-      TextureFormat.b8g8r8a8UNormInt: 'b8g8r8a8UNormInt',
-      TextureFormat.b8g8r8a8UNormIntSRGB: 'b8g8r8a8UNormIntSRGB',
-      TextureFormat.r32g32b32a32Float: 'r32g32b32a32Float',
-      TextureFormat.r16g16b16a16Float: 'r16g16b16a16Float',
-      TextureFormat.r32Float: 'r32Float',
-      TextureFormat.s8UInt: 's8UInt',
-      TextureFormat.d24UnormS8Uint: 'd24UnormS8Uint',
-      TextureFormat.d32FloatS8UInt: 'd32FloatS8UInt',
-      TextureFormat.bc1RGBAUNormInt: 'bc1RGBAUNormInt',
-      TextureFormat.bc1RGBAUNormIntSRGB: 'bc1RGBAUNormIntSRGB',
-      TextureFormat.bc3RGBAUNormInt: 'bc3RGBAUNormInt',
-      TextureFormat.bc3RGBAUNormIntSRGB: 'bc3RGBAUNormIntSRGB',
-      TextureFormat.bc5RGUNormInt: 'bc5RGUNormInt',
-      TextureFormat.bc7RGBAUNormInt: 'bc7RGBAUNormInt',
-      TextureFormat.bc7RGBAUNormIntSRGB: 'bc7RGBAUNormIntSRGB',
-      TextureFormat.etc2RGB8UNormInt: 'etc2RGB8UNormInt',
-      TextureFormat.etc2RGB8UNormIntSRGB: 'etc2RGB8UNormIntSRGB',
-      TextureFormat.etc2RGBA8UNormInt: 'etc2RGBA8UNormInt',
-      TextureFormat.etc2RGBA8UNormIntSRGB: 'etc2RGBA8UNormIntSRGB',
-      TextureFormat.astc4x4LDR: 'astc4x4LDR',
-      TextureFormat.astc4x4LDRSRGB: 'astc4x4LDRSRGB',
-      TextureFormat.astc8x8LDR: 'astc8x8LDR',
-      TextureFormat.astc8x8LDRSRGB: 'astc8x8LDRSRGB',
-      TextureFormat.astc4x4HDR: 'astc4x4HDR',
-      TextureFormat.astc8x8HDR: 'astc8x8HDR',
-      TextureFormat.r8g8b8a8SNormInt: 'r8g8b8a8SNormInt',
-      TextureFormat.r8g8b8a8UInt: 'r8g8b8a8UInt',
-      TextureFormat.r8g8b8a8SInt: 'r8g8b8a8SInt',
-      TextureFormat.r16Float: 'r16Float',
-      TextureFormat.r16g16Float: 'r16g16Float',
-      TextureFormat.r16g16b16a16UInt: 'r16g16b16a16UInt',
-      TextureFormat.r16g16b16a16SInt: 'r16g16b16a16SInt',
-      TextureFormat.r32UInt: 'r32UInt',
-      TextureFormat.r32SInt: 'r32SInt',
-      TextureFormat.r32g32Float: 'r32g32Float',
-      TextureFormat.r32g32UInt: 'r32g32UInt',
-      TextureFormat.r32g32SInt: 'r32g32SInt',
-      TextureFormat.r32g32b32a32UInt: 'r32g32b32a32UInt',
-      TextureFormat.r32g32b32a32SInt: 'r32g32b32a32SInt',
-      TextureFormat.r10g10b10a2UNormInt: 'r10g10b10a2UNormInt',
-      TextureFormat.r11g11b10UFloat: 'r11g11b10UFloat',
-      TextureFormat.r9g9b9e5UFloat: 'r9g9b9e5UFloat',
-      TextureFormat.d16UNormInt: 'd16UNormInt',
-      TextureFormat.d32Float: 'd32Float',
-    });
+const WireNames<TextureFormat> textureFormatWire = WireNames<TextureFormat>(
+  'TextureFormat',
+  <TextureFormat, String>{
+    TextureFormat.unknown: 'unknown',
+    TextureFormat.a8UNormInt: 'a8UNormInt',
+    TextureFormat.r8UNormInt: 'r8UNormInt',
+    TextureFormat.r8g8UNormInt: 'r8g8UNormInt',
+    TextureFormat.r8g8b8a8UNormInt: 'r8g8b8a8UNormInt',
+    TextureFormat.r8g8b8a8UNormIntSRGB: 'r8g8b8a8UNormIntSRGB',
+    TextureFormat.b8g8r8a8UNormInt: 'b8g8r8a8UNormInt',
+    TextureFormat.b8g8r8a8UNormIntSRGB: 'b8g8r8a8UNormIntSRGB',
+    TextureFormat.r32g32b32a32Float: 'r32g32b32a32Float',
+    TextureFormat.r16g16b16a16Float: 'r16g16b16a16Float',
+    TextureFormat.r32Float: 'r32Float',
+    TextureFormat.s8UInt: 's8UInt',
+    TextureFormat.d24UnormS8Uint: 'd24UnormS8Uint',
+    TextureFormat.d32FloatS8UInt: 'd32FloatS8UInt',
+    TextureFormat.bc1RGBAUNormInt: 'bc1RGBAUNormInt',
+    TextureFormat.bc1RGBAUNormIntSRGB: 'bc1RGBAUNormIntSRGB',
+    TextureFormat.bc3RGBAUNormInt: 'bc3RGBAUNormInt',
+    TextureFormat.bc3RGBAUNormIntSRGB: 'bc3RGBAUNormIntSRGB',
+    TextureFormat.bc5RGUNormInt: 'bc5RGUNormInt',
+    TextureFormat.bc7RGBAUNormInt: 'bc7RGBAUNormInt',
+    TextureFormat.bc7RGBAUNormIntSRGB: 'bc7RGBAUNormIntSRGB',
+    TextureFormat.etc2RGB8UNormInt: 'etc2RGB8UNormInt',
+    TextureFormat.etc2RGB8UNormIntSRGB: 'etc2RGB8UNormIntSRGB',
+    TextureFormat.etc2RGBA8UNormInt: 'etc2RGBA8UNormInt',
+    TextureFormat.etc2RGBA8UNormIntSRGB: 'etc2RGBA8UNormIntSRGB',
+    TextureFormat.astc4x4LDR: 'astc4x4LDR',
+    TextureFormat.astc4x4LDRSRGB: 'astc4x4LDRSRGB',
+    TextureFormat.astc8x8LDR: 'astc8x8LDR',
+    TextureFormat.astc8x8LDRSRGB: 'astc8x8LDRSRGB',
+    TextureFormat.astc4x4HDR: 'astc4x4HDR',
+    TextureFormat.astc8x8HDR: 'astc8x8HDR',
+    TextureFormat.r8g8b8a8SNormInt: 'r8g8b8a8SNormInt',
+    TextureFormat.r8g8b8a8UInt: 'r8g8b8a8UInt',
+    TextureFormat.r8g8b8a8SInt: 'r8g8b8a8SInt',
+    TextureFormat.r16Float: 'r16Float',
+    TextureFormat.r16g16Float: 'r16g16Float',
+    TextureFormat.r16g16b16a16UInt: 'r16g16b16a16UInt',
+    TextureFormat.r16g16b16a16SInt: 'r16g16b16a16SInt',
+    TextureFormat.r32UInt: 'r32UInt',
+    TextureFormat.r32SInt: 'r32SInt',
+    TextureFormat.r32g32Float: 'r32g32Float',
+    TextureFormat.r32g32UInt: 'r32g32UInt',
+    TextureFormat.r32g32SInt: 'r32g32SInt',
+    TextureFormat.r32g32b32a32UInt: 'r32g32b32a32UInt',
+    TextureFormat.r32g32b32a32SInt: 'r32g32b32a32SInt',
+    TextureFormat.r10g10b10a2UNormInt: 'r10g10b10a2UNormInt',
+    TextureFormat.r11g11b10UFloat: 'r11g11b10UFloat',
+    TextureFormat.r9g9b9e5UFloat: 'r9g9b9e5UFloat',
+    TextureFormat.d16UNormInt: 'd16UNormInt',
+    TextureFormat.d32Float: 'd32Float',
+  },
+);
 
 /// [StorageMode] in a trace.
-const WireNames<StorageMode> storageModeWire =
-    WireNames<StorageMode>('StorageMode', <StorageMode, String>{
-      StorageMode.hostVisible: 'hostVisible',
-      StorageMode.devicePrivate: 'devicePrivate',
-      StorageMode.deviceTransient: 'deviceTransient',
-    });
+const WireNames<StorageMode> storageModeWire = WireNames<StorageMode>(
+  'StorageMode',
+  <StorageMode, String>{
+    StorageMode.hostVisible: 'hostVisible',
+    StorageMode.devicePrivate: 'devicePrivate',
+    StorageMode.deviceTransient: 'deviceTransient',
+  },
+);
 
 /// [TextureDimension] in a trace.
 const WireNames<TextureDimension> textureDimensionWire =
@@ -222,14 +230,16 @@ const WireNames<TextureDimension> textureDimensionWire =
 /// Each single [TextureUsage] flag in a trace; a set of them is a list of
 /// these words. Final rather than const: a usage compares by its bits, and a
 /// constant map cannot key on such a value.
-final WireNames<TextureUsage> textureUsageFlagWire =
-    WireNames<TextureUsage>('TextureUsage', <TextureUsage, String>{
-      TextureUsage.sampled: 'sampled',
-      TextureUsage.renderTarget: 'renderTarget',
-      TextureUsage.storage: 'storage',
-      TextureUsage.copySource: 'copySource',
-      TextureUsage.copyDestination: 'copyDestination',
-    });
+final WireNames<TextureUsage> textureUsageFlagWire = WireNames<TextureUsage>(
+  'TextureUsage',
+  <TextureUsage, String>{
+    TextureUsage.sampled: 'sampled',
+    TextureUsage.renderTarget: 'renderTarget',
+    TextureUsage.storage: 'storage',
+    TextureUsage.copySource: 'copySource',
+    TextureUsage.copyDestination: 'copyDestination',
+  },
+);
 
 /// [VertexStepMode] in a trace.
 const WireNames<VertexStepMode> vertexStepModeWire = WireNames<VertexStepMode>(
@@ -241,21 +251,23 @@ const WireNames<VertexStepMode> vertexStepModeWire = WireNames<VertexStepMode>(
 );
 
 /// [VertexFormat] in a trace.
-const WireNames<VertexFormat> vertexFormatWire =
-    WireNames<VertexFormat>('VertexFormat', <VertexFormat, String>{
-      VertexFormat.float32: 'float32',
-      VertexFormat.float32x2: 'float32x2',
-      VertexFormat.float32x3: 'float32x3',
-      VertexFormat.float32x4: 'float32x4',
-      VertexFormat.uint32: 'uint32',
-      VertexFormat.uint32x2: 'uint32x2',
-      VertexFormat.uint32x3: 'uint32x3',
-      VertexFormat.uint32x4: 'uint32x4',
-      VertexFormat.sint32: 'sint32',
-      VertexFormat.sint32x2: 'sint32x2',
-      VertexFormat.sint32x3: 'sint32x3',
-      VertexFormat.sint32x4: 'sint32x4',
-    });
+const WireNames<VertexFormat> vertexFormatWire = WireNames<VertexFormat>(
+  'VertexFormat',
+  <VertexFormat, String>{
+    VertexFormat.float32: 'float32',
+    VertexFormat.float32x2: 'float32x2',
+    VertexFormat.float32x3: 'float32x3',
+    VertexFormat.float32x4: 'float32x4',
+    VertexFormat.uint32: 'uint32',
+    VertexFormat.uint32x2: 'uint32x2',
+    VertexFormat.uint32x3: 'uint32x3',
+    VertexFormat.uint32x4: 'uint32x4',
+    VertexFormat.sint32: 'sint32',
+    VertexFormat.sint32x2: 'sint32x2',
+    VertexFormat.sint32x3: 'sint32x3',
+    VertexFormat.sint32x4: 'sint32x4',
+  },
+);
 
 /// [GeometryUsage] in a trace.
 const WireNames<GeometryUsage> geometryUsageWire = WireNames<GeometryUsage>(
@@ -267,46 +279,56 @@ const WireNames<GeometryUsage> geometryUsageWire = WireNames<GeometryUsage>(
 );
 
 /// [LoadAction] in a trace.
-const WireNames<LoadAction> loadActionWire =
-    WireNames<LoadAction>('LoadAction', <LoadAction, String>{
-      LoadAction.dontCare: 'dontCare',
-      LoadAction.load: 'load',
-      LoadAction.clear: 'clear',
-    });
+const WireNames<LoadAction> loadActionWire = WireNames<LoadAction>(
+  'LoadAction',
+  <LoadAction, String>{
+    LoadAction.dontCare: 'dontCare',
+    LoadAction.load: 'load',
+    LoadAction.clear: 'clear',
+  },
+);
 
 /// [StoreAction] in a trace.
-const WireNames<StoreAction> storeActionWire =
-    WireNames<StoreAction>('StoreAction', <StoreAction, String>{
-      StoreAction.dontCare: 'dontCare',
-      StoreAction.store: 'store',
-      StoreAction.multisampleResolve: 'multisampleResolve',
-      StoreAction.storeAndMultisampleResolve: 'storeAndMultisampleResolve',
-    });
+const WireNames<StoreAction> storeActionWire = WireNames<StoreAction>(
+  'StoreAction',
+  <StoreAction, String>{
+    StoreAction.dontCare: 'dontCare',
+    StoreAction.store: 'store',
+    StoreAction.multisampleResolve: 'multisampleResolve',
+    StoreAction.storeAndMultisampleResolve: 'storeAndMultisampleResolve',
+  },
+);
 
 /// [PrimitiveType] in a trace.
-const WireNames<PrimitiveType> primitiveTypeWire =
-    WireNames<PrimitiveType>('PrimitiveType', <PrimitiveType, String>{
-      PrimitiveType.triangle: 'triangle',
-      PrimitiveType.triangleStrip: 'triangleStrip',
-      PrimitiveType.line: 'line',
-      PrimitiveType.lineStrip: 'lineStrip',
-      PrimitiveType.point: 'point',
-    });
+const WireNames<PrimitiveType> primitiveTypeWire = WireNames<PrimitiveType>(
+  'PrimitiveType',
+  <PrimitiveType, String>{
+    PrimitiveType.triangle: 'triangle',
+    PrimitiveType.triangleStrip: 'triangleStrip',
+    PrimitiveType.line: 'line',
+    PrimitiveType.lineStrip: 'lineStrip',
+    PrimitiveType.point: 'point',
+  },
+);
 
 /// [CullMode] in a trace.
-const WireNames<CullMode> cullModeWire =
-    WireNames<CullMode>('CullMode', <CullMode, String>{
-      CullMode.none: 'none',
-      CullMode.frontFace: 'frontFace',
-      CullMode.backFace: 'backFace',
-    });
+const WireNames<CullMode> cullModeWire = WireNames<CullMode>(
+  'CullMode',
+  <CullMode, String>{
+    CullMode.none: 'none',
+    CullMode.frontFace: 'frontFace',
+    CullMode.backFace: 'backFace',
+  },
+);
 
 /// [WindingOrder] in a trace.
-const WireNames<WindingOrder> windingOrderWire =
-    WireNames<WindingOrder>('WindingOrder', <WindingOrder, String>{
-      WindingOrder.clockwise: 'clockwise',
-      WindingOrder.counterClockwise: 'counterClockwise',
-    });
+const WireNames<WindingOrder> windingOrderWire = WireNames<WindingOrder>(
+  'WindingOrder',
+  <WindingOrder, String>{
+    WindingOrder.clockwise: 'clockwise',
+    WindingOrder.counterClockwise: 'counterClockwise',
+  },
+);
 
 /// [PolygonMode] in a trace.
 const WireNames<PolygonMode> polygonModeWire = WireNames<PolygonMode>(

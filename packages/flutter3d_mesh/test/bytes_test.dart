@@ -251,9 +251,8 @@ void main() {
       var sections = 0;
       while (at + 8 <= bytes.length) {
         expect(at % 4, 0, reason: 'section $sections starts at $at');
-        final length = ByteData.sublistView(
-          bytes,
-        ).getUint32(at + 4, Endian.little);
+        final length = ByteData.sublistView(bytes)
+            .getUint32(at + 4, Endian.little);
         at += 8 + ((length + 3) & ~3);
         sections++;
       }

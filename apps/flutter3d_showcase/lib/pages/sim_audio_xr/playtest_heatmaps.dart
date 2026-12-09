@@ -363,11 +363,10 @@ final class PlaytestHeatmapsDemo extends ShowcaseDemo {
       'at': <double>[pit.center.x + 1.0, pit.center.y, pit.center.z],
     });
     if (resimulate(
-          game: const _WalkGame(),
-          level: moved,
-          demo: _record(_level, 1),
-        )
-        is! ResimulationLevelChanged) {
+      game: const _WalkGame(),
+      level: moved,
+      demo: _record(_level, 1),
+    ) is! ResimulationLevelChanged) {
       throw StateError('a tape replayed into a level it was not recorded in');
     }
     // #endregion check

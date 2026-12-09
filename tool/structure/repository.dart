@@ -1215,12 +1215,13 @@ boundaryEnumExempt = <String, Map<String, String>>{
         'types: the specification is versioned, and a file naming another is '
         'not glTF 2.0',
   },
-  'flutter3d_core/lib/src/formats/gltf/gltf_primitive_mode.dart': <String, String>{
-    'GltfPrimitiveMode':
-        "closed for good, as `closedForGood` says: glTF 2.0's seven primitive "
-        'modes, numbered by the format: the specification is versioned, and a '
-        'file naming an eighth is not glTF 2.0',
-  },
+  'flutter3d_core/lib/src/formats/gltf/gltf_primitive_mode.dart':
+      <String, String>{
+        'GltfPrimitiveMode':
+            "closed for good, as `closedForGood` says: glTF 2.0's seven primitive "
+            'modes, numbered by the format: the specification is versioned, and a '
+            'file naming an eighth is not glTF 2.0',
+      },
   'flutter3d_core/lib/src/engine/render/shadow_settings.dart': <String, String>{
     'ShadowCasterFaces':
         'closed for good, as `closedForGood` says: front, back or both: every '
@@ -2450,8 +2451,7 @@ const Map<String, String> interfaceClassAllowed = <String, String>{
       'would make every game that mixes it in base or final. Every member '
       'has a body, so a clock mixed in keeps compiling when one is added; '
       '`HasFixedStep` is in this package and moves with it',
-  'WgpuSurface':
-      'flutter3d_wgpu: a handle the drawing device hands out from `createSurface` and implements itself, in the library that holds its images; an application calls it and never writes one, so a member added later breaks no implementation outside the package',
+  'WgpuSurface': 'flutter3d_wgpu: a handle the drawing device hands out from `createSurface` and implements itself, in the library that holds its images; an application calls it and never writes one, so a member added later breaks no implementation outside the package',
 };
 
 /// The bases code outside this repository implements, by name, with the
@@ -2750,143 +2750,85 @@ const Map<String, String> closedSetPending = <String, String>{};
 /// methods are a fixed shape no minor will grow, or that nobody outside the
 /// engine implements. [hookParametersPending] holds the debts.
 const Map<String, String> hookParametersAllowed = <String, String>{
-  'HubCache.write':
-      'flutter3d_hub: a cache keeps a file under its hash, the shape of a key-value store\'s put; a later minor adds members with default bodies',
-  'HubTransportRequest.onProgress':
-      'flutter3d_hub: bytes so far and bytes in all, as `HttpClientResponse`\'s progress and `AssetRead`\'s callback are',
-  'CellStreamer.cellsWithin':
-      'flutter3d_core: the cells within a radius of a point, a function of the two, the shape `WorldCellGrid.cellsWithin` has as a tear-off',
-  'CellStreamer.distanceTo':
-      'flutter3d_core: a cell\'s distance from a point, a function of the two, the shape `WorldCellGrid.distanceTo` has as a tear-off',
-  'GrassGround.mask':
-      'flutter3d_game_kit: a painted mask\'s value at x and z, a function of the point, as a heightfield\'s sample',
-  'GrassGround.slope':
-      'flutter3d_game_kit: the ground\'s slope at x and z, a function of the point, as a heightfield\'s sample',
+  'HubCache.write': 'flutter3d_hub: a cache keeps a file under its hash, the shape of a key-value store\'s put; a later minor adds members with default bodies',
+  'HubTransportRequest.onProgress': 'flutter3d_hub: bytes so far and bytes in all, as `HttpClientResponse`\'s progress and `AssetRead`\'s callback are',
+  'CellStreamer.cellsWithin': 'flutter3d_core: the cells within a radius of a point, a function of the two, the shape `WorldCellGrid.cellsWithin` has as a tear-off',
+  'CellStreamer.distanceTo': 'flutter3d_core: a cell\'s distance from a point, a function of the two, the shape `WorldCellGrid.distanceTo` has as a tear-off',
+  'GrassGround.mask': 'flutter3d_game_kit: a painted mask\'s value at x and z, a function of the point, as a heightfield\'s sample',
+  'GrassGround.slope': 'flutter3d_game_kit: the ground\'s slope at x and z, a function of the point, as a heightfield\'s sample',
   'OpenXrRuntime.waitFrame':
       'flutter3d_openxr: `xrWaitFrame`, which takes nothing the session knows',
   'OpenXrRuntime.pollEvents':
       'flutter3d_openxr: `xrPollEvent`, which takes nothing',
-  'OpenXrRuntime.beginSession':
-      'flutter3d_openxr: `xrBeginSession`, whose view configuration the runtime chose when the session was made',
-  'OpenXrRuntime.dispose':
-      'flutter3d_openxr: ends the instance it holds; there is nothing a caller could hand it',
+  'OpenXrRuntime.beginSession': 'flutter3d_openxr: `xrBeginSession`, whose view configuration the runtime chose when the session was made',
+  'OpenXrRuntime.dispose': 'flutter3d_openxr: ends the instance it holds; there is nothing a caller could hand it',
   'OpenXrRuntime.endSession':
       'flutter3d_openxr: `xrEndSession`, which takes nothing',
   'OpenXrRuntime.requestExit':
       'flutter3d_openxr: `xrRequestExitSession`, which takes nothing',
-  'ModelViewer3D.errorBuilder':
-      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Model3D.errorBuilder`; the failure is the object that grows',
-  'ModelViewer3D.progressBuilder':
-      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`; `ModelViewerProgress` is the object that grows',
-  'ModelViewer3D.arButtonBuilder':
-      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`; what is handed is the object that grows',
-  'FakeXrSession.hitTest':
-      'flutter3d_app: a test\'s scripted answer to a ray, the session\'s last frame and the request, the two things a hit is worked out from',
-  'FakeXrSession.hitsFor':
-      'flutter3d_app: a test\'s scripted answer, for FakeXrSession.hitTest\'s reason',
-  'BothSidesShade':
-      'flutter3d_cpu: the shading of one light on both sides of a surface, in the shape of the GLSL function it transcribes',
+  'ModelViewer3D.errorBuilder': 'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Model3D.errorBuilder`; the failure is the object that grows',
+  'ModelViewer3D.progressBuilder': 'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`; `ModelViewerProgress` is the object that grows',
+  'ModelViewer3D.arButtonBuilder': 'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`; what is handed is the object that grows',
+  'FakeXrSession.hitTest': 'flutter3d_app: a test\'s scripted answer to a ray, the session\'s last frame and the request, the two things a hit is worked out from',
+  'FakeXrSession.hitsFor': 'flutter3d_app: a test\'s scripted answer, for FakeXrSession.hitTest\'s reason',
+  'BothSidesShade': 'flutter3d_cpu: the shading of one light on both sides of a surface, in the shape of the GLSL function it transcribes',
   'DeviceReadings.sample':
       'flutter3d_app: the platform call it mirrors, which takes nothing',
-  'ActionBinding.withSource':
-      'flutter3d_game: a binding copied with another source and part, a value\'s own copyWith',
-  'AnimationPointerSink':
-      'flutter3d_core: a pointer track\'s path and its sampled values, set per channel per frame, for AnimationTarget\'s reason',
-  'AnimationTarget':
-      'flutter3d_core: a node\'s transform as a player drives it, set per channel per frame as a vector\'s three components so a sampled frame allocates nothing',
-  'BackendOpener':
-      'flutter3d_hardware: opening a backend at a surface\'s size, the one shape every backend\'s `open` has; the hardware interface, for GraphicsDevice\'s reason',
+  'ActionBinding.withSource': 'flutter3d_game: a binding copied with another source and part, a value\'s own copyWith',
+  'AnimationPointerSink': 'flutter3d_core: a pointer track\'s path and its sampled values, set per channel per frame, for AnimationTarget\'s reason',
+  'AnimationTarget': 'flutter3d_core: a node\'s transform as a player drives it, set per channel per frame as a vector\'s three components so a sampled frame allocates nothing',
+  'BackendOpener': 'flutter3d_hardware: opening a backend at a surface\'s size, the one shape every backend\'s `open` has; the hardware interface, for GraphicsDevice\'s reason',
   'BinaryStorage': 'flutter3d_app: a key and its bytes, for Storage\'s reason',
-  'LiquidPairLoops':
-      'flutter3d_physics_native: a loop over pairs of neighbours as flat buffers and their lengths, the shape the kernels bind and the C lanes take, called several times a substep; a context object each call would be an allocation in the hottest loop the liquid has, and an executor is the engine\'s own',
-  'BridgeSpace':
-      'flame_flutter3d: a Flame point to a scene position (and an angle to a rotation), written into the caller\'s vector per component per frame: a coordinate transform whose inputs are the coordinates',
-  'CollisionShape':
-      'flutter3d_physics: the geometric queries a narrow phase asks per pair per step (a support point along a direction at a pose, an overlap of two posed shapes, a ray against one), whose inputs are the mathematics of the query; a context per call would be an allocation per pair in the hottest loop the physics has, and a new query arrives as a new member with a default body',
-  'ComponentRegistry':
-      'flutter3d_plugin_api: a registry the engine implements and a plugin calls, for LoopRegistry\'s reason',
-  'ComputeEncoder':
-      'flutter3d_hardware: the hardware interface, for GraphicsDevice\'s reason',
+  'LiquidPairLoops': 'flutter3d_physics_native: a loop over pairs of neighbours as flat buffers and their lengths, the shape the kernels bind and the C lanes take, called several times a substep; a context object each call would be an allocation in the hottest loop the liquid has, and an executor is the engine\'s own',
+  'BridgeSpace': 'flame_flutter3d: a Flame point to a scene position (and an angle to a rotation), written into the caller\'s vector per component per frame: a coordinate transform whose inputs are the coordinates',
+  'CollisionShape': 'flutter3d_physics: the geometric queries a narrow phase asks per pair per step (a support point along a direction at a pose, an overlap of two posed shapes, a ray against one), whose inputs are the mathematics of the query; a context per call would be an allocation per pair in the hottest loop the physics has, and a new query arrives as a new member with a default body',
+  'ComponentRegistry': 'flutter3d_plugin_api: a registry the engine implements and a plugin calls, for LoopRegistry\'s reason',
+  'ComputeEncoder': 'flutter3d_hardware: the hardware interface, for GraphicsDevice\'s reason',
   'CpuComputeShader':
       'flutter3d_cpu: the per-workgroup call, for CpuVertexShader\'s reason',
   'CpuFragmentShader':
       'flutter3d_cpu: the per-fragment call, for CpuVertexShader\'s reason',
-  'CpuMaterialCompiler':
-      'flutter3d_cpu: a test seam with the shape of the compiler it stands in for (stage, source)',
-  'CpuVertexShader':
-      'flutter3d_cpu: the software rasteriser\'s per-vertex call, where a context object made per call would be an allocation in the hottest loop the backend has',
+  'CpuMaterialCompiler': 'flutter3d_cpu: a test seam with the shape of the compiler it stands in for (stage, source)',
+  'CpuVertexShader': 'flutter3d_cpu: the software rasteriser\'s per-vertex call, where a context object made per call would be an allocation in the hottest loop the backend has',
   'CpuVertexShaderByIndex':
       'flutter3d_cpu: the per-vertex call, for CpuVertexShader\'s reason',
-  'CustomShape':
-      'flutter3d_physics: CollisionShape\'s queries derived from one support function, for CollisionShape\'s reason',
+  'CustomShape': 'flutter3d_physics: CollisionShape\'s queries derived from one support function, for CollisionShape\'s reason',
   'DeviceFactory':
       'flutter3d_conformance: a device at a size, BackendOpener\'s shape',
-  'ElementBodyEvent.codecOf':
-      'flutter3d_elements: a codec for the package\'s own body events, made from each event\'s constructor `(body, made)`; nobody outside makes one',
-  'ElementFields':
-      'flutter3d_elements: the world\'s fields as the core that steps them implements them and an element calls them; it grows by members with defaults, and its calls by named parameters a caller may leave out',
-  'EncodedImageUpload':
-      'flutter3d_hardware: a capability of the hardware interface, for GraphicsDevice\'s reason',
-  'PlatformTextures':
-      'flutter3d_hardware: a capability of the hardware interface, for GraphicsDevice\'s reason; the image and a label, as `decodeTexture` takes the bytes and its options',
-  'EntityKind.place':
-      'flutter3d_sim: a helper a kind calls from its spawn to place its collider, not a hook it overrides; it grows by named parameters a caller may leave out',
-  'EntityKind.requireKeyExists':
-      'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
-  'EntityKind.requireSize':
-      'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
-  'EntityKind.requireTarget':
-      'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
-  'EntityKind.requireText':
-      'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
-  'EntityKind.requireTravel':
-      'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
-  'EventRegistry':
-      'flutter3d_plugin_api: a registry the engine implements and a plugin calls, for LoopRegistry\'s reason',
-  'FormatDocument':
-      'flutter3d_foundation: `write` is the helper a document calls to put its body in the envelope, not a hook it overrides',
-  'FrameContext':
-      'flutter3d_core: a context the engine makes and hands to every node and contributor; nobody outside implements it',
-  'FramePresenter':
-      'flutter3d_app: the backend packages register presenters of this shape through `DeviceRegistry.addPresenter` as closures, and cannot import a context from this package, which depends on them; the shape is shared structurally or not at all',
-  'GameAsk':
-      'flutter3d_mcp: a test seam with the shape of `callGameExtension` it stands in for',
-  'GraphicsDevice':
-      'flutter3d_hardware: the hardware interface mirrors the call shapes of the GPU APIs it wraps, and grows by a member with a default body (D25), never by a parameter',
-  'GroundField':
-      'flutter3d_game_racing: what is under a wheel, asked per wheel per step with a position and a hint and written into the caller\'s GroundSample, which is where the answer grows',
-  'GroundHeight':
-      'flutter3d_game_kit: a height field over the ground, a function of x and z',
-  'HasFlutter3d.open3d':
-      'flame_flutter3d: a method the mixin gives a game to call, not one it overrides; it grows by named parameters a caller may leave out',
-  'JetObstacle':
-      'flutter3d_physics: whether a drop of a stream, at a point and of a radius, reaches or touches a wall: a geometric query per drop per step, for CollisionShape\'s reason',
-  'JetReceiver.catches':
-      'flutter3d_physics: whether a drop, at a point and of a radius, lands in a vessel, for JetObstacle\'s reason',
-  'JsonPost':
-      'flutter3d_sim: an HTTP POST of a JSON body to a URL, the shape of the client call it wraps',
-  'KernelImage':
-      'flutter3d_shaders: the kernel language\'s store(i, x, y, v), one call per texel, mirroring the shader builtin it runs in place of',
-  'KernelTexture':
-      'flutter3d_shaders: the kernel language\'s load(t, x, y), one call per texel, mirroring the shader builtin it runs in place of',
-  'LevelKit':
-      'flutter3d_sim: a kit of the engine\'s own table of level recipes (room, corridor, scatter), `(sketch, recipe)`; a recipe names one of those kits and nobody outside adds one',
-  'LightBehavior':
-      'flutter3d_sim: a light\'s brightness as a function of time and a seed, a curve with nothing else to be handed',
-  'LoopRegistry':
-      'flutter3d_plugin_api: a registry the engine implements and a plugin calls; it grows by a member with a default, `addSystem` by a field of `SystemSettings`, and its other calls by named parameters a caller may leave out',
+  'ElementBodyEvent.codecOf': 'flutter3d_elements: a codec for the package\'s own body events, made from each event\'s constructor `(body, made)`; nobody outside makes one',
+  'ElementFields': 'flutter3d_elements: the world\'s fields as the core that steps them implements them and an element calls them; it grows by members with defaults, and its calls by named parameters a caller may leave out',
+  'EncodedImageUpload': 'flutter3d_hardware: a capability of the hardware interface, for GraphicsDevice\'s reason',
+  'PlatformTextures': 'flutter3d_hardware: a capability of the hardware interface, for GraphicsDevice\'s reason; the image and a label, as `decodeTexture` takes the bytes and its options',
+  'EntityKind.place': 'flutter3d_sim: a helper a kind calls from its spawn to place its collider, not a hook it overrides; it grows by named parameters a caller may leave out',
+  'EntityKind.requireKeyExists': 'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
+  'EntityKind.requireSize': 'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
+  'EntityKind.requireTarget': 'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
+  'EntityKind.requireText': 'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
+  'EntityKind.requireTravel': 'flutter3d_sim: a check a kind calls from its validate, not a hook it overrides, for EntityKind.place\'s reason',
+  'EventRegistry': 'flutter3d_plugin_api: a registry the engine implements and a plugin calls, for LoopRegistry\'s reason',
+  'FormatDocument': 'flutter3d_foundation: `write` is the helper a document calls to put its body in the envelope, not a hook it overrides',
+  'FrameContext': 'flutter3d_core: a context the engine makes and hands to every node and contributor; nobody outside implements it',
+  'FramePresenter': 'flutter3d_app: the backend packages register presenters of this shape through `DeviceRegistry.addPresenter` as closures, and cannot import a context from this package, which depends on them; the shape is shared structurally or not at all',
+  'GameAsk': 'flutter3d_mcp: a test seam with the shape of `callGameExtension` it stands in for',
+  'GraphicsDevice': 'flutter3d_hardware: the hardware interface mirrors the call shapes of the GPU APIs it wraps, and grows by a member with a default body (D25), never by a parameter',
+  'GroundField': 'flutter3d_game_racing: what is under a wheel, asked per wheel per step with a position and a hint and written into the caller\'s GroundSample, which is where the answer grows',
+  'GroundHeight': 'flutter3d_game_kit: a height field over the ground, a function of x and z',
+  'HasFlutter3d.open3d': 'flame_flutter3d: a method the mixin gives a game to call, not one it overrides; it grows by named parameters a caller may leave out',
+  'JetObstacle': 'flutter3d_physics: whether a drop of a stream, at a point and of a radius, reaches or touches a wall: a geometric query per drop per step, for CollisionShape\'s reason',
+  'JetReceiver.catches': 'flutter3d_physics: whether a drop, at a point and of a radius, lands in a vessel, for JetObstacle\'s reason',
+  'JsonPost': 'flutter3d_sim: an HTTP POST of a JSON body to a URL, the shape of the client call it wraps',
+  'KernelImage': 'flutter3d_shaders: the kernel language\'s store(i, x, y, v), one call per texel, mirroring the shader builtin it runs in place of',
+  'KernelTexture': 'flutter3d_shaders: the kernel language\'s load(t, x, y), one call per texel, mirroring the shader builtin it runs in place of',
+  'LevelKit': 'flutter3d_sim: a kit of the engine\'s own table of level recipes (room, corridor, scatter), `(sketch, recipe)`; a recipe names one of those kits and nobody outside adds one',
+  'LightBehavior': 'flutter3d_sim: a light\'s brightness as a function of time and a seed, a curve with nothing else to be handed',
+  'LoopRegistry': 'flutter3d_plugin_api: a registry the engine implements and a plugin calls; it grows by a member with a default, `addSystem` by a field of `SystemSettings`, and its other calls by named parameters a caller may leave out',
   'MaskRead':
       'flutter3d_model_core: a mask\'s value at a texel, a function of x and y',
-  'NewRun':
-      'flutter3d_mcp: a test seam with the shape of `FlutterRun`\'s constructor (project root, device) it stands in for',
-  'ParameterType':
-      'flutter3d_core: one value laid out as the floats a uniform block reads, per parameter per draw: a layout kernel whose inputs are the value and the floats it writes',
-  'ParticleEmitter.randomDirection':
-      'flutter3d_particles: a uniform unit vector written into the caller\'s vector, a maths helper an emitter calls per particle, not a hook it overrides',
-  'PassEncoder':
-      'flutter3d_hardware: the hardware interface, for GraphicsDevice\'s reason',
-  'RenderCheckRegistries':
-      'flutter3d_conformance_render: the renderer a check made and the device it draws on, the two things a registry an application hands is built over; a check grows by a named parameter of `checkPluginRender`',
+  'NewRun': 'flutter3d_mcp: a test seam with the shape of `FlutterRun`\'s constructor (project root, device) it stands in for',
+  'ParameterType': 'flutter3d_core: one value laid out as the floats a uniform block reads, per parameter per draw: a layout kernel whose inputs are the value and the floats it writes',
+  'ParticleEmitter.randomDirection': 'flutter3d_particles: a uniform unit vector written into the caller\'s vector, a maths helper an emitter calls per particle, not a hook it overrides',
+  'PassEncoder': 'flutter3d_hardware: the hardware interface, for GraphicsDevice\'s reason',
+  'RenderCheckRegistries': 'flutter3d_conformance_render: the renderer a check made and the device it draws on, the two things a registry an application hands is built over; a check grows by a named parameter of `checkPluginRender`',
   'ResourceSize.resolve':
       'flutter3d_core: a size worked out from the frame\'s width and height in '
       'pixels, the whole of what a frame-relative size is relative to; seen '
@@ -2895,90 +2837,52 @@ const Map<String, String> hookParametersAllowed = <String, String>{
       'flutter3d_webgpu: WGSL text and the name to refuse it under, '
       'the shape of `GPUDevice.createShaderModule` it stands for, for '
       'GraphicsDevice\'s reason; mixed into the backend\'s own device',
-  'PluginProcessRunner':
-      'flutter3d_build: `Process.run`\'s shape (executable, arguments, working directory), for ProcessProbe\'s reason',
-  'ProcessProbe':
-      'flutter3d_build: `Process.run`\'s shape (executable, arguments), mirrored so a test hands a canned answer',
-  'Projection':
-      'flutter3d_core: a camera\'s projection maths, an eye-space point to normalized device coordinates at an aspect, whose inputs the maths fixes',
-  'RunFlutterIn':
-      'flutter3d_mcp: `Process.run`\'s shape (arguments, working directory), for ProcessProbe\'s reason',
-  'RunSession.load':
-      'flutter3d_game: the session\'s driver, which a game calls and nobody overrides; it grows by named parameters a caller may leave out',
-  'SimCommands':
-      'flutter3d_plugin_api: the simulation\'s own command buffer, which the engine implements and a system calls',
-  'SimWorld':
-      'flutter3d_plugin_api: the simulation\'s world, which the engine implements and a system calls',
-  'SimulationHandle':
-      'flutter3d_sim: what the engine hands the view, implemented by the engine in this isolate or another, for LoopRegistry\'s reason',
-  'SimulationQueryRegistry':
-      'flutter3d_sim: a registry the engine implements and a plugin calls, for LoopRegistry\'s reason',
-  'SixWayField':
-      'flutter3d_particles: a density field over the cube and the animation\'s time, a function of x, y, z and t',
-  'SizedImageDecoder':
-      'flutter3d_core: an `ImageDecoder` with one optional cap, so the same function serves wherever an `ImageDecoder` is asked for (`uploadEncodedImage` tests `is SizedImageDecoder`); the decoding seam that grows is `TextureCodec.decode`, which takes one context',
-  'SpatialRenderer':
-      'flutter3d_audio_core: the query it reads and the result it writes are both objects that grow by fields, reused per voice per frame, so the call already takes its context and its answer',
-  'SplatRangeReader':
-      'flutter3d_core: a byte range of a file, an offset and a length, the shape of the range read it wraps (`RandomAccessFile`, an HTTP range request)',
-  'StartFlutter':
-      'flutter3d_editor_play: `Process.start`\'s shape (arguments, working directory), for ProcessProbe\'s reason',
-  'Storage':
-      'flutter3d_app: a key and its document, the shape of every store it wraps (localStorage, a file, shared preferences); a store grows by members with defaults, never by a parameter',
-  'SynchronousBufferReadback':
-      'flutter3d_hardware: a capability of the hardware interface, for GraphicsDevice\'s reason',
-  'TileDevice':
-      'flutter3d_model_core: a device for one tile at its size, BackendOpener\'s shape, a top-level function so it crosses an isolate',
-  'ToolEventPoster':
-      'flutter3d_game: `dart:developer`\'s `postEvent(kind, data)`, mirrored so a test hears what a tool would',
-  'TransferEncoder':
-      'flutter3d_hardware: the hardware interface, for GraphicsDevice\'s reason',
-  'UnitPace':
-      'flutter3d_game_strategy: a unit\'s pace along a ground direction, asked per unit per step, a function of the unit and the direction\'s two components',
-  'VesselShape':
-      'flutter3d_physics: the volume of a vessel below a plane, a function of the plane fixed by the geometry, asked per vessel per step',
-  'VmExtensionHandler':
-      'flutter3d_plugin_api: `dart:developer`\'s `ServiceExtensionHandler`, (method, parameters), mirrored so a handler registers unchanged',
-  'WasmImports':
-      'flutter3d_plugin_runtime: the module\'s imports as the ABI declares them (`field_get(field, index)`), mirrored one to one; an import arrives with an ABI version as a member with a default body, never as a parameter',
-  'WgslStageCompiler':
-      'flutter3d_build_hooks: a test seam with the shape of `compileStage` it stands in for',
-  'WorkloadRecorder':
-      'flutter3d_hardware: the recorder the engine implements and a workload calls by a buffer\'s or a kernel\'s name, for ComputeEncoder\'s reason; it grows by named parameters a caller may leave out',
+  'PluginProcessRunner': 'flutter3d_build: `Process.run`\'s shape (executable, arguments, working directory), for ProcessProbe\'s reason',
+  'ProcessProbe': 'flutter3d_build: `Process.run`\'s shape (executable, arguments), mirrored so a test hands a canned answer',
+  'Projection': 'flutter3d_core: a camera\'s projection maths, an eye-space point to normalized device coordinates at an aspect, whose inputs the maths fixes',
+  'RunFlutterIn': 'flutter3d_mcp: `Process.run`\'s shape (arguments, working directory), for ProcessProbe\'s reason',
+  'RunSession.load': 'flutter3d_game: the session\'s driver, which a game calls and nobody overrides; it grows by named parameters a caller may leave out',
+  'SimCommands': 'flutter3d_plugin_api: the simulation\'s own command buffer, which the engine implements and a system calls',
+  'SimWorld': 'flutter3d_plugin_api: the simulation\'s world, which the engine implements and a system calls',
+  'SimulationHandle': 'flutter3d_sim: what the engine hands the view, implemented by the engine in this isolate or another, for LoopRegistry\'s reason',
+  'SimulationQueryRegistry': 'flutter3d_sim: a registry the engine implements and a plugin calls, for LoopRegistry\'s reason',
+  'SixWayField': 'flutter3d_particles: a density field over the cube and the animation\'s time, a function of x, y, z and t',
+  'SizedImageDecoder': 'flutter3d_core: an `ImageDecoder` with one optional cap, so the same function serves wherever an `ImageDecoder` is asked for (`uploadEncodedImage` tests `is SizedImageDecoder`); the decoding seam that grows is `TextureCodec.decode`, which takes one context',
+  'SpatialRenderer': 'flutter3d_audio_core: the query it reads and the result it writes are both objects that grow by fields, reused per voice per frame, so the call already takes its context and its answer',
+  'SplatRangeReader': 'flutter3d_core: a byte range of a file, an offset and a length, the shape of the range read it wraps (`RandomAccessFile`, an HTTP range request)',
+  'StartFlutter': 'flutter3d_editor_play: `Process.start`\'s shape (arguments, working directory), for ProcessProbe\'s reason',
+  'Storage': 'flutter3d_app: a key and its document, the shape of every store it wraps (localStorage, a file, shared preferences); a store grows by members with defaults, never by a parameter',
+  'SynchronousBufferReadback': 'flutter3d_hardware: a capability of the hardware interface, for GraphicsDevice\'s reason',
+  'TileDevice': 'flutter3d_model_core: a device for one tile at its size, BackendOpener\'s shape, a top-level function so it crosses an isolate',
+  'ToolEventPoster': 'flutter3d_game: `dart:developer`\'s `postEvent(kind, data)`, mirrored so a test hears what a tool would',
+  'TransferEncoder': 'flutter3d_hardware: the hardware interface, for GraphicsDevice\'s reason',
+  'UnitPace': 'flutter3d_game_strategy: a unit\'s pace along a ground direction, asked per unit per step, a function of the unit and the direction\'s two components',
+  'VesselShape': 'flutter3d_physics: the volume of a vessel below a plane, a function of the plane fixed by the geometry, asked per vessel per step',
+  'VmExtensionHandler': 'flutter3d_plugin_api: `dart:developer`\'s `ServiceExtensionHandler`, (method, parameters), mirrored so a handler registers unchanged',
+  'WasmImports': 'flutter3d_plugin_runtime: the module\'s imports as the ABI declares them (`field_get(field, index)`), mirrored one to one; an import arrives with an ABI version as a member with a default body, never as a parameter',
+  'WgslStageCompiler': 'flutter3d_build_hooks: a test seam with the shape of `compileStage` it stands in for',
+  'WorkloadRecorder': 'flutter3d_hardware: the recorder the engine implements and a workload calls by a buffer\'s or a kernel\'s name, for ComputeEncoder\'s reason; it grows by named parameters a caller may leave out',
   // Callbacks a `final class` holds, read since the rule reads them: each a
   // function of its inputs, Flutter's builder shape, or a test seam.
-  'AudioScene.occlusion':
-      'flutter3d_audio_core: how much of a sound is blocked between two points, a function of the points',
-  'ElementHeightfield.heightAt':
-      'flutter3d_elements: the ground\'s height at x and z, a function of them, as GroundHeight',
-  'FakeBackend.answerReadback':
-      'flutter3d_hardware: a test seam with the shape of the readback it answers (texture, region)',
-  'FakeXrSession.frameAt':
-      'flutter3d_app: a test seam, the frame a fake session answers at an index',
-  'GridMover.passable':
-      'flame_flutter3d: whether a cell can be entered, a function of its column and row',
-  'MaterialSurfaceValues.sample':
-      'flutter3d_core: a texture slot sampled at u and v, the shape of the shader builtin it runs in place of, as KernelTexture',
+  'AudioScene.occlusion': 'flutter3d_audio_core: how much of a sound is blocked between two points, a function of the points',
+  'ElementHeightfield.heightAt': 'flutter3d_elements: the ground\'s height at x and z, a function of them, as GroundHeight',
+  'FakeBackend.answerReadback': 'flutter3d_hardware: a test seam with the shape of the readback it answers (texture, region)',
+  'FakeXrSession.frameAt': 'flutter3d_app: a test seam, the frame a fake session answers at an index',
+  'GridMover.passable': 'flame_flutter3d: whether a cell can be entered, a function of its column and row',
+  'MaterialSurfaceValues.sample': 'flutter3d_core: a texture slot sampled at u and v, the shape of the shader builtin it runs in place of, as KernelTexture',
   'OverheadFraming.groundHeight':
       'flutter3d_camera: the ground\'s height at x and z, as GroundHeight',
-  'Model3D.errorBuilder':
-      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Image.errorBuilder`; the failure is the object that grows',
-  'ViewSettings.errorBuilder':
-      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Model3D.errorBuilder`; `Flutter3dViewFailure` is the object that grows',
-  'PendulumLabRun.lengthAt':
-      'flutter3d_education: the pendulum\'s length at a step from the length before, a function of the two',
-  'PlaySession.push':
-      'flutter3d_mcp: a test seam with the shape of the VM service call it stands in for (service, level)',
-  'ProbeBuilder.builder':
-      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, which every Flutter developer writes',
+  'Model3D.errorBuilder': 'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Image.errorBuilder`; the failure is the object that grows',
+  'ViewSettings.errorBuilder': 'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Model3D.errorBuilder`; `Flutter3dViewFailure` is the object that grows',
+  'PendulumLabRun.lengthAt': 'flutter3d_education: the pendulum\'s length at a step from the length before, a function of the two',
+  'PlaySession.push': 'flutter3d_mcp: a test seam with the shape of the VM service call it stands in for (service, level)',
+  'ProbeBuilder.builder': 'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, which every Flutter developer writes',
   'SpatialQuery.occlusion':
       'flutter3d_audio_core: as AudioScene.occlusion, read per voice per frame',
   'StereoHudPanel.builder':
       'flutter3d_game_ui: Flutter\'s builder shape, as ProbeBuilder.builder',
-  'UniversalTarget.encodeBlock':
-      'flutter3d_core: a test seam with the shape of the block encoder it stands in for (blocks, index)',
-  'ViewCamera.view':
-      'flame_flutter3d: whether an eye sees a target, a line-of-sight test of the two points',
+  'UniversalTarget.encodeBlock': 'flutter3d_core: a test seam with the shape of the block encoder it stands in for (blocks, index)',
+  'ViewCamera.view': 'flame_flutter3d: whether an eye sees a target, a line-of-sight test of the two points',
   'ViewFraming.view': 'flame_flutter3d: as ViewCamera.view',
   // Hooks handed nothing at all, read since the rule reads them: each ends
   // what it began, writes or reads its own state, looks up by a type
@@ -2988,8 +2892,7 @@ const Map<String, String> hookParametersAllowed = <String, String>{
   'ActionBinding.toJson': 'flutter3d_game: $_writesItself',
   'ActorCorpses.dispose': 'flutter3d_game: $_endsItself',
   'ClothSystem.dispose': 'flutter3d_physics_native: $_endsItself',
-  'CommandEncoder.submit':
-      'flutter3d_hardware: the GPU APIs\' own submit, which takes nothing; the hardware interface, for GraphicsDevice\'s reason',
+  'CommandEncoder.submit': 'flutter3d_hardware: the GPU APIs\' own submit, which takes nothing; the hardware interface, for GraphicsDevice\'s reason',
   'DebrisSystem.dispose': 'flutter3d_physics_native: $_endsItself',
   'DeviceClassMemory.read': 'flutter3d_core: $_readsItself',
   'FluidSystem.dispose': 'flutter3d_physics_native: $_endsItself',
@@ -2997,8 +2900,7 @@ const Map<String, String> hookParametersAllowed = <String, String>{
       'flutter3d_game_racing: the registry a headless game was built with, handed back; $_engineImplementsNothing',
   'HeadlessRun.save': 'flutter3d_sim: $_writesItself',
   'LoopChange.toJson': 'flutter3d_sim: $_writesItself',
-  'MappedBuffer.unmap':
-      'flutter3d_hardware: the GPU APIs\' own unmap, which takes nothing; the hardware interface, for GraphicsDevice\'s reason',
+  'MappedBuffer.unmap': 'flutter3d_hardware: the GPU APIs\' own unmap, which takes nothing; the hardware interface, for GraphicsDevice\'s reason',
   'Mechanism.save': 'flutter3d_game_platformer: $_writesItself',
   'MouseCapture.capture': 'flutter3d_game: $_platformCall',
   'MouseCapture.drainDelta': 'flutter3d_game: $_platformCall',
@@ -3037,19 +2939,15 @@ const Map<String, String> hookParametersAllowed = <String, String>{
   'WorldMirror.mirror':
       'flutter3d_physics_native: the native world copied into its Dart mirror as it stands; $_command',
   'XrSession.end': 'flutter3d_app: $_endsItself',
-  'XrSession.waitFrame':
-      'flutter3d_app: the runtime\'s own frame wait (`xrWaitFrame`, `requestAnimationFrame`), which takes nothing; what grows is the `XrFrame` it answers',
+  'XrSession.waitFrame': 'flutter3d_app: the runtime\'s own frame wait (`xrWaitFrame`, `requestAnimationFrame`), which takes nothing; what grows is the `XrFrame` it answers',
   'XrSwapchain.release':
       'flutter3d_app: the runtime\'s own release of an image (`xrReleaseSwapchainImage`); $_endsItself',
-  'WgpuAdapterExtension.surfaceOf':
-      'flutter3d_wgpu: the constructor is `@internal`, and only the drawing device hands it this, its own `createSurface` as a tear-off; no outside author writes one, and the window, the size and the pacing are what `createSurface` itself takes',
+  'WgpuAdapterExtension.surfaceOf': 'flutter3d_wgpu: the constructor is `@internal`, and only the drawing device hands it this, its own `createSurface` as a tear-off; no outside author writes one, and the window, the size and the pacing are what `createSurface` itself takes',
   'NativeWindow.dispose': 'flutter3d_window: $_endsItself',
   'WindowSystem.dispose': 'flutter3d_window: $_endsItself',
-  'NativeWindow.poll':
-      'flutter3d_window: `glfwPollEvents`, which takes nothing; what grows is `WindowEvent`, a hierarchy a minor adds kinds to',
+  'NativeWindow.poll': 'flutter3d_window: `glfwPollEvents`, which takes nothing; what grows is `WindowEvent`, a hierarchy a minor adds kinds to',
   'NativeWindow.requestClose': 'flutter3d_window: $_command',
-  'WindowSystem.gamepads':
-      'flutter3d_window: every pad as it stands, which takes nothing; what grows is `GamepadState`',
+  'WindowSystem.gamepads': 'flutter3d_window: every pad as it stands, which takes nothing; what grows is `GamepadState`',
 };
 
 /// Hooks whose methods still take a list of parameters, by class, with the
@@ -3189,32 +3087,21 @@ const Map<String, String> hookValueParameters = <String, String>{
       'it writes: a final value class of the two motors\' strengths and a '
       'duration, which a later motor (a trigger\'s) joins as an optional '
       'field rather than a parameter',
-  'PluginCommand.apply':
-      'flutter3d_editor_core: inherited from DocumentCommand and kept for a command written against 1.0.0-rc.2; the editor calls PluginCommand.applyIn, which is handed an EditorCommandContext',
+  'PluginCommand.apply': 'flutter3d_editor_core: inherited from DocumentCommand and kept for a command written against 1.0.0-rc.2; the editor calls PluginCommand.applyIn, which is handed an EditorCommandContext',
   'WgpuAdapterExtension.metalTextureOf':
       'flutter3d_wgpu: not a hook: a final class whose constructor is '
       '`@internal`, made only by the package\'s two devices, and asked by a '
       'caller about one of the device\'s own textures',
-  'RenderServices.reportOverflow':
-      'flutter3d_core: a record a contributor makes and hands in, which the renderer implements; the caller is the plugin, so the record grows by its own optional fields',
-  'RenderProgramFrame.reportOverflow':
-      'flutter3d_plugin_api: a record a render program makes and hands in, which the host implements; the caller is the plugin, so the record grows by its own optional fields',
-  'HubCache.model':
-      'flutter3d_hub: the reference it is asked about, whose own members it reads',
-  'HubCache.read':
-      'flutter3d_hub: the hash of the file asked for, the key of a key-value store',
-  'HubCache.keepModel':
-      'flutter3d_hub: the resolved model kept whole, a document with its own members',
-  'HubCache.remove':
-      'flutter3d_hub: the hash of the file to drop, the key of a key-value store',
-  'CellStreamer.priorityOf':
-      'flutter3d_core: a cell\'s distance from the viewer turned into a priority, a function of one number',
-  'CellStreamer.expectedSize':
-      'flutter3d_core: the bytes a cell is expected to take, asked of the cell\'s key',
-  'ValueTracer.readFloats':
-      'flutter3d_core: the texture whose texels are read back, a handle of the hardware interface',
-  'ValueTracer.onTrace':
-      'flutter3d_core: one record of what a frame\'s trace found, made for the listener',
+  'RenderServices.reportOverflow': 'flutter3d_core: a record a contributor makes and hands in, which the renderer implements; the caller is the plugin, so the record grows by its own optional fields',
+  'RenderProgramFrame.reportOverflow': 'flutter3d_plugin_api: a record a render program makes and hands in, which the host implements; the caller is the plugin, so the record grows by its own optional fields',
+  'HubCache.model': 'flutter3d_hub: the reference it is asked about, whose own members it reads',
+  'HubCache.read': 'flutter3d_hub: the hash of the file asked for, the key of a key-value store',
+  'HubCache.keepModel': 'flutter3d_hub: the resolved model kept whole, a document with its own members',
+  'HubCache.remove': 'flutter3d_hub: the hash of the file to drop, the key of a key-value store',
+  'CellStreamer.priorityOf': 'flutter3d_core: a cell\'s distance from the viewer turned into a priority, a function of one number',
+  'CellStreamer.expectedSize': 'flutter3d_core: the bytes a cell is expected to take, asked of the cell\'s key',
+  'ValueTracer.readFloats': 'flutter3d_core: the texture whose texels are read back, a handle of the hardware interface',
+  'ValueTracer.onTrace': 'flutter3d_core: one record of what a frame\'s trace found, made for the listener',
   'ValidatingDevice.onViolation':
       'flutter3d_hardware: one record of a broken rule, made for the listener',
   'CaptionTable.translate':
@@ -3222,42 +3109,25 @@ const Map<String, String> hookValueParameters = <String, String>{
   'ChunkGrid.build':
       'flutter3d_game_kit: a request object that grows by members '
       '(`ChunkGridBuild`), as `ChunkGridDrop` is',
-  'ChunkGrid.drop':
-      'flutter3d_game_kit: the cell let go with what it built, made for the call',
-  'OpenXrRuntime.swapchainFence':
-      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
-  'OpenXrRuntime.createSwapchain':
-      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
-  'OpenXrRuntime.createSession':
-      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
-  'OpenXrRuntime.acquireImage':
-      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
-  'OpenXrRuntime.destroySwapchain':
-      'flutter3d_openxr: a swapchain\'s handle, in the shape of the C call it wraps',
-  'OpenXrRuntime.endFrame':
-      'flutter3d_openxr: the frame\'s end, an object that grows by members, the one input of `xrEndFrame`',
-  'OpenXrRuntime.vibrate':
-      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s haptics',
-  'FakeOpenXrRuntime.depthAt':
-      'flutter3d_openxr: a test\'s scripted room depth for a frame number, a function of one number',
-  'FakeOpenXrRuntime.frameAt':
-      'flutter3d_openxr: a test\'s scripted frame for a frame number, a function of one number',
+  'ChunkGrid.drop': 'flutter3d_game_kit: the cell let go with what it built, made for the call',
+  'OpenXrRuntime.swapchainFence': 'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
+  'OpenXrRuntime.createSwapchain': 'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
+  'OpenXrRuntime.createSession': 'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
+  'OpenXrRuntime.acquireImage': 'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
+  'OpenXrRuntime.destroySwapchain': 'flutter3d_openxr: a swapchain\'s handle, in the shape of the C call it wraps',
+  'OpenXrRuntime.endFrame': 'flutter3d_openxr: the frame\'s end, an object that grows by members, the one input of `xrEndFrame`',
+  'OpenXrRuntime.vibrate': 'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s haptics',
+  'FakeOpenXrRuntime.depthAt': 'flutter3d_openxr: a test\'s scripted room depth for a frame number, a function of one number',
+  'FakeOpenXrRuntime.frameAt': 'flutter3d_openxr: a test\'s scripted frame for a frame number, a function of one number',
   'GameStrings.translatorFor':
       'flutter3d_game_ui: a key turned into words, a function of one name',
-  'PhysicsCheck.check':
-      'flutter3d_physics: the backend a check is asked of, the one thing it is about',
-  'Environment3D.onLoaded':
-      'flutter3d_app: a creation callback handed the cube it built, as `Model3D.onLoaded`',
-  'EnvironmentSource.load':
-      'flutter3d_app: the device the cube is made on, as a constructor would be handed it',
-  'ModelViewer3D.onLoaded':
-      'flutter3d_app: a creation callback handed the model it loaded, as `Model3D.onLoaded`',
-  'ModelViewer3D.onProgress':
-      'flutter3d_app: Flutter\'s `ValueChanged` shape, the load\'s progress heard by the widget that owns it',
-  'ModelViewer3D.onTap':
-      'flutter3d_app: one record of a tap, made for the listener, whose own members a later minor adds to',
-  'ViewerAr.launch':
-      'flutter3d_app: one record of the launch, the address with the route and the title, an object that grows by members',
+  'PhysicsCheck.check': 'flutter3d_physics: the backend a check is asked of, the one thing it is about',
+  'Environment3D.onLoaded': 'flutter3d_app: a creation callback handed the cube it built, as `Model3D.onLoaded`',
+  'EnvironmentSource.load': 'flutter3d_app: the device the cube is made on, as a constructor would be handed it',
+  'ModelViewer3D.onLoaded': 'flutter3d_app: a creation callback handed the model it loaded, as `Model3D.onLoaded`',
+  'ModelViewer3D.onProgress': 'flutter3d_app: Flutter\'s `ValueChanged` shape, the load\'s progress heard by the widget that owns it',
+  'ModelViewer3D.onTap': 'flutter3d_app: one record of a tap, made for the listener, whose own members a later minor adds to',
+  'ViewerAr.launch': 'flutter3d_app: one record of the launch, the address with the route and the title, an object that grows by members',
   'Announce': 'flutter3d_game_ui: a sentence to say aloud, $_valueChanged',
   'AssetSourceFactory':
       'flutter3d_core: a source made from the rest of a URI after its scheme, $_ioSeam',
@@ -3273,8 +3143,7 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_audio_core: a sound loaded by its path, $_ioSeam',
   'BakeParticleSystemJobRequest.advancePerFrame':
       'flutter3d_model_core: $_stepLength',
-  'BatonStream':
-      'flame_multiplayer: one decoded wire message, whose shape is the wire\'s, versioned by the protocol',
+  'BatonStream': 'flame_multiplayer: one decoded wire message, whose shape is the wire\'s, versioned by the protocol',
   'BestRun': 'flutter3d_game_kit: $_codec',
   'Binding3D.materials':
       'flutter3d_app: a material looked up by its id, $_ofItsInput',
@@ -3390,8 +3259,7 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_model_core: a test of an object id, $_ofItsInput',
   'ModelVisuals.source': 'flutter3d_app: a source for a path, $_ioSeam',
   'MomentHint.when': 'flutter3d_game_ui: a test of an event, $_ofItsInput',
-  'MorphSink.setWeights':
-      'flutter3d_core: a frame\'s morph weights, set per frame, for AnimationTarget\'s reason',
+  'MorphSink.setWeights': 'flutter3d_core: a frame\'s morph weights, set per frame, for AnimationTarget\'s reason',
   'Mover.collect': 'flutter3d_sim: for Mechanism\'s reason',
   'Mover.restore': 'flutter3d_sim: for Mechanism\'s reason',
   'Mover.schedule': 'flutter3d_sim: for Mechanism\'s reason',
@@ -3405,8 +3273,7 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flame_multiplayer: the state the host sent, put back; $_ownState',
   'PathOffers':
       'flutter3d_editor_widgets: the paths a field offers, $_ofItsInput',
-  'PeerWire.listen':
-      'flutter3d_net: one decoded wire message, as BatonStream\'s; `listenFrom` hands a PeerMessage that grows',
+  'PeerWire.listen': 'flutter3d_net: one decoded wire message, as BatonStream\'s; `listenFrom` hands a PeerMessage that grows',
   'PhotoSaving.add': 'flutter3d_app: a photo\'s bytes, $_ioSeam',
   'PhotoShelf.open': 'flutter3d_app: a shelf at a path, $_ioSeam',
   'PlatformerHeadlessGame.dress': 'flutter3d_game_platformer: $_stepLength',
@@ -3486,22 +3353,14 @@ const Map<String, String> hookValueParameters = <String, String>{
   'Spoken': 'flutter3d_game_ui: a sentence for an event, $_ofItsInput',
   'StrategySimulation': 'flutter3d_game_strategy: $_stepLength',
   'SubsystemContext': 'flutter3d_fields: $_engineImplements',
-  'Takeable.activate':
-      'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
-  'Takeable.collect':
-      'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
-  'Takeable.offerTo':
-      'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
-  'Takeable.restore':
-      'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
-  'Takeable.step':
-      'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
-  'Tap3dCallbacks.onLongTap3d':
-      'flame_flutter3d: Flame\'s tap callbacks hand the point in the canvas; `hitAt3d` takes the Tap3dProbe that grows',
-  'Tap3dCallbacks.onTap3d':
-      'flame_flutter3d: Flame\'s tap callbacks hand the point in the canvas; `hitAt3d` takes the Tap3dProbe that grows',
-  'Tap3dCallbacks.onTapUp3d':
-      'flame_flutter3d: Flame\'s tap callbacks hand the point in the canvas; `hitAt3d` takes the Tap3dProbe that grows',
+  'Takeable.activate': 'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
+  'Takeable.collect': 'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
+  'Takeable.offerTo': 'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
+  'Takeable.restore': 'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
+  'Takeable.step': 'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
+  'Tap3dCallbacks.onLongTap3d': 'flame_flutter3d: Flame\'s tap callbacks hand the point in the canvas; `hitAt3d` takes the Tap3dProbe that grows',
+  'Tap3dCallbacks.onTap3d': 'flame_flutter3d: Flame\'s tap callbacks hand the point in the canvas; `hitAt3d` takes the Tap3dProbe that grows',
+  'Tap3dCallbacks.onTapUp3d': 'flame_flutter3d: Flame\'s tap callbacks hand the point in the canvas; `hitAt3d` takes the Tap3dProbe that grows',
   'TextureBuild': 'flutter3d_app: an asset built from its bytes, $_codec',
   'TextureCodec.sniff':
       'flutter3d_core: whether bytes are this codec\'s, $_codec',
@@ -3514,14 +3373,11 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_app: a warm-up\'s progress and a failure heard by the view, $_valueChanged',
   'WasmInstance.restore':
       'flutter3d_plugin_runtime: a module\'s memory and globals as its own capture wrote them; $_ownState',
-  'WorkloadRecorder.readback':
-      'flutter3d_hardware: a buffer\'s bytes as a device read them back, the whole answer to the read asked for; a later read is a new member',
-  'WorkloadRecorder.readbackRange':
-      'flutter3d_hardware: a range of a buffer\'s bytes as a device read them back, the whole answer to the read asked for, as `readback`',
+  'WorkloadRecorder.readback': 'flutter3d_hardware: a buffer\'s bytes as a device read them back, the whole answer to the read asked for; a later read is a new member',
+  'WorkloadRecorder.readbackRange': 'flutter3d_hardware: a range of a buffer\'s bytes as a device read them back, the whole answer to the read asked for, as `readback`',
   'XrSession.restoreAnchor':
       'flutter3d_app: an anchor restored by its id, $_ofItsInput',
-  'RenderBundleEncoder.finish':
-      'flutter3d_hardware: a bundle finished under a label, the hardware interface, for GraphicsDevice\'s reason',
+  'RenderBundleEncoder.finish': 'flutter3d_hardware: a bundle finished under a label, the hardware interface, for GraphicsDevice\'s reason',
   'Brain.restore': 'flutter3d_sim: $_ownState',
   'ActorCorpses.step': 'flutter3d_game: $_stepLength',
   'ReplaySubject.frame': 'flutter3d_testing: the frame at a step, $_ofItsInput',
@@ -3633,8 +3489,7 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_app: what a frame\'s root motion made (`RootMotionDelta`: '
       'the travel, the turn and the seconds), an object that grows by '
       'members; $_valueChanged',
-  'WindowSystem.createWindow':
-      'flutter3d_window: the window\'s settings themselves, a final value class a later option joins as an optional field rather than a parameter',
+  'WindowSystem.createWindow': 'flutter3d_window: the window\'s settings themselves, a final value class a later option joins as an optional field rather than a parameter',
 };
 
 const String _dataSectionStep =
@@ -3928,10 +3783,8 @@ const Map<String, String> nameCollisionAllowed = <String, String>{
 /// the whole document over, or text a person typed that `double.tryParse`
 /// would answer null for too.
 const Map<String, String> nullAsErrorAllowed = <String, String>{
-  'NavLinkDef.fromEntity':
-      'absent: the entity is not a `nav_link`, or names no `to`; a level keeps every other entity, and a link it cannot read is one it does not have',
-  'HubCache.read':
-      'absent: the file is not in the cache, which the client then fetches; a file that is there and short fails the hash the client checks',
+  'NavLinkDef.fromEntity': 'absent: the entity is not a `nav_link`, or names no `to`; a level keeps every other entity, and a link it cannot read is one it does not have',
+  'HubCache.read': 'absent: the file is not in the cache, which the client then fetches; a file that is there and short fails the hash the client checks',
   'MemoryHubCache.read': 'absent: as HubCache.read',
   'DirectoryHubCache.read': 'absent: as HubCache.read',
   'SaveFile.read':
@@ -4066,52 +3919,24 @@ final Map<String, String> facadeLeavesOut = <String, String>{
     'flutter3d:$name': _placementReason,
   for (final name in _computeKernelFacts) 'flutter3d:$name': _kernelFactsReason,
   'flutter3d:ComputeRequirement': _requirementReason,
-  for (final name in _computeWorkload)
-    'flutter3d:$name':
-        'a simulation\'s compute handed to the engine (`RendererSteps.addWorkload`), written by the author of a physics core\'s fluid or of its view, who imports `flutter3d_hardware` and `flutter3d_core`; an application adds the view, which adds the workload',
-  for (final name in _coreFormatInternals)
-    'flutter3d:$name':
-        'a file format\'s internals (record layouts, magic numbers, versions, block codecs and sniffers) that the readers and writers this facade exports apply (`F3dDecoder`, `GltfLoader`, `writeKtx2`, `readFmat`, `parseSplatPly`); a tool that reads the bytes itself imports `flutter3d_core`',
-  for (final name in _coreMaterialLanguage)
-    'flutter3d:$name':
-        'the material language\'s tables, expression tree, emitters and evaluators, which a compiler of the language reads (the build hook, a backend, `flutter3d_app/software.dart`); a material author writes source, and an application loads it through `loadMaterial` and `bindMaterial`; a tool that parses or lowers it imports `flutter3d_core`',
-  for (final name in _coreRendererInternals)
-    'flutter3d:$name':
-        'the renderer\'s own bookkeeping (cluster and shadow slots, sort keys, splat and probe constants, packed maps, field uploads, the scene\'s change epoch), public so the engine\'s other packages and tests reach it; an application drives the frame through `Renderer` and never writes these',
-  for (final name in _coreHelpers)
-    'flutter3d:$name':
-        'a helper the engine\'s readers and passes share (a colour channel\'s curve, a slerp, an eigen solve, a neutral vertex value, a bake check): the facade gives the values they work on and the operations a caller writes (`LinearColor`, `Quaternion`, `withTextureTransform`, `safeRelativeAssetPath`)',
-  for (final name in _hardwareBackendSide)
-    'flutter3d:$name':
-        'the backend\'s side of the hardware layer (an optional upload capability and its sizes, the shader bundle\'s kernel section, the format tables beyond flutter_gpu\'s, which readbacks convert, how a renderer stacks shader libraries): what a backend implements or reads, from `flutter3d_hardware`; an application hands the engine a device and never writes these',
-  for (final name in _foundationBeneath)
-    'flutter3d:$name':
-        'the foundation\'s, beneath what the facade hands a caller: the base a placed event of the elements implements, the deterministic transcendentals the simulation\'s maths is written in, and the registry `migrate --data` fills (an engine registers its formats through `FormatRegistry`, which the facade exports)',
-  for (final name in _pluginApiPlumbing)
-    'flutter3d:$name':
-        'the plugin contract\'s own plumbing: the order a registry sorts systems into, and the VM service extension a host registers and the schema it answers with; a plugin is written against the registries and the host, which the facade exports',
-  for (final name in _matterPhysics)
-    'flutter3d:$name':
-        'the physical constants and the standard atmosphere a world\'s properties are worked out from; a caller reads them off `WorldProperties`, which the facade exports, so a number a world overrides is the one it gets',
-  for (final name in _matterDocument)
-    'flutter3d:$name':
-        'the catalog\'s document sections, its checker and its table of units: what a loader and the editor read; a caller adds a substance through `MaterialCatalog` and reads its numbers off `PhysicalMaterial`',
-  for (final name in _hubProtocol)
-    'flutter3d:$name':
-        'the model hub\'s wire protocol, for a server and the client\'s own reader: an application loads a model through `HubAssetSource` with a `HubReference`, and meets the protocol only as a `HubRefusal`',
+  for (final name in _computeWorkload) 'flutter3d:$name': 'a simulation\'s compute handed to the engine (`RendererSteps.addWorkload`), written by the author of a physics core\'s fluid or of its view, who imports `flutter3d_hardware` and `flutter3d_core`; an application adds the view, which adds the workload',
+  for (final name in _coreFormatInternals) 'flutter3d:$name': 'a file format\'s internals (record layouts, magic numbers, versions, block codecs and sniffers) that the readers and writers this facade exports apply (`F3dDecoder`, `GltfLoader`, `writeKtx2`, `readFmat`, `parseSplatPly`); a tool that reads the bytes itself imports `flutter3d_core`',
+  for (final name in _coreMaterialLanguage) 'flutter3d:$name': 'the material language\'s tables, expression tree, emitters and evaluators, which a compiler of the language reads (the build hook, a backend, `flutter3d_app/software.dart`); a material author writes source, and an application loads it through `loadMaterial` and `bindMaterial`; a tool that parses or lowers it imports `flutter3d_core`',
+  for (final name in _coreRendererInternals) 'flutter3d:$name': 'the renderer\'s own bookkeeping (cluster and shadow slots, sort keys, splat and probe constants, packed maps, field uploads, the scene\'s change epoch), public so the engine\'s other packages and tests reach it; an application drives the frame through `Renderer` and never writes these',
+  for (final name in _coreHelpers) 'flutter3d:$name': 'a helper the engine\'s readers and passes share (a colour channel\'s curve, a slerp, an eigen solve, a neutral vertex value, a bake check): the facade gives the values they work on and the operations a caller writes (`LinearColor`, `Quaternion`, `withTextureTransform`, `safeRelativeAssetPath`)',
+  for (final name in _hardwareBackendSide) 'flutter3d:$name': 'the backend\'s side of the hardware layer (an optional upload capability and its sizes, the shader bundle\'s kernel section, the format tables beyond flutter_gpu\'s, which readbacks convert, how a renderer stacks shader libraries): what a backend implements or reads, from `flutter3d_hardware`; an application hands the engine a device and never writes these',
+  for (final name in _foundationBeneath) 'flutter3d:$name': 'the foundation\'s, beneath what the facade hands a caller: the base a placed event of the elements implements, the deterministic transcendentals the simulation\'s maths is written in, and the registry `migrate --data` fills (an engine registers its formats through `FormatRegistry`, which the facade exports)',
+  for (final name in _pluginApiPlumbing) 'flutter3d:$name': 'the plugin contract\'s own plumbing: the order a registry sorts systems into, and the VM service extension a host registers and the schema it answers with; a plugin is written against the registries and the host, which the facade exports',
+  for (final name in _matterPhysics) 'flutter3d:$name': 'the physical constants and the standard atmosphere a world\'s properties are worked out from; a caller reads them off `WorldProperties`, which the facade exports, so a number a world overrides is the one it gets',
+  for (final name in _matterDocument) 'flutter3d:$name': 'the catalog\'s document sections, its checker and its table of units: what a loader and the editor read; a caller adds a substance through `MaterialCatalog` and reads its numbers off `PhysicalMaterial`',
+  for (final name in _hubProtocol) 'flutter3d:$name': 'the model hub\'s wire protocol, for a server and the client\'s own reader: an application loads a model through `HubAssetSource` with a `HubReference`, and meets the protocol only as a `HubRefusal`',
   // W3: the facade is the application's surface. What a renderer extension,
   // a backend or a tool writes is imported from the package that declares
   // it; what a kept signature names stays (the rule `a facade exports every
   // type its API names` put those back).
-  for (final name in _hardwareExtensionSide)
-    'flutter3d:$name':
-        'the hardware layer\'s for a renderer extension or a backend (shared and indirect buffers, mip chains, readback tables, a material section\'s codec, view passes, pipeline statistics) that no kept signature names: an application never writes them, and an extension imports `flutter3d_hardware`',
-  for (final name in _materialLanguageTools)
-    'flutter3d:$name':
-        'the material language\'s parser, specializer, lowering, evaluator and its exceptions, which the build hook, a backend and an editor call; an application loads a material through `loadMaterial` and `bindMaterial`, and a tool that parses source imports `flutter3d_core`',
-  for (final name in _offlineEncoders)
-    'flutter3d:$name':
-        'an offline encoder or optimiser the build tools run (block compression, KTX2 and PNG writing, vertex-cache ordering, splat packing): an application loads what they wrote, and a tool imports `flutter3d_core`',
+  for (final name in _hardwareExtensionSide) 'flutter3d:$name': 'the hardware layer\'s for a renderer extension or a backend (shared and indirect buffers, mip chains, readback tables, a material section\'s codec, view passes, pipeline statistics) that no kept signature names: an application never writes them, and an extension imports `flutter3d_hardware`',
+  for (final name in _materialLanguageTools) 'flutter3d:$name': 'the material language\'s parser, specializer, lowering, evaluator and its exceptions, which the build hook, a backend and an editor call; an application loads a material through `loadMaterial` and `bindMaterial`, and a tool that parses source imports `flutter3d_core`',
+  for (final name in _offlineEncoders) 'flutter3d:$name': 'an offline encoder or optimiser the build tools run (block compression, KTX2 and PNG writing, vertex-cache ordering, splat packing): an application loads what they wrote, and a tool imports `flutter3d_core`',
 };
 
 const List<String> _hardwareExtensionSide = <String>[
@@ -5556,8 +5381,7 @@ const Map<String, String> settingsTimeAllowed = <String, String>{};
 /// engine reaches each through a reference a game or a test can replace
 /// (`PadDevice`, `MouseCapture`, `replayAfterHotSwap(hotSwap:)`).
 const Map<String, String> processWideSingletons = <String, String>{
-  'DeviceReadings.instance':
-      'the platform\'s own thermal and power readings, one per process; a test sets it to a ScriptedDeviceReadings and puts it back',
+  'DeviceReadings.instance': 'the platform\'s own thermal and power readings, one per process; a test sets it to a ScriptedDeviceReadings and puts it back',
   'Gamepad.instance':
       'the platform plugin\'s channel to the controllers, one per process; '
       'the game reads it through `PadDevice`, which a test replaces',

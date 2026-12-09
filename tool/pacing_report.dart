@@ -286,10 +286,8 @@ void _addRss(String dataPath, String samplesPath, String source) {
   final samples = File(samplesPath).existsSync()
       ? <List<num>>[
           for (final line in File(samplesPath).readAsLinesSync())
-            if (line.trim().split(RegExp(r'\s+')) case [
-              final t,
-              final kb,
-            ] when num.tryParse(t) != null && num.tryParse(kb) != null)
+            if (line.trim().split(RegExp(r'\s+')) case [final t, final kb]
+                when num.tryParse(t) != null && num.tryParse(kb) != null)
               <num>[num.parse(t), num.parse(kb)],
         ]
       : const <List<num>>[];
@@ -409,6 +407,6 @@ int _report(
   };
 }
 
-String _failOnLine(Map<String, double> failOn) => [
-  for (final MapEntry(:key, :value) in failOn.entries) '$key=$value',
-].join(',');
+String _failOnLine(Map<String, double> failOn) =>
+    [for (final MapEntry(:key, :value) in failOn.entries) '$key=$value']
+        .join(',');

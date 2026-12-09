@@ -178,9 +178,8 @@ map_Kd textured.png
         pngImage.setPixelRgb(x, y, (x * 30) & 0xFF, 60, (y * 30) & 0xFF);
       }
     }
-    File(
-      '${scratch.path}/textured.png',
-    ).writeAsBytesSync(img.encodePng(pngImage));
+    File('${scratch.path}/textured.png')
+        .writeAsBytesSync(img.encodePng(pngImage));
     return objPath;
   }
 
@@ -205,9 +204,10 @@ map_Kd textured.png
         ]);
         expect(code, 0);
         return Ktx2Container.parse(
-          F3dDocument.parse(
-            File(outPath).readAsBytesSync(),
-          ).images.single.bytes,
+          F3dDocument.parse(File(outPath).readAsBytesSync())
+              .images
+              .single
+              .bytes,
         );
       }
 

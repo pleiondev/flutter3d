@@ -154,40 +154,37 @@ void main() {
   });
 
   group('showing a slide', () {
-    test(
-      'the camera sits behind where the car is going, not where it points',
-      () {
-        // Mutation: place the camera from `headingYaw` alone. A car sliding
-        // sideways then stays pointing straight up the screen and the slide is
-        // invisible — the one thing the player most needs to see is the one thing
-        // the camera hides.
-        final camera = ChaseCamera(
-          world: CollisionWorld(properties: racingWorld),
-        );
-        // Nose straight ahead, travelling well off to the side: a drift.
-        final car = PlacedCar(
-          at: Vector3.zero(),
-          going: Vector3(18.0, 0.0, 24.0),
-        );
+    test('the camera sits behind where the car is going, not where it points', () {
+      // Mutation: place the camera from `headingYaw` alone. A car sliding
+      // sideways then stays pointing straight up the screen and the slide is
+      // invisible — the one thing the player most needs to see is the one thing
+      // the camera hides.
+      final camera = ChaseCamera(
+        world: CollisionWorld(properties: racingWorld),
+      );
+      // Nose straight ahead, travelling well off to the side: a drift.
+      final car = PlacedCar(
+        at: Vector3.zero(),
+        going: Vector3(18.0, 0.0, 24.0),
+      );
 
-        settle(camera, car);
+      settle(camera, car);
 
-        final traveling = math.atan2(car.velocity.x, car.velocity.z);
-        final behindNose = (camera.heading - car.headingYaw).abs();
-        final behindTravel = (camera.heading - traveling).abs();
+      final traveling = math.atan2(car.velocity.x, car.velocity.z);
+      final behindNose = (camera.heading - car.headingYaw).abs();
+      final behindTravel = (camera.heading - traveling).abs();
 
-        expect(
-          behindNose,
-          greaterThan(0.1),
-          reason: 'the camera should have swung off the nose',
-        );
-        expect(
-          behindTravel,
-          lessThan(behindNose),
-          reason: 'and swung most of the way towards the way it is going',
-        );
-      },
-    );
+      expect(
+        behindNose,
+        greaterThan(0.1),
+        reason: 'the camera should have swung off the nose',
+      );
+      expect(
+        behindTravel,
+        lessThan(behindNose),
+        reason: 'and swung most of the way towards the way it is going',
+      );
+    });
 
     test('a stationary car does not spin the camera', () {
       // Mutation: read the direction of travel at any speed. A car at rest has

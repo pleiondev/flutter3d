@@ -76,9 +76,8 @@ Future<ModelDocument> bakeImpostors(
   // No shadows: the unlit and normals models the bake draws read none, and
   // the sun's cascades, keyed again for every view's camera, were nineteen
   // twentieths of a bake's time on the software rasteriser.
-  final settings = const RenderSettings(
-    shadows: ShadowSettings(enabled: false),
-  ).forMeasurement();
+  final settings = const RenderSettings(shadows: ShadowSettings(enabled: false))
+      .forMeasurement();
   final normalsMaterial = RenderMaterial(
     lighting: LightingModel.normals,
     doubleSided: true,

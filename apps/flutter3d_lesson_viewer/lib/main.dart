@@ -147,9 +147,8 @@ Map<String, WidgetBuilder> widgetRegistry({
           valueListenable: reduceMotion,
           builder: (BuildContext context, bool reduce, Widget? child) =>
               MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(disableAnimations: reduce),
+                data: MediaQuery.of(context)
+                    .copyWith(disableAnimations: reduce),
                 child: child!,
               ),
           child: Builder(builder: build),

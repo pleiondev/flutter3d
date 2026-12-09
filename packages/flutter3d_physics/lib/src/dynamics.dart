@@ -626,9 +626,8 @@ final class Dynamics extends RigidDynamics {
     }
     _state.clear();
     _integrators.clear();
-    if (saved case {
-      'exact': final List<Object?> exact,
-    } when exact.length == bodies.length) {
+    if (saved case {'exact': final List<Object?> exact}
+        when exact.length == bodies.length) {
       for (var i = 0; i < exact.length; i++) {
         if (exact[i] case final List<Object?> values when values.length == 6) {
           _state[bodies[i]] = Float64List.fromList(<double>[

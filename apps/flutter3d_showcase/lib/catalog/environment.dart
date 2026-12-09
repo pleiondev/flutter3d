@@ -61,8 +61,7 @@ const List<Feature> environmentFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.1',
-        note:
-            'The fog thins with height by default, halving every fourteen metres, so the tops of the pillars are a little clearer than their feet.',
+        note: 'The fog thins with height by default, halving every fourteen metres, so the tops of the pillars are a little clearer than their feet.',
         evidence: 'fog lies on the ground unless told otherwise',
       ),
     ],
@@ -133,8 +132,7 @@ const List<Feature> environmentFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'The environment turns about the vertical and dims on its own, and fromHdr keeps a photograph\'s sun; the page has a turn slider.',
+        note: 'The environment turns about the vertical and dims on its own, and fromHdr keeps a photograph\'s sun; the page has a turn slider.',
         evidence: 'The environment turns and dims.',
       ),
     ],
@@ -158,8 +156,7 @@ const List<Feature> environmentFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A probe given its room as a ProbeBox reflects the walls where they stand, and two boxes blend across a doorway; the page boxes the room.',
+        note: 'A probe given its room as a ProbeBox reflects the walls where they stand, and two boxes blend across a doorway; the page boxes the room.',
         evidence: 'A probe in a room reflects its walls in place.',
       ),
     ],
@@ -182,8 +179,7 @@ const List<Feature> environmentFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.8.0',
-        note:
-            'Each pixel reads the eight probes around it, weighed by facing and by a visibility test, and the light is no longer scaled by the ambient strength twice.',
+        note: 'Each pixel reads the eight probes around it, weighed by facing and by a visibility test, and the light is no longer scaled by the ambient strength twice.',
         evidence: 'An `IrradianceField` is read at every pixel.',
       ),
     ],
@@ -267,8 +263,7 @@ const List<Feature> environmentFeatures = <Feature>[
     id: 'grass-and-terrain',
     title: 'Terrain and grass',
     category: Category.environment,
-    summary:
-        'Ground painted grass, rock and snow by its height and slope, and a field of blades grown on the green part, streamed round the eye and bent by the wind.',
+    summary: 'Ground painted grass, rock and snow by its height and slope, and a field of blades grown on the green part, streamed round the eye and bent by the wind.',
     since: '1.0.0-rc.3',
     evidence: 'lays rock on what is steep, snow on what is high',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',

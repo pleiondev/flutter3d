@@ -173,9 +173,8 @@ void main() {
 
   test('an assimilation made of a function calls it', () {
     final heard = <int>[];
-    Assimilation.of(
-      (context) => heard.add(context.step),
-    ).assimilate(_Context());
+    Assimilation.of((context) => heard.add(context.step))
+        .assimilate(_Context());
     expect(heard, <int>[7]);
   });
 }

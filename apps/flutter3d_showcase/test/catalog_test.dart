@@ -231,9 +231,9 @@ void main() {
 
           final String path = '${_root.path}/${c.evidenceFile}';
           expect(File(path).existsSync(), isTrue, reason: path);
-          final (String, String)? own = _sections(
-            _read(path),
-          ).where(((String, String) s) => s.$1 == c.version).firstOrNull;
+          final (String, String)? own = _sections(_read(path))
+              .where(((String, String) s) => s.$1 == c.version)
+              .firstOrNull;
           expect(
             own,
             isNotNull,

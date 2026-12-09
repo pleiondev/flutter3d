@@ -215,9 +215,9 @@ void main() {
       // Minted on 2026-10-09, when the best run went into the envelope as
       // `f3d.ghostTape`. Mutation: give the spec `f3d.ghost`'s id and the
       // racing lap's reader would claim this file.
-      final fixture =
-          jsonDecode(File('test/fixtures/v1/run.best.json').readAsStringSync())
-              as Map<String, Object?>;
+      final fixture = jsonDecode(
+        File('test/fixtures/v1/run.best.json').readAsStringSync(),
+      ) as Map<String, Object?>;
       final tape = tapeFromJson(fixture);
       expect(tape.seconds, 4.0);
       expect(tape.poses, hasLength(4));

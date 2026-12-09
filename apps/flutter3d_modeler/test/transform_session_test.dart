@@ -146,9 +146,8 @@ void main() {
     final id = ready(made.cubit).project.objects.single.id;
     ready(made.cubit).history.selection = ProjectSelection(objects: [id]);
     made.cubit.tool('object.move');
-    final before = ready(
-      made.cubit,
-    ).project.objects.single.transform.getTranslation();
+    final before = ready(made.cubit).project.objects.single.transform
+        .getTranslation();
 
     made.session.dragged(
       const Offset(40, 0),
@@ -600,9 +599,8 @@ void main() {
         // Mutation: drop the remembered axis on the floor. The drag then moves
         // the object in two directions after somebody asked for one.
         expect(made.session.modal!.axis, TransformAxis.x);
-        final Vector3 moved = ready(
-          made.cubit,
-        ).project.objects.single.transform.getTranslation();
+        final Vector3 moved = ready(made.cubit).project.objects.single.transform
+            .getTranslation();
         expect(moved.x, isNot(0));
         expect(moved.y, 0);
         expect(moved.z, 0);
@@ -642,9 +640,9 @@ void main() {
           const Offset(400, 300),
         );
         if (precise) await simulateKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        return ready(
-          made.cubit,
-        ).project.objects.single.transform.getTranslation().x;
+        return ready(made.cubit).project.objects.single.transform
+            .getTranslation()
+            .x;
       }
 
       final double plain = await movedBy(precise: false);

@@ -248,21 +248,18 @@ void main() {
       );
     }
 
-    test(
-      'draw without error and report one frame exposure either way',
-      () async {
-        // `FrameResult.exposure` stays the frame's, because it is one number and
-        // a frame with two views has two — a caller wanting those asks the
-        // renderer, and a caller wanting "how bright was this frame" gets the
-        // answer it always got.
-        final one = await split(perView: false);
-        final many = await split(perView: true);
+    test('draw without error and report one frame exposure either way', () async {
+      // `FrameResult.exposure` stays the frame's, because it is one number and
+      // a frame with two views has two — a caller wanting those asks the
+      // renderer, and a caller wanting "how bright was this frame" gets the
+      // answer it always got.
+      final one = await split(perView: false);
+      final many = await split(perView: true);
 
-        expect(one.result.exposure, isPositive);
-        expect(many.result.exposure, isPositive);
-        expect(many.pixels.length, one.pixels.length);
-      },
-    );
+      expect(one.result.exposure, isPositive);
+      expect(many.result.exposure, isPositive);
+      expect(many.pixels.length, one.pixels.length);
+    });
 
     test(
       'the composite draws once per view when each exposes itself',

@@ -54,10 +54,9 @@ void main() {
     );
     expect(patch.rows.single.at, 3);
     expect(
-      (patch.applyTo(Level.fromJson(jsonDecode(base) as Map<String, Object?>))
-              as LevelPatched)
-          .level
-          .digestHex,
+      (patch.applyTo(
+        Level.fromJson(jsonDecode(base) as Map<String, Object?>),
+      ) as LevelPatched).level.digestHex,
       levelApplyArguments(moved)['hash'],
     );
 

@@ -48,9 +48,8 @@ void main() {
     final device = FakeBackend();
     final time = ManualTime();
     final program = parseMaterial(_pulse);
-    final model = describeMaterial(
-      program,
-    ).lightingModel(label: 'Pulse', shaderName: 'acme_view_Pulse');
+    final model = describeMaterial(program)
+        .lightingModel(label: 'Pulse', shaderName: 'acme_view_Pulse');
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,

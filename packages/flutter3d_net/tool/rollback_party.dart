@@ -172,9 +172,8 @@ Future<void> main(List<String> args) async {
     o.out ?? Directory.systemTemp.createTempSync('rollback-party').path,
   )..createSync(recursive: true);
   for (final m in machines) {
-    File(
-      '${dir.path}/machine-${m['slot']}.json',
-    ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(m));
+    File('${dir.path}/machine-${m['slot']}.json')
+        .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(m));
   }
   final page = report.render(
     machines,

@@ -312,9 +312,11 @@ String _outsideInterpolations(String said) => said
     .replaceAll(RegExp(r'\$[A-Za-z_][A-Za-z0-9_]*'), ' ');
 
 /// A run of adjacent quoted pieces, as the one string Dart joins them into.
-String _joined(String pieces) => RegExp(
-  r"'((?:\\.|[^'\\])*)'",
-).allMatches(pieces).map((RegExpMatch m) => m.group(1)!).join();
+String _joined(String pieces) =>
+    RegExp(r"'((?:\\.|[^'\\])*)'")
+        .allMatches(pieces)
+        .map((RegExpMatch m) => m.group(1)!)
+        .join();
 
 /// An id, a key or a field name — `materialSlot`, `mesh.extrude` — which is
 /// vocabulary rather than language.

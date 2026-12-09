@@ -344,9 +344,8 @@ void main() {
       'gives a skeleton of no more than 64 bones, in one history step',
       () async {
         final document = await GltfLoader().load(
-          File(
-            '../../packages/flutter3d_samples/assets/RobotExpressive.glb',
-          ).readAsBytesSync(),
+          File('../../packages/flutter3d_samples/assets/RobotExpressive.glb')
+              .readAsBytesSync(),
         );
         var project = fromModelDocument(document);
         // `import` alone leaves every mesh as flat `ImportedGeometry` — real

@@ -201,9 +201,9 @@ void main() {
 
   test('the Rapier tape replays on Rapier to the same checkpoints', () {
     final demo = _read(rapierTape);
-    final json =
-        jsonDecode(File('assets/tracks/ring.json').readAsStringSync())
-            as Map<String, Object?>;
+    final json = jsonDecode(
+      File('assets/tracks/ring.json').readAsStringSync(),
+    ) as Map<String, Object?>;
     expect(demo.levelHash, contentDigestHex(json));
     final document = TrackDocument.fromJson(json);
     final world = CollisionWorld(backend: const RapierPhysics());

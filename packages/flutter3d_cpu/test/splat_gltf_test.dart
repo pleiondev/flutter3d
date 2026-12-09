@@ -27,9 +27,8 @@ const int _height = 96;
 void main() {
   test('splat-glTF', () async {
     final asset = await GltfLoader().load(
-      File(
-        '../flutter3d_core/test/formats/fixtures/splat/splat_grid.glb',
-      ).readAsBytesSync(),
+      File('../flutter3d_core/test/formats/fixtures/splat/splat_grid.glb')
+          .readAsBytesSync(),
     );
     final splat = asset.splats.single;
     final placement = asset.nodes[splat.node];

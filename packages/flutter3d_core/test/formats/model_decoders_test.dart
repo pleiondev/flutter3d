@@ -184,8 +184,10 @@ void main() {
       'pak:models/crate.glb',
     );
     expect(
-      (sources.resolve('pak:models/crate.glb', fallback: fallback) as _Source)
-          .path,
+      (sources.resolve(
+        'pak:models/crate.glb',
+        fallback: fallback,
+      ) as _Source).path,
       'models/crate.glb',
     );
     // Mutation: throw for a scheme nobody registered. `https:` would stop

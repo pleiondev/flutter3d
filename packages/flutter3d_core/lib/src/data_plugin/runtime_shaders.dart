@@ -417,9 +417,9 @@ ShaderBundle runtimeMaterialBundle(
         );
       }
       return bundle(<String, ByteData>{
-        ShaderBundle.webgpuSection: Uint8List.fromList(
-          utf8.encode(document),
-        ).buffer.asByteData(),
+        ShaderBundle.webgpuSection: Uint8List.fromList(utf8.encode(document))
+            .buffer
+            .asByteData(),
         ShaderBundle.materialSection: material,
       });
     case final BackendId wgsl when RuntimeBackends.readsWgsl(wgsl):
@@ -445,9 +445,9 @@ ShaderBundle runtimeMaterialBundle(
         );
       }
       return bundle(<String, ByteData>{
-        ShaderBundle.webgpuSection: Uint8List.fromList(
-          utf8.encode(document),
-        ).buffer.asByteData(),
+        ShaderBundle.webgpuSection: Uint8List.fromList(utf8.encode(document))
+            .buffer
+            .asByteData(),
         ShaderBundle.materialSection: material,
       });
     case RuntimeBackends.impeller:
@@ -729,9 +729,8 @@ final class RuntimeShaders extends PluginRegistry {
     _store.load(bundle, name, (library) {
       if (cancelled) return;
       added = _store.addMaterials(library);
-      _store.lighting[name] = describeMaterial(
-        parseMaterial(named),
-      ).lightingModel(label: name, shaderName: name);
+      _store.lighting[name] = describeMaterial(parseMaterial(named))
+          .lightingModel(label: name, shaderName: name);
     });
     return _tracked(
       Registration(() {
@@ -779,9 +778,8 @@ final class RuntimeShaders extends PluginRegistry {
             if (cancelled) return;
             if (library[name] == null) return refuse(missing);
             added = _store.addMaterials(library);
-            _store.lighting[name] = describeMaterial(
-              parseMaterial(source),
-            ).lightingModel(label: name, shaderName: name);
+            _store.lighting[name] = describeMaterial(parseMaterial(source))
+                .lightingModel(label: name, shaderName: name);
           })
           .catchError((Object error) {
             _store.statuses[name] = 'the device refused it: $error';

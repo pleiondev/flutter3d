@@ -70,10 +70,8 @@ List<FlutterDevice> parseFlutterDevices(String printed) {
   if (decoded is! List<Object?>) return const <FlutterDevice>[];
   return <FlutterDevice>[
     for (final entry in decoded)
-      if (entry case {
-        'id': final String id,
-        'name': final String name,
-      } when entry['isSupported'] != false && isFlutterDeviceId(id))
+      if (entry case {'id': final String id, 'name': final String name}
+          when entry['isSupported'] != false && isFlutterDeviceId(id))
         FlutterDevice(
           id: id,
           name: name,

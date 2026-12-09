@@ -33,15 +33,16 @@ Future<Uint8List> _frame({
     height: _height,
     shaders: CpuShaderLibrary(builtinCpuShaders()),
   );
-  final lamp = LightNode(
-    type: type,
-    intensity: 0.08 * LightNode.legacyUnit,
-    radius: radius,
-    outerConeAngle: 1.2,
-    castsShadow: false,
-  )
-    ..setPosition(0.0, 1.5, 0.0)
-    ..lookAt(Vector3(0.0, 0.0, 0.0));
+  final lamp =
+      LightNode(
+          type: type,
+          intensity: 0.08 * LightNode.legacyUnit,
+          radius: radius,
+          outerConeAngle: 1.2,
+          castsShadow: false,
+        )
+        ..setPosition(0.0, 1.5, 0.0)
+        ..lookAt(Vector3(0.0, 0.0, 0.0));
   final floor = MeshNode(
     DeviceMesh.upload(device, const PlaneShape(width: 8, depth: 8).build()),
     RenderMaterial(
@@ -85,23 +86,26 @@ List<int> _greens(Uint8List frame) => <int>[
 int _lit(List<int> greens, int level) => greens.where((g) => g > level).length;
 
 void main() {
-  test('a bulb with a radius spreads its highlight and lowers its peak', () async {
-    final point = _greens(await _frame());
-    final bulb = _greens(await _frame(radius: 0.35));
-    final peak = point.reduce((a, b) => a > b ? a : b);
-    final bulbPeak = bulb.reduce((a, b) => a > b ? a : b);
-    expect(peak, greaterThan(60), reason: 'the point lamp lit no highlight');
-    // Mutation: read the specular from the sphere's centre in
-    // `sampleLight` (and `SampleLight`). The spot stays a point's size.
-    expect(
-      _lit(bulb, 20),
-      greaterThan(_lit(point, 20) * 2),
-      reason: 'the highlight did not spread',
-    );
-    // Mutation: drop `sphereNorm` from the metal-rough lobe. The spread spot
-    // keeps the point's peak, adding light the bulb does not have.
-    expect(bulbPeak, lessThan(peak), reason: 'the peak did not drop');
-  });
+  test(
+    'a bulb with a radius spreads its highlight and lowers its peak',
+    () async {
+      final point = _greens(await _frame());
+      final bulb = _greens(await _frame(radius: 0.35));
+      final peak = point.reduce((a, b) => a > b ? a : b);
+      final bulbPeak = bulb.reduce((a, b) => a > b ? a : b);
+      expect(peak, greaterThan(60), reason: 'the point lamp lit no highlight');
+      // Mutation: read the specular from the sphere's centre in
+      // `sampleLight` (and `SampleLight`). The spot stays a point's size.
+      expect(
+        _lit(bulb, 20),
+        greaterThan(_lit(point, 20) * 2),
+        reason: 'the highlight did not spread',
+      );
+      // Mutation: drop `sphereNorm` from the metal-rough lobe. The spread spot
+      // keeps the point's peak, adding light the bulb does not have.
+      expect(bulbPeak, lessThan(peak), reason: 'the peak did not drop');
+    },
+  );
 
   test('a radius of nought, or on a spot, draws what a point drew', () async {
     // Mutation: pack the radius into a spot's cone too. Its inner cosine is

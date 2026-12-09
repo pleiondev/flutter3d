@@ -343,9 +343,8 @@ class _ValueBoxState extends State<_ValueBox> {
       style: Theme.of(context).textTheme.bodySmall,
       decoration: InputDecoration(
         isDense: EditorWidgetsTheme.of(context).denseFields,
-        contentPadding: EditorWidgetsTheme.of(
-          context,
-        ).fieldPadding(horizontal: 6),
+        contentPadding: EditorWidgetsTheme.of(context)
+            .fieldPadding(horizontal: 6),
       ),
     ),
   );

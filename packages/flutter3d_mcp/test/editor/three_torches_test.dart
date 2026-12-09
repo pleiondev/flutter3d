@@ -209,9 +209,8 @@ void main() {
     // editor_core: nothing replays an edit, ids only have to differ), so the
     // three torches' ids are held to being three different ones and then
     // written as `fresh-0..2` before the text is compared.
-    final written = File(
-      '${workspace.path}/three_torches.json',
-    ).readAsStringSync();
+    final written = File('${workspace.path}/three_torches.json')
+        .readAsStringSync();
     final entities =
         (jsonDecode(written) as Map<String, Object?>)['entities']!
             as List<Object?>;

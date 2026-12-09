@@ -387,9 +387,8 @@ void main() {
         );
         expect(screen.convertsOnGpu, isTrue);
         expect(await screen.write(frame), isTrue);
-        final drawn = (await device.readback(
-          screen.texture,
-        )).buffer.asUint8List();
+        final drawn = (await device.readback(screen.texture)).buffer
+            .asUint8List();
         final host = Uint8List(w * h * 4);
         convertVideoFrame(frame, host);
         expect(drawn, _near(host));

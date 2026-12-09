@@ -72,9 +72,8 @@ class _PageScreenState extends State<PageScreen>
 
   Future<void> _findDeviceNotice(DeviceHolder holder) async {
     final device = await holder.device;
-    final String? sentence = CapabilityReport.of(
-      device,
-    ).sentenceFor(widget.feature.needs);
+    final String? sentence = CapabilityReport.of(device)
+        .sentenceFor(widget.feature.needs);
     if (mounted && sentence != null) setState(() => _deviceNotice = sentence);
   }
 

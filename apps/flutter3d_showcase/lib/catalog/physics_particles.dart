@@ -257,8 +257,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.1',
-        note:
-            'The walker\'s sliding, stepping and slope are worked out by the run\'s physics, the native core by default, while its speed, gravity and jump stay the controller\'s.',
+        note: 'The walker\'s sliding, stepping and slope are worked out by the run\'s physics, the native core by default, while its speed, gravity and jump stay the controller\'s.',
         evidence: 'A world can say who moves its characters.',
         evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
       ),
@@ -282,8 +281,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.1',
-        note:
-            'The crates fall on the run\'s physics, the native core by default and the Dart reference where it will not start, and a body can now be built to turn.',
+        note: 'The crates fall on the run\'s physics, the native core by default and the Dart reference where it will not start, and a body can now be built to turn.',
         evidence: '`PhysicsBackend`, one for the whole run.',
         evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
       ),
@@ -310,8 +308,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'The backends are a table by name, the core found as native or core and a name nobody registered answered with a sentence; the page lists the table.',
+        note: 'The backends are a table by name, the core found as native or core and a name nobody registered answered with a sentence; the page lists the table.',
         evidence: 'Physics backends are a table by name.',
         evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
       ),
@@ -354,29 +351,25 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'Cloth meets a ball as a ball, stays calm when draped, feels wind as a force and holds on with friction.',
+        note: 'Cloth meets a ball as a ball, stays calm when draped, feels wind as a force and holds on with friction.',
         evidence: 'Cloth meets a sphere and a capsule as themselves.',
         evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
       ),
       Change(
         version: '0.8.1',
-        note:
-            'A sheet resists shear, so a quad no longer folds flat into a rhombus, and one part of it no longer passes through another.',
+        note: 'A sheet resists shear, so a quad no longer folds flat into a rhombus, and one part of it no longer passes through another.',
         evidence: 'A sheet no longer passes through itself.',
         evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
       ),
       Change(
         version: '0.8.2',
-        note:
-            'The ball\'s facets no longer show through the sheet draped over it: the flat triangles between the particles stay clear of the surface too.',
+        note: 'The ball\'s facets no longer show through the sheet draped over it: the flat triangles between the particles stay clear of the surface too.',
         evidence: 'A ball no longer shows through the cloth draped over it.',
         evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
       ),
       Change(
         version: '1.0.0-rc.1',
-        note:
-            'The sheet is stepped on the run\'s physics, the native core by default, which moves the same particle arrays the Dart reference does.',
+        note: 'The sheet is stepped on the run\'s physics, the native core by default, which moves the same particle arrays the Dart reference does.',
         evidence: 'Cloth comes from the run\'s backend.',
         evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
       ),
@@ -386,8 +379,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'compound-shapes',
     title: 'Several shapes on one body',
     category: Category.physicsParticles,
-    summary:
-        'A table, a dumbbell and a hammer, each one body built from several shapes, landing and resting on their parts.',
+    summary: 'A table, a dumbbell and a hammer, each one body built from several shapes, landing and resting on their parts.',
     since: '1.0.0-rc.1',
     evidence: 'Several shapes on one body.',
     evidenceFile: 'packages/flutter3d_physics_native/CHANGELOG.md',
@@ -402,8 +394,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'breakable-joints',
     title: 'Joints that break',
     category: Category.physicsParticles,
-    summary:
-        'A shelf on two brackets that let go when a crate lands past their limit, and say so with an event.',
+    summary: 'A shelf on two brackets that let go when a crate lands past their limit, and say so with an event.',
     since: '1.0.0-rc.1',
     evidence: 'Joints that break.',
     evidenceFile: 'packages/flutter3d_physics_native/CHANGELOG.md',
@@ -418,8 +409,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'vehicle',
     title: 'A car on four springs',
     category: Category.physicsParticles,
-    summary:
-        'A box chassis on four ray wheels driving a loop over a plank, steered and braked, gripping on tarmac and sliding on ice.',
+    summary: 'A box chassis on four ray wheels driving a loop over a plank, steered and braked, gripping on tarmac and sliding on ice.',
     since: '1.0.0-rc.1',
     evidence: 'Vehicles on wheels that hang from springs.',
     evidenceFile: 'packages/flutter3d_physics_native/CHANGELOG.md',
@@ -434,8 +424,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'multibody-chain',
     title: 'A chain that does not stretch',
     category: Category.physicsParticles,
-    summary:
-        'The same heavy-ended chain twice: on ordinary hinges it stretches, as a multibody in reduced coordinates every joint stays shut.',
+    summary: 'The same heavy-ended chain twice: on ordinary hinges it stretches, as a multibody in reduced coordinates every joint stays shut.',
     since: '1.0.0-rc.1',
     evidence: 'Chains whose joints cannot come apart.',
     evidenceFile: 'packages/flutter3d_physics_native/CHANGELOG.md',
@@ -450,11 +439,9 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'joints-and-motors',
     title: 'Joints and motors',
     category: Category.physicsParticles,
-    summary:
-        'A hinge with limits, a slider on a motor, a ball joint in a cone, and a distance joint as a rod, a spring and a rope.',
+    summary: 'A hinge with limits, a slider on a motor, a ball joint in a cone, and a distance joint as a rod, a spring and a rope.',
     since: '1.0.0-rc.1',
-    evidence:
-        'Fixed, spherical, revolute (a hinge), prismatic (a slider) and distance joints',
+    evidence: 'Fixed, spherical, revolute (a hinge), prismatic (a slider) and distance joints',
     evidenceFile: 'packages/flutter3d_physics_native/CHANGELOG.md',
     keywords: <String>['NativeJoint'],
     packages: <String>['flutter3d_physics_native'],
@@ -464,8 +451,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'A joint takes its motor through the backend, JointRequest(motor:) and setMotor, so the same lines drive a hinge on any backend that has motors; the page spins a paddle that way.',
+        note: 'A joint takes its motor through the backend, JointRequest(motor:) and setMotor, so the same lines drive a hinge on any backend that has motors; the page spins a paddle that way.',
         evidence: 'A joint takes a motor through the backend.',
         evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
       ),
@@ -475,11 +461,9 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'ragdoll',
     title: 'A ragdoll',
     category: Category.physicsParticles,
-    summary:
-        'Eleven capsules on ten joints, pushed down a flight of stairs until they come to rest.',
+    summary: 'Eleven capsules on ten joints, pushed down a flight of stairs until they come to rest.',
     since: '1.0.0-rc.1',
-    evidence:
-        'A ragdoll of eleven bodies on ten joints falls to a floor and sleeps within two seconds.',
+    evidence: 'A ragdoll of eleven bodies on ten joints falls to a floor and sleeps within two seconds.',
     evidenceFile: 'packages/flutter3d_physics_native/CHANGELOG.md',
     keywords: <String>['NativeRagdoll'],
     packages: <String>['flutter3d_physics', 'flutter3d_physics_native'],
@@ -492,8 +476,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'convex-shapes',
     title: 'Convex shapes and mesh floors',
     category: Category.physicsParticles,
-    summary:
-        'A cylinder rolling down a triangle-mesh ramp, a cone, a hull of six points and a rounded box coming to rest.',
+    summary: 'A cylinder rolling down a triangle-mesh ramp, a cone, a hull of six points and a rounded box coming to rest.',
     since: '1.0.0-rc.1',
     evidence:
         'Cylinders, cones and convex hulls, and any shape rounded by a radius',
@@ -508,8 +491,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'continuous-collision',
     title: 'Fast bodies and thin walls',
     category: Category.physicsParticles,
-    summary:
-        'Balls fired at a wall a centimetre thick: speculative contacts and a bullet stop them, and with neither one goes through.',
+    summary: 'Balls fired at a wall a centimetre thick: speculative contacts and a bullet stop them, and with neither one goes through.',
     since: '1.0.0-rc.1',
     evidence: 'Continuous collision, phase 8.',
     evidenceFile: 'packages/flutter3d_physics_native/CHANGELOG.md',
@@ -524,8 +506,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'heat-and-fire',
     title: 'Heat and fire',
     category: Category.physicsParticles,
-    summary:
-        'A wooden board catches beside a hot block, burns lighter and is put out with water; a steel one only warms.',
+    summary: 'A wooden board catches beside a hot block, burns lighter and is put out with water; a steel one only warms.',
     since: '1.0.0-rc.1',
     evidence: 'Wind, heat and fire are the world\'s.',
     evidenceFile: 'packages/flutter3d_physics_native/CHANGELOG.md',
@@ -540,8 +521,7 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     id: 'liquids',
     title: 'Liquids on the core',
     category: Category.physicsParticles,
-    summary:
-        'A U-tube that levels out, a floating block and a pour between test tubes, stepped by the physics core.',
+    summary: 'A U-tube that levels out, a floating block and a pour between test tubes, stepped by the physics core.',
     since: '1.0.0-rc.1',
     evidence: 'Pipes and floating bodies run on the core.',
     evidenceFile: 'packages/flutter3d_physics_native/CHANGELOG.md',

@@ -128,9 +128,8 @@ void main() {
 
     test('flips the written winding, not only the positions', () async {
       final bytes = StlWriter(mirroredTriangle()).write();
-      final readBack = await StlLoader(
-        normals: StlNormals.recomputed,
-      ).load(bytes);
+      final readBack = await StlLoader(normals: StlNormals.recomputed)
+          .load(bytes);
       final mesh = readBack.surfaces.single.mesh;
       final int normalOffset = mesh.layout.floatOffsetOf(
         VertexLayout.normal.name,

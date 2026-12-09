@@ -234,9 +234,8 @@ final class SmaaWeightsShader extends CpuFragmentShader {
       final codeLast = last == maxSearch
           ? 0.0
           : 3.0 * e(last + 1, 0).x + e(last + 1, -1).x;
-      final share =
-          _area(area, first, last, codeFirst, codeLast).clone()
-            ..multiply(corner(true, first, last));
+      final share = _area(area, first, last, codeFirst, codeLast).clone()
+        ..multiply(corner(true, first, last));
       weights
         ..x = share.x
         ..y = share.y;
@@ -269,9 +268,8 @@ final class SmaaWeightsShader extends CpuFragmentShader {
       final codeLast = last == maxSearch
           ? 0.0
           : 3.0 * e(0, last + 1).y + e(-1, last + 1).y;
-      final share =
-          _area(area, first, last, codeFirst, codeLast).clone()
-            ..multiply(corner(false, first, last));
+      final share = _area(area, first, last, codeFirst, codeLast).clone()
+        ..multiply(corner(false, first, last));
       weights
         ..z = share.x
         ..w = share.y;

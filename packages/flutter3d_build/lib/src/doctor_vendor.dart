@@ -249,9 +249,8 @@ Future<int> runDoctorVendor(
   }
   if (arguments.contains('--json')) {
     sink.writeln(
-      const JsonEncoder.withIndent(
-        '  ',
-      ).convert(cliJson('doctor vendor', result.toJson())),
+      const JsonEncoder.withIndent('  ')
+          .convert(cliJson('doctor vendor', result.toJson())),
     );
     return CliExit.ok;
   }

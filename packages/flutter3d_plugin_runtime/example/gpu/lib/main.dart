@@ -53,9 +53,9 @@ class _RenderConformanceAppState extends State<_RenderConformanceApp> {
       // The Wasm render sample as data: its step's stage is the one the
       // build compiled for Impeller, found by the stage's name.
       final pulse = await loadPulse(
-        (String file) async => (await rootBundle.load(
-          '$pulseDirectory/$file',
-        )).buffer.asUint8List(),
+        (String file) async =>
+            (await rootBundle.load('$pulseDirectory/$file')).buffer
+                .asUint8List(),
       );
       final compiled = await rootBundle.load(pulseBundleAsset);
       final outcomes = <PluginCheckOutcome>[

@@ -138,9 +138,9 @@ void main() {
 
     // Mutation: read the run's own `level` unresolved. A run file is
     // somebody's data, and its `level` field points wherever they like.
-    final run =
-        jsonDecode(File('${project.path}/kept.f3drun').readAsStringSync())
-            as Map<String, Object?>;
+    final run = jsonDecode(
+      File('${project.path}/kept.f3drun').readAsStringSync(),
+    ) as Map<String, Object?>;
     File('${project.path}/reaching.f3drun').writeAsStringSync(
       jsonEncode(<String, Object?>{
         ...run,
@@ -171,9 +171,9 @@ void main() {
     expect(session.open('floor.json').did, isTrue);
     session.step(steps: 3);
     expect(session.writeRun('kept.f3drun').did, isTrue);
-    final run =
-        jsonDecode(File('${project.path}/kept.f3drun').readAsStringSync())
-            as Map<String, Object?>;
+    final run = jsonDecode(
+      File('${project.path}/kept.f3drun').readAsStringSync(),
+    ) as Map<String, Object?>;
     // Recorded on Rapier, which this process never registered.
     final onRapier = jsonEncode(<String, Object?>{...run, 'physics': 'rapier'});
     File('${project.path}/a.f3drun').writeAsStringSync(onRapier);

@@ -214,9 +214,8 @@ void _offAxisTests() {
     });
 
     test('the two shear terms are what makes it off-axis, and they vanish', () {
-      final m = OffAxisProjection.symmetric(
-        aspect: 2.0,
-      ).toMatrix(ProjectionRequest(aspect: 1.0));
+      final m = OffAxisProjection.symmetric(aspect: 2.0)
+          .toMatrix(ProjectionRequest(aspect: 1.0));
       expect(m.entry(0, 2), closeTo(0.0, 1e-12));
       expect(m.entry(1, 2), closeTo(0.0, 1e-12));
       // And do not vanish when the frustum really is off-axis, or the check
@@ -291,9 +290,8 @@ void _offAxisTests() {
     test('is the angle a symmetric frustum was built from', () {
       const fieldOfView = math.pi / 3;
       expect(
-        OffAxisProjection.symmetric(
-          fieldOfView: fieldOfView,
-        ).verticalFieldOfView,
+        OffAxisProjection.symmetric(fieldOfView: fieldOfView)
+            .verticalFieldOfView,
         closeTo(fieldOfView, 1e-12),
       );
     });

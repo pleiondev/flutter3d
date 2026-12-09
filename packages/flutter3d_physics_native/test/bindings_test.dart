@@ -30,9 +30,8 @@ void main() {
     // Mutation: bump F3D_SNAPSHOT_MAJOR in f3d_snapshot.c and not here, and
     // the committed 1.0 snapshots stop being the version they are listed as.
     final snapshot = File('csrc/src/f3d_snapshot.c').readAsStringSync();
-    final major = RegExp(
-      r'#define F3D_SNAPSHOT_MAJOR (\d+)u',
-    ).firstMatch(snapshot);
+    final major = RegExp(r'#define F3D_SNAPSHOT_MAJOR (\d+)u')
+        .firstMatch(snapshot);
     expect(major, isNotNull, reason: 'f3d_snapshot.c defines no major');
     expect(c.snapshotFormatVersion, int.parse(major!.group(1)!));
   });
@@ -166,9 +165,10 @@ void main() {
       '--check',
     ]);
     expect(check.exitCode, 0, reason: '${check.stdout}${check.stderr}');
-    final declared = RegExp(
-      r'F3D_API [^;(]*?\b(f3d_\w+)\(',
-    ).allMatches(header).map((m) => m.group(1)!).toSet();
+    final declared = RegExp(r'F3D_API [^;(]*?\b(f3d_\w+)\(')
+        .allMatches(header)
+        .map((m) => m.group(1)!)
+        .toSet();
     for (final file in <String>[
       'lib/src/core/calls_native.g.dart',
       'lib/src/core/calls_web.g.dart',

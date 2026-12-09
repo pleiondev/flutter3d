@@ -88,13 +88,15 @@ typedef LeafBuilder = BehaviorLeaf Function(BehaviorParameters params);
 
 /// Builds a consideration kind's code from a node's fields, once when a
 /// tree is read.
-typedef ConsiderationBuilder =
-    Consideration Function(BehaviorParameters params);
+typedef ConsiderationBuilder = Consideration Function(
+  BehaviorParameters params,
+);
 
 /// Builds a composite kind's code from a node's fields, once when a tree
 /// is read.
-typedef CompositeBuilder =
-    BehaviorComposite Function(BehaviorParameters params);
+typedef CompositeBuilder = BehaviorComposite Function(
+  BehaviorParameters params,
+);
 
 /// A node's own fields, read with the problems written down rather than
 /// thrown, so that a document is checked in one pass.

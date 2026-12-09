@@ -82,9 +82,8 @@ final class _Ascent extends ReplaySubject {
       onFixture: fixtures.add,
     );
     loaded.collision.update();
-    final runnerNode = RunnerVisuals(
-      model: '',
-    ).box(start.device, loaded.scene, staged.runner);
+    final runnerNode = RunnerVisuals(model: '')
+        .box(start.device, loaded.scene, staged.runner);
     return _Ascent._(
       loaded,
       staged,

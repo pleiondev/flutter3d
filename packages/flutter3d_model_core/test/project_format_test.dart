@@ -947,9 +947,8 @@ void main() {
 
     test('a file from a version that has not been written yet', () {
       final bytes = writeProject(sample());
-      ByteData.sublistView(
-        bytes,
-      ).setUint32(4, projectVersion + 1, Endian.little);
+      ByteData.sublistView(bytes)
+          .setUint32(4, projectVersion + 1, Endian.little);
       expect(
         refusal(bytes),
         'This project was written by version ${projectVersion + 1} and this '
@@ -1452,15 +1451,23 @@ void main() {
       // key, `_bindingFrom` never reads one, and both projects below come
       // back `true` regardless of which was saved.
       expect(
-        opened(
-          writeProject(withMipLinear(false)),
-        ).materials.single.surface.baseColorTexture!.sampling.mipLinear,
+        opened(writeProject(withMipLinear(false)))
+            .materials
+            .single
+            .surface
+            .baseColorTexture!
+            .sampling
+            .mipLinear,
         isFalse,
       );
       expect(
-        opened(
-          writeProject(withMipLinear(true)),
-        ).materials.single.surface.baseColorTexture!.sampling.mipLinear,
+        opened(writeProject(withMipLinear(true)))
+            .materials
+            .single
+            .surface
+            .baseColorTexture!
+            .sampling
+            .mipLinear,
         isTrue,
       );
     });
@@ -1507,9 +1514,13 @@ void main() {
       });
 
       expect(
-        opened(
-          bytes,
-        ).materials.single.surface.baseColorTexture!.sampling.mipLinear,
+        opened(bytes)
+            .materials
+            .single
+            .surface
+            .baseColorTexture!
+            .sampling
+            .mipLinear,
         isTrue,
       );
     });
@@ -2104,9 +2115,8 @@ void main() {
       final shared = arrived();
       final bytes = writeProject(importing(2, shared: shared));
 
-      final table = directoryOf(
-        bytes,
-      ).firstWhere((entry) => entry.kind == ProjectSection.importedMeshes);
+      final table = directoryOf(bytes)
+          .firstWhere((entry) => entry.kind == ProjectSection.importedMeshes);
 
       // Mutation: append per object rather than looking the mesh up by
       // identity. The file grows a second copy of every instanced prop, and
@@ -2295,9 +2305,8 @@ void main() {
 
     test('a damaged checksum table says so rather than blaming a section', () {
       final whole = writeProject(sample());
-      final table = directoryOf(
-        whole,
-      ).firstWhere((entry) => entry.kind == ProjectSection.checksums);
+      final table = directoryOf(whole)
+          .firstWhere((entry) => entry.kind == ProjectSection.checksums);
       final broken = Uint8List.fromList(whole)..[table.offset + 4] ^= 0xFF;
 
       // The one thing the table cannot check is itself, which is what the
@@ -2312,9 +2321,8 @@ void main() {
       // meaning; anything else means the file said it had a table.
       final bytes = forge(manifestOf(<Map<String, Object?>>[objectJson()]));
       final claiming = Uint8List.fromList(bytes);
-      ByteData.sublistView(
-        claiming,
-      ).setUint32(projectChecksumOffset, 99, Endian.little);
+      ByteData.sublistView(claiming)
+          .setUint32(projectChecksumOffset, 99, Endian.little);
 
       expect(refusal(claiming), contains('a table this file does not have'));
     });

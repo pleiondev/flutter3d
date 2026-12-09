@@ -681,9 +681,9 @@ class _EditorScreenState extends State<EditorScreen>
   /// the templates, one manifest each of their files.
   static Future<List<Template>> _readTemplates() async {
     try {
-      final index =
-          jsonDecode(await rootBundle.loadString('assets/templates/index.json'))
-              as Map<String, Object?>;
+      final index = jsonDecode(
+        await rootBundle.loadString('assets/templates/index.json'),
+      ) as Map<String, Object?>;
       final names = (index['templates'] as List<Object?>? ?? const <Object?>[])
           .whereType<String>();
       return <Template>[

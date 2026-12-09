@@ -20,19 +20,16 @@ void main(List<String> args) {
   final out = Directory(_option(args, '--out') ?? '${root.path}/build/progress')
     ..createSync(recursive: true);
 
-  final status =
-      jsonDecode(
-            File('${root.path}/tasks/1.0-progress.json').readAsStringSync(),
-          )
-          as Map<String, Object?>;
+  final status = jsonDecode(
+    File('${root.path}/tasks/1.0-progress.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   final rows = (status['rows']! as Map).cast<String, String>();
   final notes = (status['notes'] as Map? ?? const {}).cast<String, String>();
   final goals = (status['goals'] as Map? ?? const {}).cast<String, String>();
 
   final plan = File('${root.path}/tasks/1.0-rc1-plan.md').readAsStringSync();
-  final migrations = File(
-    '${root.path}/tasks/1.0-api-migrations.md',
-  ).readAsStringSync();
+  final migrations = File('${root.path}/tasks/1.0-api-migrations.md')
+      .readAsStringSync();
 
   final sections = <_Section>[
     ..._sections(plan),
@@ -242,10 +239,10 @@ List<_Metric> _metrics(Directory root, {required bool runStructure}) {
   final readme = File('${root.path}/README.md').readAsStringSync();
   final tests = RegExp(r'(\d+) tests across').firstMatch(readme)?.group(1);
 
-  final dirty = git([
-    'status',
-    '--porcelain',
-  ]).split('\n').where((l) => l.isNotEmpty).length;
+  final dirty = git(['status', '--porcelain'])
+      .split('\n')
+      .where((l) => l.isNotEmpty)
+      .length;
   final ahead = git(['rev-list', '--count', 'origin/main..HEAD']);
 
   var rules = '—';

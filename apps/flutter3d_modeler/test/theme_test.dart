@@ -166,14 +166,11 @@ void main() {
     },
   );
 
-  test(
-    'the segmented-button border tracks outlineVariant, not the old outline value',
-    () {
-      final theme = modelerTheme();
-      final side = theme.segmentedButtonTheme.style?.side?.resolve(
-        <WidgetState>{},
-      );
-      expect(side?.color, kModelerScheme.outlineVariant);
-    },
-  );
+  test('the segmented-button border tracks outlineVariant, not the old outline value', () {
+    final theme = modelerTheme();
+    final side = theme.segmentedButtonTheme.style?.side?.resolve(
+      <WidgetState>{},
+    );
+    expect(side?.color, kModelerScheme.outlineVariant);
+  });
 }

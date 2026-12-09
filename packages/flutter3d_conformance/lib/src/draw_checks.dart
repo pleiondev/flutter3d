@@ -170,9 +170,9 @@ Future<void> checkIndexWindowDraw(GraphicsDevice device) async {
     return <int>[bytes[at], bytes[at + 1], bytes[at + 2]];
   }
 
-  bool near(List<int> got, List<int> want) => Iterable<int>.generate(
-    got.length,
-  ).every((int i) => (got[i] - want[i]).abs() <= 8);
+  bool near(List<int> got, List<int> want) =>
+      Iterable<int>.generate(got.length)
+          .every((int i) => (got[i] - want[i]).abs() <= 8);
 
   const red = <int>[255, 0, 0];
   const green = <int>[0, 255, 0];
@@ -511,9 +511,9 @@ Future<void> checkCubeFaces(GraphicsDevice device) async {
     final at = ((size ~/ 2) * size + size ~/ 2) * 4;
     final got = <int>[bytes[at], bytes[at + 1], bytes[at + 2]];
 
-    bool matches(List<int> want) => Iterable<int>.generate(
-      got.length,
-    ).every((int i) => (got[i] - want[i]).abs() <= 8);
+    bool matches(List<int> want) =>
+        Iterable<int>.generate(got.length)
+            .every((int i) => (got[i] - want[i]).abs() <= 8);
 
     // Naming the face whose colour did arrive is the whole diagnostic: a
     // transposition reads as "you got −Y where +Y was asked for", which says

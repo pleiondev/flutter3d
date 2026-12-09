@@ -123,9 +123,8 @@ void main() {
     // copied in: an agent imports what is in the project.
     final tempDir = Directory.systemTemp.createTempSync('anim30_rig_test');
     addTearDown(() => tempDir.deleteSync(recursive: true));
-    File(
-      '../flutter3d_samples/assets/RobotExpressive.glb',
-    ).copySync('${tempDir.path}/RobotExpressive.glb');
+    File('../flutter3d_samples/assets/RobotExpressive.glb')
+        .copySync('${tempDir.path}/RobotExpressive.glb');
     final session = ModelSession(
       ModelHistory(const ModelProject()),
       path: '${tempDir.path}/robot.f3dproj',

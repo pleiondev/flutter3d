@@ -27,8 +27,7 @@ const List<Feature> shadingFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'Skin, cloth and hair are lighting models named beside the six; the page draws them in a third row.',
+        note: 'Skin, cloth and hair are lighting models named beside the six; the page draws them in a third row.',
         evidence: 'Skin, fabric and hair.',
       ),
     ],
@@ -222,14 +221,12 @@ const List<Feature> shadingFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.8.0',
-        note:
-            'The highlight is integrated over the whole panel, so a polished floor reflects the window\'s shape; the page now has a floor roughness slider to show it.',
+        note: 'The highlight is integrated over the whole panel, so a polished floor reflects the window\'s shape; the page now has a floor roughness slider to show it.',
         evidence: 'A rectangle light\'s highlight covers the whole panel.',
       ),
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'An area light can be a disc, a round softbox with a round highlight, or a tube that lights all round; the page has a shape choice.',
+        note: 'An area light can be a disc, a round softbox with a round highlight, or a tube that lights all round; the page has a shape choice.',
         evidence: 'A round softbox throws a round highlight.',
       ),
     ],
@@ -265,8 +262,7 @@ const List<Feature> shadingFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'The sun\'s shadow survives on a node lit through a channel of its own.',
+        note: 'The sun\'s shadow survives on a node lit through a channel of its own.',
         evidence: 'The sun\'s shadow survives a light list gathered per draw.',
       ),
     ],
@@ -336,8 +332,7 @@ const List<Feature> shadingFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.3',
-        note:
-            'The language is at f3dmat 5: exp, atan2, reflect, refract and cross, the frame\'s time and pixel, shared globals, colour maps and arrays; the page evaluates a version 5 source.',
+        note: 'The language is at f3dmat 5: exp, atan2, reflect, refract and cross, the frame\'s time and pixel, shared globals, colour maps and arrays; the page evaluates a version 5 source.',
         evidence: 'the material language reads version 5.',
       ),
     ],
@@ -467,8 +462,7 @@ const List<Feature> shadingFeatures = <Feature>[
     id: 'user-materials',
     title: 'A material of your own',
     category: Category.shading,
-    summary:
-        'A .f3dmat with a uniform, a lighting hook and per-copy numbers, compiled into a bundle and drawn on one instanced batch.',
+    summary: 'A .f3dmat with a uniform, a lighting hook and per-copy numbers, compiled into a bundle and drawn on one instanced batch.',
     since: '1.0.0-rc.1',
     evidence: 'Lighting hooks in the material language',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
@@ -483,8 +477,7 @@ const List<Feature> shadingFeatures = <Feature>[
     id: 'fabric-skin-hair',
     title: 'Skin, fabric and hair',
     category: Category.shading,
-    summary:
-        'Wax the light passes through, velvet that shines at its rim, hair with two highlights and a lacquer that draws every layer texture it carries.',
+    summary: 'Wax the light passes through, velvet that shines at its rim, hair with two highlights and a lacquer that draws every layer texture it carries.',
     since: '1.0.0-rc.3',
     evidence: 'draw what metal-rough cannot',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',

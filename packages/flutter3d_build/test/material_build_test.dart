@@ -102,9 +102,8 @@ done
   }
 
   ShaderBundle readBundle(String relative) {
-    final bytes = File(
-      '${project.path}/flutter3d_generated/$relative',
-    ).readAsBytesSync();
+    final bytes = File('${project.path}/flutter3d_generated/$relative')
+        .readAsBytesSync();
     return ShaderBundle.decode(bytes.buffer.asByteData());
   }
 
@@ -169,9 +168,9 @@ done
 
       // WebGPU's carries the WGSL and the reflection the browser cannot be
       // asked for: the sampler the material reads has a group and binding.
-      final webgpu =
-          jsonDecode(text(bundle.section(ShaderBundle.webgpuSection)!))
-              as Map<String, Object?>;
+      final webgpu = jsonDecode(
+        text(bundle.section(ShaderBundle.webgpuSection)!),
+      ) as Map<String, Object?>;
       expect(webgpu['version'], sectionVersion);
       final stage =
           (webgpu['fragment']! as Map<String, Object?>)['RimLight']!
@@ -193,16 +192,13 @@ done
       source('rim.f3dmat', _rim);
       runMaterialBuild(project, log: log, compilers: stub(), engine: engine);
 
-      final arguments = File(
-        '${project.path}/sdk/arguments.txt',
-      ).readAsLinesSync();
-      final manifest =
-          jsonDecode(
-                arguments
-                    .firstWhere((a) => a.startsWith('--shader-bundle='))
-                    .substring('--shader-bundle='.length),
-              )
-              as Map<String, Object?>;
+      final arguments = File('${project.path}/sdk/arguments.txt')
+          .readAsLinesSync();
+      final manifest = jsonDecode(
+        arguments
+            .firstWhere((a) => a.startsWith('--shader-bundle='))
+            .substring('--shader-bundle='.length),
+      ) as Map<String, Object?>;
       expect(manifest.keys, <String>['RimLight']);
       expect(
         (manifest['RimLight']! as Map<String, Object?>)['type'],
@@ -319,9 +315,8 @@ material Bad {
         ),
       );
       expect(
-        File(
-          '${project.path}/flutter3d_generated/fx/bad.f3dshaders',
-        ).existsSync(),
+        File('${project.path}/flutter3d_generated/fx/bad.f3dshaders')
+            .existsSync(),
         isFalse,
       );
     });
@@ -441,9 +436,9 @@ material Bad {
       engine: engine,
     );
     final bundle = readBundle('rim.f3dshaders');
-    final document =
-        jsonDecode(text(bundle.section(ShaderBundle.webgpuSection)!))
-            as Map<String, Object?>;
+    final document = jsonDecode(
+      text(bundle.section(ShaderBundle.webgpuSection)!),
+    ) as Map<String, Object?>;
     final wgsl =
         ((document['fragment']! as Map<String, Object?>)['RimLight']!
                 as Map<String, Object?>)['wgsl']!

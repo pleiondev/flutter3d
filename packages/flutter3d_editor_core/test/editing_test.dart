@@ -67,9 +67,9 @@ void main() {
       // again — which is the very thing that throws the work away.
       final editing = _open(generatedBy: 'tool/make_crypt.py');
 
-      final copy =
-          jsonDecode(editing.write(claiming: 'apps/flutter3d_editor'))
-              as Map<String, Object?>;
+      final copy = jsonDecode(
+        editing.write(claiming: 'apps/flutter3d_editor'),
+      ) as Map<String, Object?>;
 
       expect(copy['generatedBy'], 'apps/flutter3d_editor');
     });
@@ -89,9 +89,9 @@ void main() {
           'brushes': <Object?>[],
         });
 
-        final back =
-            jsonDecode(Editing.parse(text, path: 'x').write())
-                as Map<String, Object?>;
+        final back = jsonDecode(
+          Editing.parse(text, path: 'x').write(),
+        ) as Map<String, Object?>;
 
         expect(back['somethingNewer'], <String, Object?>{'weather': 'rain'});
       },

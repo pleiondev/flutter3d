@@ -37,9 +37,9 @@ Set<String> _clipsIn(String path) {
     reason: '$path is not a GLB',
   );
   final length = view.getUint32(12, Endian.little);
-  final json =
-      jsonDecode(utf8.decode(bytes.sublist(20, 20 + length)))
-          as Map<String, Object?>;
+  final json = jsonDecode(
+    utf8.decode(bytes.sublist(20, 20 + length)),
+  ) as Map<String, Object?>;
   final animations = json['animations'];
   if (animations is! List) return <String>{};
   return animations

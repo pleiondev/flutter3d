@@ -287,9 +287,8 @@ final class PhotoModeDemo extends ShowcaseDemo {
       views: <CameraView>[CameraView(camera: _lens, clearColor: _clear)],
       settings: photoSettings(_noBloom, PhotoFilter.none, made.exposure).tile,
     );
-    final ByteBuffer read = (await renderer.device.readback(
-      whole.frame,
-    )).buffer;
+    final ByteBuffer read = (await renderer.device.readback(whole.frame))
+        .buffer;
     // #endregion whole
     report
       ..tilesX = made.tilesX

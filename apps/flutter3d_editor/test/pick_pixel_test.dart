@@ -110,9 +110,8 @@ void main() {
     final view = CameraView(camera: camera);
     final eye = Vector3(0.0, 1.0, -6.0);
 
-    final monster = handlesOf(
-      editing.level,
-    ).firstWhere((Handle h) => h.kind == Piece.entity);
+    final monster = handlesOf(editing.level)
+        .firstWhere((Handle h) => h.kind == Piece.entity);
     final onMark = _project(camera, monster.center);
     // Well to the side of the mark, on the wall behind it.
     final onWall = _project(camera, Vector3(3.0, 2.0, -12.0));

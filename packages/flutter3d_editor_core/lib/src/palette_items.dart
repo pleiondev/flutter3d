@@ -62,7 +62,6 @@ const Map<String, Object?> navLinkDefaults = <String, Object?>{
   'bidirectional': true,
 };
 
-
 /// What can be put into a level, in the order a palette lists it.
 ///
 /// **Built from the document, which is the only honest place to get it.** This
@@ -149,9 +148,7 @@ List<Placeable> paletteOf(
         tint: entries[type]?.tint ?? tintFor(type),
         properties:
             entries[type]?.properties ??
-            (type == navLinkType
-                ? navLinkDefaults
-                : const <String, Object?>{}),
+            (type == navLinkType ? navLinkDefaults : const <String, Object?>{}),
         label: entries[type]?.label,
       ),
   ];

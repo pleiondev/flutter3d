@@ -33,6 +33,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
         ExpressionNegate,
         ExpressionSwizzle,
         ExpressionType;
+
 import '../lighting_model.dart';
 import 'material_ast.dart';
 import 'material_slots.dart';

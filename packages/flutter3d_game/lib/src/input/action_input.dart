@@ -114,11 +114,13 @@ final class ActionInput {
     double dy,
   ) {
     for (final binding in map.axisBindings) {
-      if (binding case DualAxisBinding(
-        action: final bound,
-        source: final from,
-        :final settings,
-      ) when bound == action && from == source) {
+      if (binding
+          case DualAxisBinding(
+            action: final bound,
+            source: final from,
+            :final settings,
+          )
+          when bound == action && from == source) {
         return settings.shapeDelta(dx, dy);
       }
     }

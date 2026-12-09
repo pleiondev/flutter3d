@@ -48,9 +48,8 @@ void main() {
         },
       ],
     };
-    final set = await _tool(
-      'setAnimationGraph',
-    ).runOn(session, <String, Object?>{'graphName': 'hero', 'graph': graph});
+    final set = await _tool('setAnimationGraph')
+        .runOn(session, <String, Object?>{'graphName': 'hero', 'graph': graph});
     expect(set.did, isTrue, reason: set.says);
     // Kept as it will be written: the entry, first by default, named.
     expect(session.history.project.animationGraphs['hero'], <String, Object?>{
@@ -73,14 +72,12 @@ void main() {
     expect(wrong.did, isFalse);
     expect(wrong.says, contains('states[0].speed is "slow", not a number'));
 
-    final removed = await _tool(
-      'removeAnimationGraph',
-    ).runOn(session, <String, Object?>{'graphName': 'hero'});
+    final removed = await _tool('removeAnimationGraph')
+        .runOn(session, <String, Object?>{'graphName': 'hero'});
     expect(removed.did, isTrue);
     expect(session.history.project.animationGraphs, isEmpty);
-    final again = await _tool(
-      'removeAnimationGraph',
-    ).runOn(session, <String, Object?>{'graphName': 'hero'});
+    final again = await _tool('removeAnimationGraph')
+        .runOn(session, <String, Object?>{'graphName': 'hero'});
     expect(again.did, isFalse);
     expect(again.says, contains('there is no animation graph "hero"'));
   });

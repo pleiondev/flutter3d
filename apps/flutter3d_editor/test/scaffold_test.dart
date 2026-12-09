@@ -89,9 +89,9 @@ void main() {
 
     test('and the template it came from is still written on it', () {
       // So the palette can be rebuilt even if `assets/editor.json` is lost.
-      final json =
-          jsonDecode(_text(_project(), 'assets/levels/first.json'))
-              as Map<String, Object?>;
+      final json = jsonDecode(
+        _text(_project(), 'assets/levels/first.json'),
+      ) as Map<String, Object?>;
 
       expect(json['editor'], <String, Object?>{'template': 'shooter'});
     });
@@ -138,9 +138,8 @@ void main() {
       // CI like every other, and the template is a copy of it.
       expect(
         _text(_project(), 'lib/main.dart'),
-        File(
-          '../../packages/flutter3d_game/example/lib/main.dart',
-        ).readAsStringSync(),
+        File('../../packages/flutter3d_game/example/lib/main.dart')
+            .readAsStringSync(),
       );
     });
 

@@ -156,72 +156,69 @@ List<String> lossProblemsIn(Map<String, String> libraries) {
 /// The shapes the HAL settled before the freeze (decisions 83–87, 95–97),
 /// each a line [snapshot] (`api/flutter3d_hardware.api`) must carry or must
 /// not, and what changing it would break.
-const List<({String line, bool present, String why})>
-halShapes = <({String line, bool present, String why})>[
-  (
-    line:
-        'typedef BackendOpener = Future<GraphicsDevice> Function(DeviceRequest request);',
-    present: true,
-    why: 'an opener takes one request, so a field added later breaks none',
-  ),
-  (
-    line:
-        'typedef ComputeOpener = Future<GraphicsDevice> Function(DeviceRequest request);',
-    present: true,
-    why: 'a compute opener takes one request too',
-  ),
-  (
-    line: 'abstract void setViewport(PassViewport viewport)',
-    present: true,
-    why: 'the viewport is doubles with a depth range',
-  ),
-  (
-    line:
-        'bool bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})',
-    present: true,
-    why: 'a buffer range binds as a block, named like every other range',
-  ),
-  (
-    line: 'abstract bool bindUniformBuffer(',
-    present: false,
-    why: 'a member a backend may not have must have a refusing body',
-  ),
-  (
-    line: 'Stream<DeviceError> get errors',
-    present: true,
-    why: 'a refusal an API makes late goes to `errors`, not `beginFrame`',
-  ),
-  (
-    line: 'final ClearColor? clearValue',
-    present: true,
-    why: 'a clear colour is an immutable value that holds every integer',
-  ),
-  (
-    line: 'Vector4',
-    present: false,
-    why: 'no vector_math type in the contract, so its major is not ours',
-  ),
-  (
-    line: 'static const blendConstantAlpha = DeviceFeature._(',
-    present: true,
-    why: 'the alpha pair of the blend constant is its own feature',
-  ),
-  (
-    line: 'static const primitiveStrips = DeviceFeature._(',
-    present: true,
-    why: 'a strip is a capability, decided before 1.0 backends accept it',
-  ),
-  (
-    line: 'static const pointPrimitives = DeviceFeature._(',
-    present: true,
-    why: 'points are a capability, decided before 1.0 backends accept them',
-  ),
-  (
-    line: 'static const indexUint32 = DeviceFeature._(',
-    present: true,
-    why: '32-bit indices are a capability, decided before the freeze',
-  ),
-];
+const List<({String line, bool present, String why})> halShapes =
+    <({String line, bool present, String why})>[
+      (
+        line: 'typedef BackendOpener = Future<GraphicsDevice> Function(DeviceRequest request);',
+        present: true,
+        why: 'an opener takes one request, so a field added later breaks none',
+      ),
+      (
+        line: 'typedef ComputeOpener = Future<GraphicsDevice> Function(DeviceRequest request);',
+        present: true,
+        why: 'a compute opener takes one request too',
+      ),
+      (
+        line: 'abstract void setViewport(PassViewport viewport)',
+        present: true,
+        why: 'the viewport is doubles with a depth range',
+      ),
+      (
+        line: 'bool bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})',
+        present: true,
+        why: 'a buffer range binds as a block, named like every other range',
+      ),
+      (
+        line: 'abstract bool bindUniformBuffer(',
+        present: false,
+        why: 'a member a backend may not have must have a refusing body',
+      ),
+      (
+        line: 'Stream<DeviceError> get errors',
+        present: true,
+        why: 'a refusal an API makes late goes to `errors`, not `beginFrame`',
+      ),
+      (
+        line: 'final ClearColor? clearValue',
+        present: true,
+        why: 'a clear colour is an immutable value that holds every integer',
+      ),
+      (
+        line: 'Vector4',
+        present: false,
+        why: 'no vector_math type in the contract, so its major is not ours',
+      ),
+      (
+        line: 'static const blendConstantAlpha = DeviceFeature._(',
+        present: true,
+        why: 'the alpha pair of the blend constant is its own feature',
+      ),
+      (
+        line: 'static const primitiveStrips = DeviceFeature._(',
+        present: true,
+        why: 'a strip is a capability, decided before 1.0 backends accept it',
+      ),
+      (
+        line: 'static const pointPrimitives = DeviceFeature._(',
+        present: true,
+        why: 'points are a capability, decided before 1.0 backends accept them',
+      ),
+      (
+        line: 'static const indexUint32 = DeviceFeature._(',
+        present: true,
+        why: '32-bit indices are a capability, decided before the freeze',
+      ),
+    ];
 
 /// Which of [halShapes] [snapshot] has lost.
 List<String> halShapeProblemsIn(String snapshot) => <String>[
@@ -286,9 +283,9 @@ Set<String> snapshotMembersOf(String snapshot, String header) {
   final lines = snapshot.split('\n');
   final start = lines.indexWhere((String l) => l.startsWith(header));
   if (start < 0) return const <String>{};
-  final className = RegExp(
-    r'(?:class|mixin) (?!class\b)(\w+)',
-  ).firstMatch(header)?.group(1);
+  final className = RegExp(r'(?:class|mixin) (?!class\b)(\w+)')
+      .firstMatch(header)
+      ?.group(1);
   final found = <String>{};
   for (final line in lines.skip(start + 1)) {
     if (!line.startsWith('  ')) break;
@@ -722,9 +719,8 @@ abstract base mixin class PassEncoder {
   );
   fires(
     'the HAL shapes',
-    halShapeProblemsIn(
-      '$good\n  final vm.Vector4? clearValue\n',
-    ).any((String p) => p.contains('Vector4')),
+    halShapeProblemsIn('$good\n  final vm.Vector4? clearValue\n')
+        .any((String p) => p.contains('Vector4')),
     'a snapshot that names a vector_math type',
   );
   fires(

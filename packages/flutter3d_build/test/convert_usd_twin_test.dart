@@ -107,9 +107,8 @@ void main() {
     final spare = findByAttribute(level.entities, 'twin:id', 'P-103');
     expect(spare, hasLength(1));
     expect(
-      PrefabAttributes.of(
-        spare.single.entity,
-      ).nodesWhere('twin:part', 'housing'),
+      PrefabAttributes.of(spare.single.entity)
+          .nodesWhere('twin:part', 'housing'),
       <String>['Pump/Body'],
     );
   });
@@ -151,9 +150,9 @@ void main() {
   test('UsdPreviewSurface and MaterialX surfaces, the latter in either '
       'vocabulary', () async {
     await convert(<String>[_plant], output: scratch);
-    SurfaceMaterial surface(String name) => readFmat(
-      File('${scratch.path}/materials/$name.fmat').readAsBytesSync(),
-    ).surface;
+    SurfaceMaterial surface(String name) =>
+        readFmat(File('${scratch.path}/materials/$name.fmat').readAsBytesSync())
+            .surface;
 
     final steel = surface('plant_Steel');
     expect(steel.metallic, closeTo(1.0, 1e-6));

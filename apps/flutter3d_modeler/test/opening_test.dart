@@ -387,13 +387,11 @@ void main() {
     test('the scene follows a project that came out of a file', () async {
       final it = fakeTestDevice(width: 8, height: 8);
 
-      final opened =
-          await openBytes(
-                writeProject(workshop()),
-                name: 'model.f3dproj',
-                device: it.device,
-              )
-              as OpenedModel;
+      final opened = await openBytes(
+        writeProject(workshop()),
+        name: 'model.f3dproj',
+        device: it.device,
+      ) as OpenedModel;
       final sync = opened.stage.sync!;
 
       // The same pairing an import gets: both roads end in a stage built from
@@ -408,9 +406,11 @@ void main() {
       final it = fakeTestDevice(width: 8, height: 8);
       final model = F3dWriter(toModelDocument(workshop())).write();
 
-      final opened =
-          await openBytes(model, name: 'thing.f3d', device: it.device)
-              as OpenedModel;
+      final opened = await openBytes(
+        model,
+        name: 'thing.f3d',
+        device: it.device,
+      ) as OpenedModel;
 
       // A `.f3d` begins "F3D\n" and a project begins "F3DP" — three bytes
       // apart. Mutation: compare three of them and every model a person picks
@@ -427,13 +427,11 @@ void main() {
       // A project someone renamed. Mutation: branch on the name and this opens
       // as a broken model, with a sentence about a decoder rather than the two
       // objects that are plainly in the file.
-      final opened =
-          await openBytes(
-                writeProject(workshop()),
-                name: 'notaproject.glb',
-                device: it.device,
-              )
-              as OpenedModel;
+      final opened = await openBytes(
+        writeProject(workshop()),
+        name: 'notaproject.glb',
+        device: it.device,
+      ) as OpenedModel;
 
       expect(opened.project.objects.length, 2);
     });

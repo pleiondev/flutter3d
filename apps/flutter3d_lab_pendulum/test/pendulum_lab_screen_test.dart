@@ -34,9 +34,8 @@ Future<void> _open(WidgetTester tester, {bool reducedMotion = false}) async {
     MaterialApp(
       home: Builder(
         builder: (context) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(disableAnimations: reducedMotion),
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: reducedMotion),
           child: PendulumLabScreen(
             device: DeviceSettings(
               device: FakeBackend(),

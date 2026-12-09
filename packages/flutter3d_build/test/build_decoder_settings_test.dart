@@ -76,12 +76,10 @@ rules:
 ''');
 
   double widthOf(String generated) {
-    final bytes = File(
-      '${project.path}/flutter3d_generated/$generated',
-    ).readAsBytesSync();
-    final bounds = F3dDocument.parse(
-      bytes,
-    ).surfaces.single.mesh.computeBounds();
+    final bytes = File('${project.path}/flutter3d_generated/$generated')
+        .readAsBytesSync();
+    final bounds = F3dDocument.parse(bytes).surfaces.single.mesh
+        .computeBounds();
     return bounds.max.x - bounds.min.x;
   }
 

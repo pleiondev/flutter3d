@@ -70,8 +70,10 @@ final class ShadowMapInputBlock {
 
 /// Fills a [ShadowMapInputBlock] with a frame's cascades, eye and storage:
 /// the renderer's, which owns them.
-typedef ShadowMapInputWriter =
-    void Function(RenderFrame frame, ShadowMapInputBlock block);
+typedef ShadowMapInputWriter = void Function(
+  RenderFrame frame,
+  ShadowMapInputBlock block,
+);
 
 /// The writer each renderer registers for itself, by the services it lends
 /// its nodes. Held beside the renderer rather than as a member of it, so the

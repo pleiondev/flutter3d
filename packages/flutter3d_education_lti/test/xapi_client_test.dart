@@ -79,20 +79,17 @@ void main() {
     });
   });
 
-  test(
-    'generates a fresh, spec-shaped UUID per statement when none is given',
-    () {
-      final a = checkStatement();
-      final b = checkStatement();
+  test('generates a fresh, spec-shaped UUID per statement when none is given', () {
+    final a = checkStatement();
+    final b = checkStatement();
 
-      final uuidV4 = RegExp(
-        r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
-      );
-      expect(a.id, matches(uuidV4));
-      expect(b.id, matches(uuidV4));
-      expect(a.id, isNot(equals(b.id)));
-    },
-  );
+    final uuidV4 = RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+    );
+    expect(a.id, matches(uuidV4));
+    expect(b.id, matches(uuidV4));
+    expect(a.id, isNot(equals(b.id)));
+  });
 
   test('omits absent result fields rather than sending them as null', () {
     final statement = XapiStatement(

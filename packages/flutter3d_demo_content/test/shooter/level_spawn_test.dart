@@ -12,24 +12,23 @@ import 'package:vector_math/vector_math.dart';
 /// A level with one brush to stand on and whatever entities a test wants.
 Level _level(List<Map<String, Object?>> entities) => Level.fromJson(
   jsonDecode(
-        jsonEncode(<String, Object?>{
-          'name': 'spawn',
-          'brushes': <Object?>[
-            <String, Object?>{
-              'at': <double>[0.0, -0.5, 0.0],
-              'size': <double>[40.0, 1.0, 80.0],
-              'material': 'stone',
-            },
-          ],
-          'materials': <String, Object?>{
-            'stone': <String, Object?>{
-              'baseColor': <double>[0.5, 0.5, 0.5, 1.0],
-            },
-          },
-          'entities': entities,
-        }),
-      )
-      as Map<String, Object?>,
+    jsonEncode(<String, Object?>{
+      'name': 'spawn',
+      'brushes': <Object?>[
+        <String, Object?>{
+          'at': <double>[0.0, -0.5, 0.0],
+          'size': <double>[40.0, 1.0, 80.0],
+          'material': 'stone',
+        },
+      ],
+      'materials': <String, Object?>{
+        'stone': <String, Object?>{
+          'baseColor': <double>[0.5, 0.5, 0.5, 1.0],
+        },
+      },
+      'entities': entities,
+    }),
+  ) as Map<String, Object?>,
 );
 
 ({CollisionWorld world, ActorSystem actors, List<Actor> seen}) _spawn(

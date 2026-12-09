@@ -205,9 +205,8 @@ _Header _readHeader(Uint8List bytes) {
   // the one where row zero is the top. The others are legal and rare, and
   // refusing by name beats flipping a panorama upside down.
   final String resolution = nextLine().trim();
-  final RegExpMatch? size = RegExp(
-    r'^-Y\s+(\d+)\s*\+X\s+(\d+)$',
-  ).firstMatch(resolution);
+  final RegExpMatch? size = RegExp(r'^-Y\s+(\d+)\s*\+X\s+(\d+)$')
+      .firstMatch(resolution);
   if (size == null) {
     throw HdrFormatException(
       'the resolution line is "$resolution"; this reads "-Y height +X width"',

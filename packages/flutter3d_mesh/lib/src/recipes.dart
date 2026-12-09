@@ -393,9 +393,8 @@ EditMesh diningChair({
     // The back leans two degrees off vertical, which is the whole
     // difference between a chair and a box with sticks on it.
     PlacedMesh(
-      mesh: ParametricCuboid(
-        size: Vector3(width - 0.06, back - seat, 0.03),
-      ).toEditMesh(),
+      mesh: ParametricCuboid(size: Vector3(width - 0.06, back - seat, 0.03))
+          .toEditMesh(),
       at: Vector3(0, (back + seat) / 2, z),
       rotation: Vector3(-0.04, 0, 0),
     ),
@@ -459,9 +458,8 @@ EditMesh diningTable({
     for (final sz in <double>[-z, z])
       for (final sx in <double>[-x, x])
         PlacedMesh(
-          mesh: ParametricCuboid(
-            size: Vector3(leg, height - 0.04, leg),
-          ).toEditMesh(),
+          mesh: ParametricCuboid(size: Vector3(leg, height - 0.04, leg))
+              .toEditMesh(),
           at: Vector3(sx, (height - 0.04) / 2, sz),
         ),
     PlacedMesh(
@@ -476,9 +474,8 @@ EditMesh bench({double length = 1.4, double height = 0.45}) =>
     joinMeshes(<PlacedMesh>[
       for (final double sx in <double>[-length / 2 + 0.1, length / 2 - 0.1])
         PlacedMesh(
-          mesh: ParametricCuboid(
-            size: Vector3(0.04, height - 0.05, 0.34),
-          ).toEditMesh(),
+          mesh: ParametricCuboid(size: Vector3(0.04, height - 0.05, 0.34))
+              .toEditMesh(),
           at: Vector3(sx, (height - 0.05) / 2, 0),
         ),
       PlacedMesh(
@@ -506,9 +503,8 @@ EditMesh shelfUnit({
     ),
   for (var i = 0; i < shelves; i++)
     PlacedMesh(
-      mesh: ParametricCuboid(
-        size: Vector3(width - 0.02, 0.02, depth),
-      ).toEditMesh(),
+      mesh: ParametricCuboid(size: Vector3(width - 0.02, 0.02, depth))
+          .toEditMesh(),
       // Evenly spaced from the floor to the top, both ends included:
       // a unit whose top shelf is not the top reads as unfinished.
       at: Vector3(0, height * (i + 1) / (shelves + 1), 0),
@@ -527,15 +523,13 @@ EditMesh cabinet({
   double depth = 0.45,
 }) => joinMeshes(<PlacedMesh>[
   PlacedMesh(
-    mesh: ParametricCuboid(
-      size: Vector3(width - 0.06, 0.08, depth - 0.06),
-    ).toEditMesh(),
+    mesh: ParametricCuboid(size: Vector3(width - 0.06, 0.08, depth - 0.06))
+        .toEditMesh(),
     at: Vector3(0, 0.04, 0),
   ),
   PlacedMesh(
-    mesh: ParametricCuboid(
-      size: Vector3(width, height - 0.08, depth),
-    ).toEditMesh(),
+    mesh: ParametricCuboid(size: Vector3(width, height - 0.08, depth))
+        .toEditMesh(),
     at: Vector3(0, 0.08 + (height - 0.08) / 2, 0),
   ),
   for (final double side in <double>[-1, 1]) ...<PlacedMesh>[
@@ -659,15 +653,13 @@ EditMesh door({double width = 0.9, double height = 2.04}) =>
     joinMeshes(<PlacedMesh>[
       for (final double side in <double>[-1, 1])
         PlacedMesh(
-          mesh: ParametricCuboid(
-            size: Vector3(0.06, height + 0.06, 0.12),
-          ).toEditMesh(),
+          mesh: ParametricCuboid(size: Vector3(0.06, height + 0.06, 0.12))
+              .toEditMesh(),
           at: Vector3(side * (width / 2 + 0.03), (height + 0.06) / 2, 0),
         ),
       PlacedMesh(
-        mesh: ParametricCuboid(
-          size: Vector3(width + 0.12, 0.06, 0.12),
-        ).toEditMesh(),
+        mesh: ParametricCuboid(size: Vector3(width + 0.12, 0.06, 0.12))
+            .toEditMesh(),
         at: Vector3(0, height + 0.03, 0),
       ),
       PlacedMesh(
@@ -701,17 +693,15 @@ EditMesh window({double width = 1.2, double height = 1.4}) =>
           at: Vector3(0, y, 0),
         ),
       PlacedMesh(
-        mesh: ParametricCuboid(
-          size: Vector3(0.04, height - 0.1, 0.1),
-        ).toEditMesh(),
+        mesh: ParametricCuboid(size: Vector3(0.04, height - 0.1, 0.1))
+            .toEditMesh(),
         at: Vector3(0, height / 2, 0),
       ),
       // The sill projects, because a sill that does not is a line rather
       // than a ledge.
       PlacedMesh(
-        mesh: ParametricCuboid(
-          size: Vector3(width + 0.08, 0.03, 0.16),
-        ).toEditMesh(),
+        mesh: ParametricCuboid(size: Vector3(width + 0.08, 0.03, 0.16))
+            .toEditMesh(),
         at: Vector3(0, -0.015, 0.03),
       ),
     ]);

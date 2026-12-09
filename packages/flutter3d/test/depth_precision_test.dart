@@ -100,9 +100,8 @@ void _projections() {
     test('worked out from the planes, an infinite one is near over '
         'distance', () {
       final m = withDepthPlanes(
-        const PerspectiveProjection.infinite(
-          near: 0.1,
-        ).toMatrix(ProjectionRequest(aspect: 1.0)),
+        const PerspectiveProjection.infinite(near: 0.1)
+            .toMatrix(ProjectionRequest(aspect: 1.0)),
         near: 0.1,
         far: double.infinity,
         reversed: true,

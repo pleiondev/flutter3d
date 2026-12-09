@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import '../format_exceptions.dart';
 
 /// glTF `componentType` values.

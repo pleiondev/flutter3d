@@ -55,9 +55,8 @@ Future<int> _startServer() async {
       .transform(utf8.decoder)
       .transform(const LineSplitter())
       .listen((line) {
-        final match = RegExp(
-          r'flutter3d_sim_mcp listening on (\d+)',
-        ).firstMatch(line);
+        final match = RegExp(r'flutter3d_sim_mcp listening on (\d+)')
+            .firstMatch(line);
         if (match != null && !portFound.isCompleted) {
           portFound.complete(int.parse(match.group(1)!));
         }

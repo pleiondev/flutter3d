@@ -209,9 +209,8 @@ final class FaceMesh {
   };
   // A quarter turn takes down to right and right to up, which keeps the
   // picture unmirrored and its corners counter-clockwise.
-  return Iterable<int>.generate(
-    turns % 4,
-  ).fold(upright, (axes, _) => (axes.$2, -axes.$1));
+  return Iterable<int>.generate(turns % 4)
+      .fold(upright, (axes, _) => (axes.$2, -axes.$1));
 }
 
 /// How many quarter turns the picture on the face of block ([x], [y], [z])

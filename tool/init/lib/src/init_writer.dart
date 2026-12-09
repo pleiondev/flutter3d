@@ -21,9 +21,9 @@ String defaultTemplatesRoot(String repositoryRoot) =>
 /// The genres [templatesRoot]'s `index.json` names, in the order it names
 /// them — what `--list` prints.
 List<String> availableTemplates(String templatesRoot) {
-  final index =
-      jsonDecode(File('$templatesRoot/index.json').readAsStringSync())
-          as Map<String, Object?>;
+  final index = jsonDecode(
+    File('$templatesRoot/index.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   return (index['templates']! as List<Object?>).cast<String>();
 }
 

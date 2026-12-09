@@ -365,22 +365,19 @@ void _clipTests() {
     expect(RunnerClips.forRunner(run.runner), RunnerClips.run);
   });
 
-  test(
-    'the air has two clips, and which one depends on the way you are going',
-    () {
-      // Mutation: use one clip for both. A jump and a fall look identical, which
-      // is the difference between reading a jump and watching a shape rise.
-      final run = _Run()..run(30);
-      run.step(holding: <GameAction>{GameAction.jump});
-      expect(RunnerClips.forRunner(run.runner), RunnerClips.jump);
+  test('the air has two clips, and which one depends on the way you are going', () {
+    // Mutation: use one clip for both. A jump and a fall look identical, which
+    // is the difference between reading a jump and watching a shape rise.
+    final run = _Run()..run(30);
+    run.step(holding: <GameAction>{GameAction.jump});
+    expect(RunnerClips.forRunner(run.runner), RunnerClips.jump);
 
-      for (var i = 0; i < 60; i++) {
-        run.step();
-        if (run.runner.body.velocity.y < -1.0) break;
-      }
-      expect(RunnerClips.forRunner(run.runner), RunnerClips.falling);
-    },
-  );
+    for (var i = 0; i < 60; i++) {
+      run.step();
+      if (run.runner.body.velocity.y < -1.0) break;
+    }
+    expect(RunnerClips.forRunner(run.runner), RunnerClips.falling);
+  });
 
   test('crouching ducks, and being in the air beats being crouched', () {
     final run = _Run()..run(30);

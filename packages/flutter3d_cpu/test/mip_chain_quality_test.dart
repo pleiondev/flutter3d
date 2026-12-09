@@ -62,85 +62,82 @@ void main() {
     );
   });
 
-  test(
-    'a distant sample through ap-08\'s chain lands near the texture\'s true average',
-    () {
-      final source = _noiseImage();
-      final _Average(r: trueR, g: trueG, b: trueB) = _trueAverage(source);
-      final baseBytes = ByteData.sublistView(source.pixels);
+  test('a distant sample through ap-08\'s chain lands near the texture\'s true average', () {
+    final source = _noiseImage();
+    final _Average(r: trueR, g: trueG, b: trueB) = _trueAverage(source);
+    final baseBytes = ByteData.sublistView(source.pixels);
 
-      final chain = buildMipChain(source);
-      final mipLevels = chain
-          .skip(1)
-          .map((level) => ByteData.sublistView(level.pixels))
-          .toList();
+    final chain = buildMipChain(source);
+    final mipLevels = chain
+        .skip(1)
+        .map((level) => ByteData.sublistView(level.pixels))
+        .toList();
 
-      final withChain = BoundTexture(
-        device
-                .createTextureFromPixels(
-                  width: _size,
-                  height: _size,
-                  format: TextureFormat.r8g8b8a8UNormInt,
-                  pixels: baseBytes,
-                  mipLevels: mipLevels,
-                )
-                .backend
-            as CpuTexture,
-        SamplerDescriptor.trilinearRepeat,
-      );
-      final withoutChain = BoundTexture(
-        device
-                .createTextureFromPixels(
-                  width: _size,
-                  height: _size,
-                  format: TextureFormat.r8g8b8a8UNormInt,
-                  pixels: baseBytes,
-                )
-                .backend
-            as CpuTexture,
-        SamplerDescriptor.trilinearRepeat,
-      );
+    final withChain = BoundTexture(
+      device
+              .createTextureFromPixels(
+                width: _size,
+                height: _size,
+                format: TextureFormat.r8g8b8a8UNormInt,
+                pixels: baseBytes,
+                mipLevels: mipLevels,
+              )
+              .backend
+          as CpuTexture,
+      SamplerDescriptor.trilinearRepeat,
+    );
+    final withoutChain = BoundTexture(
+      device
+              .createTextureFromPixels(
+                width: _size,
+                height: _size,
+                format: TextureFormat.r8g8b8a8UNormInt,
+                pixels: baseBytes,
+              )
+              .backend
+          as CpuTexture,
+      SamplerDescriptor.trilinearRepeat,
+    );
 
-      // The whole texture in one pixel — as distant as a footprint gets, the
-      // same value `mip_sampling_test.dart` uses for "reads a small level".
-      const noiseThreshold = 12.0; // out of 255
-      final distant = withChain.sample(0.5, 0.5, du: 1.0, dv: 1.0);
-      expect(
-        (distant.x * 255 - trueR).abs(),
-        lessThan(noiseThreshold),
-        reason: 'red',
-      );
-      expect(
-        (distant.y * 255 - trueG).abs(),
-        lessThan(noiseThreshold),
-        reason: 'green',
-      );
-      expect(
-        (distant.z * 255 - trueB).abs(),
-        lessThan(noiseThreshold),
-        reason: 'blue',
-      );
+    // The whole texture in one pixel — as distant as a footprint gets, the
+    // same value `mip_sampling_test.dart` uses for "reads a small level".
+    const noiseThreshold = 12.0; // out of 255
+    final distant = withChain.sample(0.5, 0.5, du: 1.0, dv: 1.0);
+    expect(
+      (distant.x * 255 - trueR).abs(),
+      lessThan(noiseThreshold),
+      reason: 'red',
+    );
+    expect(
+      (distant.y * 255 - trueG).abs(),
+      lessThan(noiseThreshold),
+      reason: 'green',
+    );
+    expect(
+      (distant.z * 255 - trueB).abs(),
+      lessThan(noiseThreshold),
+      reason: 'blue',
+    );
 
-      // The point this chain exists to fix: without one, a distant sample is
-      // whichever texel (or bilinear blend of four) sits under this UV, not
-      // the image's average — and for random noise that is usually far from
-      // it, well past the same threshold the chain stays inside of.
-      final noChain = withoutChain.sample(0.5, 0.5, du: 1.0, dv: 1.0);
-      final noChainError = [
-        (noChain.x * 255 - trueR).abs(),
-        (noChain.y * 255 - trueG).abs(),
-        (noChain.z * 255 - trueB).abs(),
-      ].reduce(max);
-      expect(
-        noChainError,
-        greaterThan(noiseThreshold),
-        reason:
-            'a base-level read this far from the average is exactly what a '
-            'chain is for — if this ever fails, the fixture stopped being '
-            'noisy enough to tell the two apart',
-      );
-    },
-  );
+    // The point this chain exists to fix: without one, a distant sample is
+    // whichever texel (or bilinear blend of four) sits under this UV, not
+    // the image's average — and for random noise that is usually far from
+    // it, well past the same threshold the chain stays inside of.
+    final noChain = withoutChain.sample(0.5, 0.5, du: 1.0, dv: 1.0);
+    final noChainError = [
+      (noChain.x * 255 - trueR).abs(),
+      (noChain.y * 255 - trueG).abs(),
+      (noChain.z * 255 - trueB).abs(),
+    ].reduce(max);
+    expect(
+      noChainError,
+      greaterThan(noiseThreshold),
+      reason:
+          'a base-level read this far from the average is exactly what a '
+          'chain is for — if this ever fails, the fixture stopped being '
+          'noisy enough to tell the two apart',
+    );
+  });
 }
 
 /// The mean red, green and blue of an image, each 0 to 255.

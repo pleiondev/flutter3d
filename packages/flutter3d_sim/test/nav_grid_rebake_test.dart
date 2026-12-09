@@ -87,11 +87,9 @@ void main() {
     test('the $name broken where it breaks: the whole bake', () {
       final level = Level.fromJson(
         jsonDecode(
-              File(
-                '../../apps/flutter3d_demo_dungeon/assets/levels/$name.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, Object?>,
+          File('../../apps/flutter3d_demo_dungeon/assets/levels/$name.json')
+              .readAsStringSync(),
+        ) as Map<String, Object?>,
       );
       // A box through the middle of the level, wherever that is.
       final grid = NavGrid.bake(expandRecipes(level).brushes, cellSize: 0.25);

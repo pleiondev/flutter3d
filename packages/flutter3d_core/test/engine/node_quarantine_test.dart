@@ -162,9 +162,8 @@ void main() {
     final it = _stage();
     final glow = _Glow();
     final reader = _UsesGlow();
-    PluginTestHost(
-      registries: <PluginRegistry>[it.renderer.renderSteps],
-    ).install(<Flutter3dPlugin>[_Acme(glow)]);
+    PluginTestHost(registries: <PluginRegistry>[it.renderer.renderSteps])
+        .install(<Flutter3dPlugin>[_Acme(glow)]);
     // The application's nodes at an anchor come before the plugins', so a
     // reader of the glow says it runs after it.
     it.renderer.renderSteps.addNode(
@@ -209,9 +208,8 @@ void main() {
         'frame goes on${throwsInSetup ? ' (its setup throws)' : ''}', () {
       final it = _stage();
       final node = _Misdeclared();
-      PluginTestHost(
-        registries: <PluginRegistry>[it.renderer.renderSteps],
-      ).install(<Flutter3dPlugin>[_Acme(node)]);
+      PluginTestHost(registries: <PluginRegistry>[it.renderer.renderSteps])
+          .install(<Flutter3dPlugin>[_Acme(node)]);
       // Declared well when it was added, and refused only now.
       node.throwsInSetup = throwsInSetup;
 

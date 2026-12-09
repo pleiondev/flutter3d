@@ -20,9 +20,8 @@ void main() {
 
   test('an .f3d splits into parts that add up to the file, the images and '
       'meshes measured as the reader sees them', () {
-    final bytes = File(
-      '../flutter3d_core/test/fixtures/v2/everything.f3d',
-    ).readAsBytesSync();
+    final bytes = File('../flutter3d_core/test/fixtures/v2/everything.f3d')
+        .readAsBytesSync();
     final size = AssetSize.ofF3d(
       path: 'everything.f3d',
       source: 'everything.glb',

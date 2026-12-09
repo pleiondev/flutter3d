@@ -339,9 +339,8 @@ final class _Scan extends RecursiveAstVisitor<void> {
       }
     }
     final lineStart = _lineStart(start);
-    final indent = RegExp(
-      r'^[ \t]*',
-    ).stringMatch(source.substring(lineStart, start))!;
+    final indent = RegExp(r'^[ \t]*')
+        .stringMatch(source.substring(lineStart, start))!;
     return MigrationEdit(
       lineStart,
       0,
@@ -367,10 +366,9 @@ final class _Scan extends RecursiveAstVisitor<void> {
       for (final rule in throwers[name] ?? const <MigrationRule>[]) {
         if (_callMatches(node, rule)) _nullToThrow(node, rule);
       }
-      if (node.parent case MethodInvocation(
-        :final methodName,
-        :final argumentList,
-      ) when methodName == node) {
+      if (node.parent
+          case MethodInvocation(:final methodName, :final argumentList)
+          when methodName == node) {
         for (final rule in regroups[name] ?? const <MigrationRule>[]) {
           if (_callMatches(node, rule)) _regroup(argumentList, rule);
         }
@@ -382,17 +380,17 @@ final class _Scan extends RecursiveAstVisitor<void> {
         }
       }
       // `Old()` with no `new` or `const`, where `Old` is no name at all.
-      if (node.parent case MethodInvocation(
-        :final methodName,
-        target: null,
-      ) when methodName == node && node.element == null) {
+      if (node.parent case MethodInvocation(:final methodName, target: null)
+          when methodName == node && node.element == null) {
         _renameClass(node.token, node);
       }
       // `engine.Old()`, the same under an import prefix.
-      if (node.parent case MethodInvocation(
-        :final methodName,
-        target: SimpleIdentifier(element: final PrefixElement prefix),
-      ) when methodName == node && node.element == null) {
+      if (node.parent
+          case MethodInvocation(
+            :final methodName,
+            target: SimpleIdentifier(element: final PrefixElement prefix),
+          )
+          when methodName == node && node.element == null) {
         _renameClass(node.token, node, prefix: prefix.name);
       }
       if (arguments[name] case final rules?) _readOfOldType(node, rules);
@@ -736,9 +734,9 @@ final class _Scan extends RecursiveAstVisitor<void> {
     // A call with fewer arguments than the template reads is not the old
     // call: `tool.run(call)` is 1.0's one-object call where the rewrite is
     // of `tool.run(session, arguments)`, and is left as it is.
-    final reads = RegExp(
-      r'\{(\d+)\}',
-    ).allMatches(text).map((Match m) => int.parse(m.group(1)!));
+    final reads = RegExp(r'\{(\d+)\}')
+        .allMatches(text)
+        .map((Match m) => int.parse(m.group(1)!));
     if (argumentList != null &&
         reads.isNotEmpty &&
         args.length <= reads.reduce((int a, int b) => a > b ? a : b)) {
@@ -1593,9 +1591,9 @@ final class _Scan extends RecursiveAstVisitor<void> {
     for (final MapEntry(key: package, value: uses) in _internalUses.entries) {
       final names = uses.keys.toList();
       final first = uses.values.first;
-      final since = RegExp(
-        r'since (\S+)\.$',
-      ).firstMatch(first.message)?.group(1);
+      final since = RegExp(r'since (\S+)\.$')
+          .firstMatch(first.message)
+          ?.group(1);
       final instead = <String>{for (final r in uses.values) ?r.instead};
       final one = names.length == 1;
       final listed = one
@@ -2187,9 +2185,8 @@ final class _Scan extends RecursiveAstVisitor<void> {
         MethodDeclaration(:final returnType?) => returnType.type,
         // A closure: the return type of the function type its place asks
         // for (a builder passed for a `FrameSubject Function()`).
-        final FunctionExpression closure => switch (_parameterOf(
-          closure,
-        )?.type) {
+        final FunctionExpression closure => switch (_parameterOf(closure)
+            ?.type) {
           final FunctionType function => function.returnType,
           _ => null,
         },
@@ -3318,9 +3315,10 @@ final class _Scan extends RecursiveAstVisitor<void> {
   /// aside.
   static bool _madeBy(String template, String text) {
     String bare(String s) => s.replaceAll(RegExp(r'\s+'), '');
-    final pattern = bare(
-      template,
-    ).split('{value}').map(RegExp.escape).join(r'[\s\S]*');
+    final pattern = bare(template)
+        .split('{value}')
+        .map(RegExp.escape)
+        .join(r'[\s\S]*');
     return RegExp('^$pattern\$').hasMatch(bare(text));
   }
 
@@ -3617,9 +3615,9 @@ final class _Scan extends RecursiveAstVisitor<void> {
     final bodyText = _text(body);
     final taken = <String>{
       for (final (name, _) in reads) name,
-      ...RegExp(
-        r'[A-Za-z_$][\w$]*',
-      ).allMatches(bodyText).map((Match m) => m.group(0)!),
+      ...RegExp(r'[A-Za-z_$][\w$]*')
+          .allMatches(bodyText)
+          .map((Match m) => m.group(0)!),
     };
     // The hook's own name for its context first, so the override does not
     // rename the parameter it overrides.
@@ -3633,9 +3631,8 @@ final class _Scan extends RecursiveAstVisitor<void> {
     // any other; a `.` before it is another object's member.
     final used = <(String, String)>[
       for (final (name, field) in reads)
-        if (RegExp(
-          '(?<![\\w.])${RegExp.escape(name)}(?![\\w\$])',
-        ).hasMatch(bodyText))
+        if (RegExp('(?<![\\w.])${RegExp.escape(name)}(?![\\w\$])')
+            .hasMatch(bodyText))
           (name, field),
     ];
     final indent = '${_indentOf(node.offset)}  ';
@@ -3761,9 +3758,9 @@ final class _Scan extends RecursiveAstVisitor<void> {
       offset == 0 ? 0 : source.lastIndexOf('\n', offset - 1) + 1;
 
   /// The whitespace the line holding [offset] starts with.
-  String _indentOf(int offset) => RegExp(
-    r'^[ \t]*',
-  ).stringMatch(source.substring(_lineStart(offset), offset))!;
+  String _indentOf(int offset) =>
+      RegExp(r'^[ \t]*')
+          .stringMatch(source.substring(_lineStart(offset), offset))!;
 
   /// [text]'s lines after its first, moved right by [by].
   static String _reindent(String text, String by) =>

@@ -65,67 +65,60 @@ void main() {
     return (did: result.isError != true, says: (content as TextContent).text);
   }
 
-  test(
-    "somebody else's table: imported, renamed, given a level of detail, exported again",
-    () async {
-      // Into the session's project first: its file tools read nothing
-      // outside it.
-      File(
-        'test/model/fixtures/table.glb',
-      ).copySync('${workspace.path}/table.glb');
-      final imported = await call('import', <String, Object?>{
-        'from': 'table.glb',
-      });
-      expect(imported.did, isTrue, reason: imported.says);
+  test("somebody else's table: imported, renamed, given a level of detail, exported again", () async {
+    // Into the session's project first: its file tools read nothing
+    // outside it.
+    File('test/model/fixtures/table.glb')
+        .copySync('${workspace.path}/table.glb');
+    final imported = await call('import', <String, Object?>{
+      'from': 'table.glb',
+    });
+    expect(imported.did, isTrue, reason: imported.says);
 
-      final listing = await call('list');
-      // The same five objects `agent_builds_a_table_test.dart` built —
-      // arriving as a caller who never ran that test would see them.
-      expect(listing.says, contains('top'));
-      expect(listing.says, contains('leg 1'));
-      expect(listing.says, contains('leg 4'));
-      expect(session.project.objects, hasLength(5));
-      expect(session.project.materials, hasLength(1));
-      expect(session.project.materials.single.surface.name, 'oak');
+    final listing = await call('list');
+    // The same five objects `agent_builds_a_table_test.dart` built —
+    // arriving as a caller who never ran that test would see them.
+    expect(listing.says, contains('top'));
+    expect(listing.says, contains('leg 1'));
+    expect(listing.says, contains('leg 4'));
+    expect(session.project.objects, hasLength(5));
+    expect(session.project.materials, hasLength(1));
+    expect(session.project.materials.single.surface.name, 'oak');
 
-      // An edit an agent makes to somebody else's asset, not to one it
-      // built itself: rename the top, and give it a level of detail — the
-      // table might be one prop among many in a scene, and most of them
-      // will be far from the camera.
-      final tableTop = session.project.objects.firstWhere(
-        (o) => o.name == 'top',
-      );
-      final renamed = await call('rename', <String, Object?>{
-        'id': tableTop.id,
-        'to': 'coffee table top',
-      });
-      expect(renamed.did, isTrue, reason: renamed.says);
+    // An edit an agent makes to somebody else's asset, not to one it
+    // built itself: rename the top, and give it a level of detail — the
+    // table might be one prop among many in a scene, and most of them
+    // will be far from the camera.
+    final tableTop = session.project.objects.firstWhere((o) => o.name == 'top');
+    final renamed = await call('rename', <String, Object?>{
+      'id': tableTop.id,
+      'to': 'coffee table top',
+    });
+    expect(renamed.did, isTrue, reason: renamed.says);
 
-      final lod = await call('addLod', <String, Object?>{
-        'id': tableTop.id,
-        'ratio': 0.4,
-        'maxScreenFraction': 0.15,
-      });
-      expect(lod.did, isTrue, reason: lod.says);
-      expect(session.project[tableTop.id]!.lods, hasLength(1));
+    final lod = await call('addLod', <String, Object?>{
+      'id': tableTop.id,
+      'ratio': 0.4,
+      'maxScreenFraction': 0.15,
+    });
+    expect(lod.did, isTrue, reason: lod.says);
+    expect(session.project[tableTop.id]!.lods, hasLength(1));
 
-      // Shipped back out — the whole point of bringing it in.
-      final exported = await call('export', <String, Object?>{
-        'to': '${workspace.path}/coffee_table.glb',
-      });
-      expect(exported.did, isTrue, reason: exported.says);
+    // Shipped back out — the whole point of bringing it in.
+    final exported = await call('export', <String, Object?>{
+      'to': '${workspace.path}/coffee_table.glb',
+    });
+    expect(exported.did, isTrue, reason: exported.says);
 
-      final bytes = await File(
-        '${workspace.path}/coffee_table.glb',
-      ).readAsBytes();
-      final decoded = await GltfLoader().load(bytes);
-      // Five surfaces still, the material still one shared row, and the
-      // edited object's new name carried all the way to the file a caller
-      // downstream — a game engine, another tool — would actually open.
-      expect(decoded.surfaces, hasLength(5));
-      expect(decoded.materials, hasLength(1));
-      expect(decoded.materials.single.name, 'oak');
-      expect(decoded.nodes.map((n) => n.name), contains('coffee table top'));
-    },
-  );
+    final bytes = await File('${workspace.path}/coffee_table.glb')
+        .readAsBytes();
+    final decoded = await GltfLoader().load(bytes);
+    // Five surfaces still, the material still one shared row, and the
+    // edited object's new name carried all the way to the file a caller
+    // downstream — a game engine, another tool — would actually open.
+    expect(decoded.surfaces, hasLength(5));
+    expect(decoded.materials, hasLength(1));
+    expect(decoded.materials.single.name, 'oak');
+    expect(decoded.nodes.map((n) => n.name), contains('coffee table top'));
+  });
 }

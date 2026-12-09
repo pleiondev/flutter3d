@@ -10,9 +10,9 @@ import 'package:test/test.dart';
 /// itself, and every text in `invalid` is refused with a sentence that says
 /// what is wrong.
 void main() {
-  final fixture =
-      jsonDecode(File('test/fixtures/references.json').readAsStringSync())
-          as Map<String, Object?>;
+  final fixture = jsonDecode(
+    File('test/fixtures/references.json').readAsStringSync(),
+  ) as Map<String, Object?>;
 
   group('a valid reference', () {
     for (final entry in (fixture['valid']! as List).cast<Map>()) {

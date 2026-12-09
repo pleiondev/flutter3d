@@ -1,4 +1,5 @@
 import 'package:flutter3d_physics/flutter3d_physics.dart';
+
 import 'mechanism.dart';
 
 /// A panel on a wall that fires its target when the player presses use.

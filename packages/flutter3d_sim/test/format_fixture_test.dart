@@ -276,9 +276,8 @@ void main() {
 
     test('a sidecar from the future is refused, naming the cure', () {
       final newer = Uint8List.fromList(bytes(1));
-      ByteData.sublistView(
-        newer,
-      ).setUint32(4, Lightmap.formatVersion + 1, Endian.little);
+      ByteData.sublistView(newer)
+          .setUint32(4, Lightmap.formatVersion + 1, Endian.little);
 
       // Mutation: drop the upper bound and a newer layout's texels are read
       // as RGBM.

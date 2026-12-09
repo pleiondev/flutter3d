@@ -263,9 +263,9 @@ class StartScreen extends StatelessWidget {
             children: <Widget>[
               Checkbox(
                 value: !showAtLaunch,
-                onChanged: (bool? ticked) => Navigator.of(
-                  context,
-                ).pop(ShowAtLaunchChoice(ticked != true)),
+                onChanged: (bool? ticked) =>
+                    Navigator.of(context)
+                        .pop(ShowAtLaunchChoice(ticked != true)),
               ),
               const Text("Don't show this at launch"),
               const SizedBox(width: 12),

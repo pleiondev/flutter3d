@@ -31,8 +31,7 @@ Level _twinLevel() => Level.fromJson(
      ]}
   ]
 }
-''')
-      as Map<String, Object?>,
+''') as Map<String, Object?>,
 );
 
 void main() {
@@ -71,8 +70,7 @@ void main() {
   {"type": "edu_step", "name": "s", "at": [0,0,0],
    "bindings": [{"source": "nowhere", "path": "x", "target": "a.b"}]}
 ]}
-''')
-            as Map<String, Object?>,
+''') as Map<String, Object?>,
       );
       final resolved = resolveBindings(
         level.named('s')!,

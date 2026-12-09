@@ -24,15 +24,14 @@ void main() {
     expect(device.platformImageKinds, isEmpty);
     expect(device.takesPlatformImage('anything'), isTrue);
     final target =
-        FakeBackend(
-          extraFeatures: <DeviceFeature>[DeviceFeature.textureWrites],
-        ).createTexture(
-          const TextureDescriptor(
-            width: 2,
-            height: 2,
-            format: TextureFormat.r8g8b8a8UNormInt,
-          ),
-        );
+        FakeBackend(extraFeatures: <DeviceFeature>[DeviceFeature.textureWrites])
+            .createTexture(
+              const TextureDescriptor(
+                width: 2,
+                height: 2,
+                format: TextureFormat.r8g8b8a8UNormInt,
+              ),
+            );
     expect(
       () => device.overwriteFromPlatformImage(
         target,

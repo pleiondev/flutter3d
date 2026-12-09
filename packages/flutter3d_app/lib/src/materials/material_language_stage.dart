@@ -64,9 +64,8 @@ final class MaterialProgramStage extends CpuFragmentShader {
     // metal-rough stage with the material's injection points filled, as the
     // emitted stage is `pbr.frag` with its hooks defined.
     if (program.isStandard) {
-      return PbrShader.hooked(
-        _StandardHooks(program, bindings, c),
-      ).run(v, bindings, c);
+      return PbrShader.hooked(_StandardHooks(program, bindings, c))
+          .run(v, bindings, c);
     }
     final s = readSurface(v, bindings, c);
     // Null is the GLSL's `discard`, which `ReadSurface` performs for a masked

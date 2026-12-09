@@ -39,9 +39,13 @@ void main() {
   final catalog = MaterialCatalog.builtIn();
   final copper = catalog.byId('f3d.copper')!.optical!.metalReflectance!;
 
-  RenderMaterial drawn(Level level, {MaterialCatalog? materials}) => LevelScene(
-    materials: materials,
-  ).build(level, device: device).batches.single.node.material;
+  RenderMaterial drawn(Level level, {MaterialCatalog? materials}) =>
+      LevelScene(materials: materials)
+          .build(level, device: device)
+          .batches
+          .single
+          .node
+          .material;
 
   test('a metal named by id is drawn as that metal', () {
     // Mutation: drop `substance:` from the `materialFrom` call in

@@ -18,9 +18,8 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
-final _accurate = ClothSettings.of(
-  WorldProperties.standard,
-).copyWith(profile: SimulationProfile.accurate);
+final _accurate = ClothSettings.of(WorldProperties.standard)
+    .copyWith(profile: SimulationProfile.accurate);
 
 void main() {
   test('a falling sheet keeps every edge its length', () {

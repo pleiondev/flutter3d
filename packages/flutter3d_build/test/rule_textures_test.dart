@@ -23,9 +23,8 @@ void _writeTexturedQuad(Directory into, String name) {
     'vt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\n'
     'f 1/1 2/2 3/3\nf 1/1 3/3 4/4\n',
   );
-  File(
-    '${into.path}/$name.mtl',
-  ).writeAsStringSync('newmtl skin\nKd 1 1 1\nmap_Kd $name.png\n');
+  File('${into.path}/$name.mtl')
+      .writeAsStringSync('newmtl skin\nKd 1 1 1\nmap_Kd $name.png\n');
   final texture = img.Image(width: 16, height: 16);
   for (final pixel in texture) {
     pixel
@@ -130,9 +129,9 @@ rules:
         textures: TextureFamily.none,
         log: _quiet(),
       );
-      final written =
-          jsonDecode(File('$generated/$assetSizesFileName').readAsStringSync())
-              as Map<String, Object?>;
+      final written = jsonDecode(
+        File('$generated/$assetSizesFileName').readAsStringSync(),
+      ) as Map<String, Object?>;
       expect(written['totalBytes'], report.totalBytes);
       final families = written['textureBytesByFamily']! as Map<String, Object?>;
       expect(families.keys, unorderedEquals(<String>['astc', 'none']));

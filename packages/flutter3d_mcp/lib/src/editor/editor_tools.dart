@@ -731,8 +731,7 @@ List<EditorTool> get _playTools => <EditorTool>[
       inputSchema: ObjectSchema(
         properties: <String, Schema>{
           'device': StringSchema(
-            description:
-                'an id play.devices lists; leave out for the tool\'s own choice',
+            description: 'an id play.devices lists; leave out for the tool\'s own choice',
           ),
         },
       ),

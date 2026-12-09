@@ -247,21 +247,18 @@ void main() {
     );
   });
 
-  test(
-    'a cube face drops the casters it cannot see, and keeps the tile',
-    () async {
-      // The other shadow path, and the one where the omission cost most: a cube
-      // face is a ninety-degree frustum reaching as far as the light's range, so
-      // it holds a small corner of any level, and the loop ran six times a light.
-      final culled = await _pointFrame();
-      final uncut = await _pointFrame(culled: false);
+  test('a cube face drops the casters it cannot see, and keeps the tile', () async {
+    // The other shadow path, and the one where the omission cost most: a cube
+    // face is a ninety-degree frustum reaching as far as the light's range, so
+    // it holds a small corner of any level, and the loop ran six times a light.
+    final culled = await _pointFrame();
+    final uncut = await _pointFrame(culled: false);
 
-      expect(
-        culled.shadowDraws,
-        lessThan(uncut.shadowDraws),
-        reason: 'every face still recorded every caster',
-      );
-      expect(culled.pixels, uncut.pixels);
-    },
-  );
+    expect(
+      culled.shadowDraws,
+      lessThan(uncut.shadowDraws),
+      reason: 'every face still recorded every caster',
+    );
+    expect(culled.pixels, uncut.pixels);
+  });
 }

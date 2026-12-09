@@ -123,11 +123,9 @@ $face
       }
     });
 
-    test(
-      'shares vertices between faces that reference the same triple',
-      () async {
-        final document = await ObjLoader().load(
-          obj('''
+    test('shares vertices between faces that reference the same triple', () async {
+      final document = await ObjLoader().load(
+        obj('''
 v 0 0 0
 v 1 0 0
 v 1 1 0
@@ -135,13 +133,12 @@ v 0 1 0
 f 1 2 3
 f 1 3 4
 '''),
-        );
-        final mesh = document.surfaces.single.mesh;
-        // Four positions, two triangles: the shared edge must not be duplicated.
-        expect(mesh.vertexCount, 4);
-        expect(mesh.triangleCount, 2);
-      },
-    );
+      );
+      final mesh = document.surfaces.single.mesh;
+      // Four positions, two triangles: the shared edge must not be duplicated.
+      expect(mesh.vertexCount, 4);
+      expect(mesh.triangleCount, 2);
+    });
 
     test('splits a vertex when its texcoord differs', () async {
       final document = await ObjLoader().load(

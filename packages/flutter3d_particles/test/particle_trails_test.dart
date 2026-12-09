@@ -161,9 +161,9 @@ void main() {
       ),
     );
     final frame = device.readHdrPixels(result.frame);
-    double column(int x) => <double>[
-      for (var y = 0; y < height; y++) frame[(y * width + x) * 4],
-    ].reduce(math.max);
+    double column(int x) =>
+        <double>[for (var y = 0; y < height; y++) frame[(y * width + x) * 4]]
+            .reduce(math.max);
     // x = ±2 m is 16 pixels either side of the middle.
     expect(column(width ~/ 2 - 16), greaterThan(0.3), reason: 'left streak');
     expect(column(width ~/ 2 + 16), greaterThan(0.3), reason: 'right streak');

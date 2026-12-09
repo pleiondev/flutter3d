@@ -133,117 +133,120 @@ void main() {
     expect(refused.says, contains('.glb'));
   });
 
-  test('a table, built, painted, checked, saved, exported and undone', () async {
-    // The top, on the grid, one metre off the floor.
-    final top = await call('addPrimitive', <String, Object?>{
-      'kind': 'box',
-      'size': 1.2,
-      'at': <double>[0, 1.0, 0],
-    });
-    expect(top.did, isTrue, reason: top.says);
-    await call('rename', <String, Object?>{'id': 1, 'to': 'top'});
-
-    // Four legs, one cylinder each, at the corners.
-    const corners = <List<double>>[
-      <double>[0.5, 0.5, 0.5],
-      <double>[-0.5, 0.5, 0.5],
-      <double>[0.5, 0.5, -0.5],
-      <double>[-0.5, 0.5, -0.5],
-    ];
-    for (var i = 0; i < corners.length; i++) {
-      final leg = await call('addPrimitive', <String, Object?>{
-        'kind': 'cylinder',
-        'size': 0.1,
-        'segments': 12,
-        'at': corners[i],
+  test(
+    'a table, built, painted, checked, saved, exported and undone',
+    () async {
+      // The top, on the grid, one metre off the floor.
+      final top = await call('addPrimitive', <String, Object?>{
+        'kind': 'box',
+        'size': 1.2,
+        'at': <double>[0, 1.0, 0],
       });
-      expect(leg.did, isTrue, reason: leg.says);
-      await call('rename', <String, Object?>{
-        'id': 2 + i,
-        'to': 'leg ${i + 1}',
+      expect(top.did, isTrue, reason: top.says);
+      await call('rename', <String, Object?>{'id': 1, 'to': 'top'});
+
+      // Four legs, one cylinder each, at the corners.
+      const corners = <List<double>>[
+        <double>[0.5, 0.5, 0.5],
+        <double>[-0.5, 0.5, 0.5],
+        <double>[0.5, 0.5, -0.5],
+        <double>[-0.5, 0.5, -0.5],
+      ];
+      for (var i = 0; i < corners.length; i++) {
+        final leg = await call('addPrimitive', <String, Object?>{
+          'kind': 'cylinder',
+          'size': 0.1,
+          'segments': 12,
+          'at': corners[i],
+        });
+        expect(leg.did, isTrue, reason: leg.says);
+        await call('rename', <String, Object?>{
+          'id': 2 + i,
+          'to': 'leg ${i + 1}',
+        });
+      }
+
+      final listing = await call('list');
+      // `ux-19` widened the row: the kind is followed by the version, and the
+      // place the object actually landed comes after it, so that an agent
+      // that has just built five things does not have to guess where any of
+      // them went.
+      expect(listing.says, contains('1 top (parametric, v'));
+      expect(listing.says, contains('5 leg 4 (parametric, v'));
+      expect(listing.says, contains('at -0.500 0.500 -0.500'));
+
+      // Paint every object with one wood material.
+      final material = await call('addMaterial', <String, Object?>{
+        'materialName': 'oak',
       });
-    }
+      expect(material.did, isTrue, reason: material.says);
+      for (var id = 1; id <= 5; id++) {
+        final painted = await call('assignMaterial', <String, Object?>{
+          'id': id,
+          'to': 0,
+        });
+        expect(painted.did, isTrue, reason: painted.says);
+      }
 
-    final listing = await call('list');
-    // `ux-19` widened the row: the kind is followed by the version, and the
-    // place the object actually landed comes after it, so that an agent
-    // that has just built five things does not have to guess where any of
-    // them went.
-    expect(listing.says, contains('1 top (parametric, v'));
-    expect(listing.says, contains('5 leg 4 (parametric, v'));
-    expect(listing.says, contains('at -0.500 0.500 -0.500'));
+      expect((await call('check')).says, 'no issues');
 
-    // Paint every object with one wood material.
-    final material = await call('addMaterial', <String, Object?>{
-      'materialName': 'oak',
-    });
-    expect(material.did, isTrue, reason: material.says);
-    for (var id = 1; id <= 5; id++) {
-      final painted = await call('assignMaterial', <String, Object?>{
-        'id': id,
-        'to': 0,
+      final saved = await call('save');
+      expect(saved.did, isTrue, reason: saved.says);
+      expect(
+        File(started).readAsBytesSync(),
+        File('test/model/fixtures/table.f3dproj').readAsBytesSync(),
+        reason:
+            'the project written after this scenario is not the one in '
+            'test/model/fixtures. If the change was meant, copy the new file over '
+            'the fixture and read the diff before you do',
+      );
+
+      final exportedF3d = await call('export', <String, Object?>{
+        'to': '${workspace.path}/table.f3d',
       });
-      expect(painted.did, isTrue, reason: painted.says);
-    }
+      expect(exportedF3d.did, isTrue, reason: exportedF3d.says);
+      expect(
+        File('${workspace.path}/table.f3d').readAsBytesSync(),
+        File('test/model/fixtures/table.f3d').readAsBytesSync(),
+      );
 
-    expect((await call('check')).says, 'no issues');
+      final exportedObj = await call('export', <String, Object?>{
+        'to': '${workspace.path}/table.obj',
+      });
+      expect(exportedObj.did, isTrue, reason: exportedObj.says);
+      expect(
+        File('${workspace.path}/table.obj').readAsStringSync(),
+        File('test/model/fixtures/table.obj').readAsStringSync(),
+      );
+      expect(
+        File('${workspace.path}/table.mtl').readAsStringSync(),
+        File('test/model/fixtures/table.mtl').readAsStringSync(),
+      );
 
-    final saved = await call('save');
-    expect(saved.did, isTrue, reason: saved.says);
-    expect(
-      File(started).readAsBytesSync(),
-      File('test/model/fixtures/table.f3dproj').readAsBytesSync(),
-      reason:
-          'the project written after this scenario is not the one in '
-          'test/model/fixtures. If the change was meant, copy the new file over '
-          'the fixture and read the diff before you do',
-    );
+      final exportedGlb = await call('export', <String, Object?>{
+        'to': '${workspace.path}/table.glb',
+      });
+      expect(exportedGlb.did, isTrue, reason: exportedGlb.says);
+      expect(
+        File('${workspace.path}/table.glb').readAsBytesSync(),
+        File('test/model/fixtures/table.glb').readAsBytesSync(),
+      );
 
-    final exportedF3d = await call('export', <String, Object?>{
-      'to': '${workspace.path}/table.f3d',
-    });
-    expect(exportedF3d.did, isTrue, reason: exportedF3d.says);
-    expect(
-      File('${workspace.path}/table.f3d').readAsBytesSync(),
-      File('test/model/fixtures/table.f3d').readAsBytesSync(),
-    );
+      final wroteJournal = await call('journal', <String, Object?>{
+        'to': '${workspace.path}/table.jsonl',
+      });
+      expect(wroteJournal.did, isTrue, reason: wroteJournal.says);
+      expect(
+        File('${workspace.path}/table.jsonl').readAsStringSync(),
+        File('test/model/fixtures/table.jsonl').readAsStringSync(),
+      );
 
-    final exportedObj = await call('export', <String, Object?>{
-      'to': '${workspace.path}/table.obj',
-    });
-    expect(exportedObj.did, isTrue, reason: exportedObj.says);
-    expect(
-      File('${workspace.path}/table.obj').readAsStringSync(),
-      File('test/model/fixtures/table.obj').readAsStringSync(),
-    );
-    expect(
-      File('${workspace.path}/table.mtl').readAsStringSync(),
-      File('test/model/fixtures/table.mtl').readAsStringSync(),
-    );
-
-    final exportedGlb = await call('export', <String, Object?>{
-      'to': '${workspace.path}/table.glb',
-    });
-    expect(exportedGlb.did, isTrue, reason: exportedGlb.says);
-    expect(
-      File('${workspace.path}/table.glb').readAsBytesSync(),
-      File('test/model/fixtures/table.glb').readAsBytesSync(),
-    );
-
-    final wroteJournal = await call('journal', <String, Object?>{
-      'to': '${workspace.path}/table.jsonl',
-    });
-    expect(wroteJournal.did, isTrue, reason: wroteJournal.says);
-    expect(
-      File('${workspace.path}/table.jsonl').readAsStringSync(),
-      File('test/model/fixtures/table.jsonl').readAsStringSync(),
-    );
-
-    // Undo the last paint and put it back.
-    final back = await call('undo');
-    expect(back.did, isTrue);
-    expect(back.says, contains('assign a material'));
-    final again = await call('redo');
-    expect(again.did, isTrue);
-  });
+      // Undo the last paint and put it back.
+      final back = await call('undo');
+      expect(back.did, isTrue);
+      expect(back.says, contains('assign a material'));
+      final again = await call('redo');
+      expect(again.did, isTrue);
+    },
+  );
 }

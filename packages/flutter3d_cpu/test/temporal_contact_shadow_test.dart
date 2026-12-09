@@ -42,7 +42,9 @@ final class _ShadowProbe extends RenderNode {
 
   @override
   void execute(RenderFrame frame) {
-    last = _device.readHdrPixels(frame.resources.texture(FrameResourceIds.contactShadow));
+    last = _device.readHdrPixels(
+      frame.resources.texture(FrameResourceIds.contactShadow),
+    );
     frame.resources.provide(
       FrameResourceIds.frame,
       frame.resources.texture(FrameResourceIds.frame),
@@ -161,7 +163,10 @@ void main() {
       views: <CameraView>[it.view],
       settings: _settings(temporal: false),
     );
-    expect(result.passes.map((p) => p.name), isNot(contains('contact shadow history')));
+    expect(
+      result.passes.map((p) => p.name),
+      isNot(contains('contact shadow history')),
+    );
   });
 }
 

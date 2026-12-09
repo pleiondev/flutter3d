@@ -85,9 +85,9 @@ void main() {
     expect(RenderMaterial().occlusionAffects, OcclusionAffects.both);
     expect(SurfaceMaterial().occlusionAffects, OcclusionAffects.both);
     expect(
-      RenderMaterial(
-        occlusionAffects: OcclusionAffects.direct,
-      ).copy().occlusionAffects,
+      RenderMaterial(occlusionAffects: OcclusionAffects.direct)
+          .copy()
+          .occlusionAffects,
       OcclusionAffects.direct,
     );
     expect(OcclusionAffects.byName('indirect'), OcclusionAffects.indirect);

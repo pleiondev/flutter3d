@@ -361,15 +361,13 @@ final class ShaderDiagnostic {
         case final m?) {
       return (int.parse(m[1]!), null, m[2]!.trim());
     }
-    if (RegExp(
-          r'^\d+:(\d+)\((\d+)\):\s*(?:error|warning):\s*(.*)$',
-        ).firstMatch(said)
+    if (RegExp(r'^\d+:(\d+)\((\d+)\):\s*(?:error|warning):\s*(.*)$')
+            .firstMatch(said)
         case final m?) {
       return (int.parse(m[1]!), int.parse(m[2]!), m[3]!.trim());
     }
-    if (RegExp(
-          r'^.*?:(\d+):(\d+):?\s+(?:(?:error|warning)\s*:\s*)?(.*)$',
-        ).firstMatch(said)
+    if (RegExp(r'^.*?:(\d+):(\d+):?\s+(?:(?:error|warning)\s*:\s*)?(.*)$')
+            .firstMatch(said)
         case final m?) {
       return (int.parse(m[1]!), int.parse(m[2]!), m[3]!.trim());
     }

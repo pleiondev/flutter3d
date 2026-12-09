@@ -10,13 +10,12 @@ import 'ring_track.dart';
 /// lines it up.
 RestorableRun _run(InputState input, {int rivals = 0}) =>
     RacingHeadlessGame(track: ringTrack(), rivals: rivals).start(
-          HeadlessStart(
-            level: Level(name: 'ring'),
-            world: CollisionWorld(),
-            input: input,
-          ),
-        )
-        as RestorableRun;
+      HeadlessStart(
+        level: Level(name: 'ring'),
+        world: CollisionWorld(),
+        input: input,
+      ),
+    ) as RestorableRun;
 
 void main() {
   group('RacingPlugin', () {

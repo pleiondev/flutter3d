@@ -162,9 +162,8 @@ void main() {
         '{"code":"ABCDEFG","address":"ff","status":"pending"}',
       );
 
-      final answer = await _service(
-        wire,
-      ).share(ShareBundle(game: 'walk', level: _level(), run: _run()));
+      final answer = await _service(wire)
+          .share(ShareBundle(game: 'walk', level: _level(), run: _run()));
 
       final request = wire.sent.single;
       expect(request.method, 'POST');
@@ -239,9 +238,8 @@ void main() {
     });
 
     test('a reply that is not JSON is a refusal, not a throw', () async {
-      final answer = await _service(
-        _Wire(502, '<html>'),
-      ).share(ShareBundle(game: 'walk', level: _level()));
+      final answer = await _service(_Wire(502, '<html>'))
+          .share(ShareBundle(game: 'walk', level: _level()));
 
       expect(
         answer,

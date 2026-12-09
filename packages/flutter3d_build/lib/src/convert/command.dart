@@ -246,8 +246,11 @@ final class ConvertCommandSettings {
 }
 
 /// The formats an input may be, with their readers.
-typedef FormatReader =
-    Future<void> Function(String, ConvertContext, ConvertReport);
+typedef FormatReader = Future<void> Function(
+  String,
+  ConvertContext,
+  ConvertReport,
+);
 
 /// What [path] is: a format name and its reader, or null.
 (String, FormatReader)? detectFormat(String path) {

@@ -28,9 +28,9 @@ MaterialDocument _inked() => MaterialDocument(
 void main() {
   group('.fmat', () {
     test('lists the plugin of the model it names in requires', () {
-      final written =
-          jsonDecode(writeFmat(_inked(), lightingModels: _withInk()))
-              as Map<String, Object?>;
+      final written = jsonDecode(
+        writeFmat(_inked(), lightingModels: _withInk()),
+      ) as Map<String, Object?>;
       // Mutation: write the envelope with no requires, and a reader without
       // the plugin opens the material drawn with the scene's model.
       expect(written['requires'], <String>['acme_ink']);
@@ -38,16 +38,14 @@ void main() {
     });
 
     test('a built-in model requires nothing', () {
-      final written =
-          jsonDecode(
-                writeFmat(
-                  MaterialDocument(
-                    surface: SurfaceMaterial(name: 'plain'),
-                    lighting: LightingModel.pbr,
-                  ),
-                ),
-              )
-              as Map<String, Object?>;
+      final written = jsonDecode(
+        writeFmat(
+          MaterialDocument(
+            surface: SurfaceMaterial(name: 'plain'),
+            lighting: LightingModel.pbr,
+          ),
+        ),
+      ) as Map<String, Object?>;
       expect(written['requires'], isEmpty);
     });
 
@@ -127,9 +125,8 @@ void main() {
 
     test('the bundle fixture requires nothing', () {
       expect(
-        F3dDocument.parse(
-          File('test/fixtures/v2/bundle.f3d').readAsBytesSync(),
-        ).requires,
+        F3dDocument.parse(File('test/fixtures/v2/bundle.f3d').readAsBytesSync())
+            .requires,
         isEmpty,
       );
     });

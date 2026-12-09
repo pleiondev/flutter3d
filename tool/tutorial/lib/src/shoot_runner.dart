@@ -12,8 +12,10 @@ import 'scenario.dart';
 
 /// Calls MCP tool [tool] with [args] and waits for the reply — a document
 /// tool or a `ui.*` one, [TutorialStep.tool] verbatim.
-typedef ToolCaller =
-    Future<void> Function(String tool, Map<String, Object?> args);
+typedef ToolCaller = Future<void> Function(
+  String tool,
+  Map<String, Object?> args,
+);
 
 /// Waits long enough for the step just called to have painted a frame,
 /// before a screenshot is taken of it.

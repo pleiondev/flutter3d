@@ -137,9 +137,8 @@ Future<void> main(List<String> args) async {
 /// back into a triple's checksum.
 Map<String, String> _readSums(File file) => <String, String>{
   for (final line in file.readAsLinesSync())
-    if (RegExp(
-          r'^([0-9a-f]{64})\s+\*?(\S+?)-(lib)?f3d_rapier\.(dylib|so|dll)$',
-        ).firstMatch(line.trim())
+    if (RegExp(r'^([0-9a-f]{64})\s+\*?(\S+?)-(lib)?f3d_rapier\.(dylib|so|dll)$')
+            .firstMatch(line.trim())
         case final match?)
       match.group(2)!: match.group(1)!,
 };

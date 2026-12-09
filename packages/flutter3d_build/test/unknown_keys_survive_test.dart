@@ -68,13 +68,9 @@ Row _row(
 /// Every enveloped engine format with its reader and writer.
 final Map<String, Row> _rows = <String, Row>{
   'f3d.fmat': _row(
-    (Map<String, Object?> json) =>
-        jsonDecode(
-              writeFmat(
-                readFmat(Uint8List.fromList(utf8.encode(jsonEncode(json)))),
-              ),
-            )
-            as Map<String, Object?>,
+    (Map<String, Object?> json) => jsonDecode(
+      writeFmat(readFmat(Uint8List.fromList(utf8.encode(jsonEncode(json))))),
+    ) as Map<String, Object?>,
   ),
   'f3d.frameCapture': _row(
     (Map<String, Object?> json) => FrameCapture.fromJson(json).toJson(),

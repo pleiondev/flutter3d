@@ -93,9 +93,8 @@ void main() {
       'v3/rim_glow.f3dmat',
       'v3/tube_light.f3dmat',
     ])
-      path: File(
-        '../../packages/flutter3d_core/test/fixtures/$path',
-      ).readAsStringSync(),
+      path: File('../../packages/flutter3d_core/test/fixtures/$path')
+          .readAsStringSync(),
     'own blocks and textures': _ownBlocksAndTextures,
     'a full-screen stage': _fullscreen,
     'every texture of its own a lit model has': _fur(
@@ -119,17 +118,14 @@ void main() {
         );
         expect(compiler.asked, <String>[bundle.name]);
         final section = bundle.section(nullSection)!;
-        final names =
-            (jsonDecode(
-                      utf8.decode(
-                        section.buffer.asUint8List(
-                          section.offsetInBytes,
-                          section.lengthInBytes,
-                        ),
-                      ),
-                    )
-                    as List<Object?>)
-                .cast<String>();
+        final names = (jsonDecode(
+          utf8.decode(
+            section.buffer.asUint8List(
+              section.offsetInBytes,
+              section.lengthInBytes,
+            ),
+          ),
+        ) as List<Object?>).cast<String>();
         expect(names, <String>[
           for (final ShaderBundleStage stage in bundle.stages) stage.name,
         ]);

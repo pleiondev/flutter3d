@@ -67,9 +67,8 @@ void main() {
   // The rim material at its version 3: `rim` became `rimColor` at 2, which
   // was halved and lost `pulse` at 3.
   final program = parseMaterial(
-    File(
-      '../flutter3d_core/test/fixtures/v3/rim_glow.f3dmat',
-    ).readAsStringSync(),
+    File('../flutter3d_core/test/fixtures/v3/rim_glow.f3dmat')
+        .readAsStringSync(),
   );
 
   Future<ByteData> readAsset(AssetRequest request) async =>

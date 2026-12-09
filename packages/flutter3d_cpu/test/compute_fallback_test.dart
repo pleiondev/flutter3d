@@ -296,9 +296,8 @@ void main() {
     final drawing = cpuComputeDevice();
     const big = ComputeNeeds(invocationsPerWorkgroup: 256);
     await expectLater(
-      FrameCompute.of(
-        drawing,
-      ).place('big', (GraphicsDevice d) async => true, needs: big),
+      FrameCompute.of(drawing)
+          .place('big', (GraphicsDevice d) async => true, needs: big),
       throwsA(
         isA<ComputePlacementException>().having(
           (e) => e.tried.join(),
@@ -313,9 +312,8 @@ void main() {
       },
       invocationsPerWorkgroup: 256,
     );
-    final placed = await FrameCompute.of(
-      drawing,
-    ).place('big', (GraphicsDevice d) async => true, needs: declared);
+    final placed = await FrameCompute.of(drawing)
+        .place('big', (GraphicsDevice d) async => true, needs: declared);
     expect(placed.site.device, same(drawing));
   });
 

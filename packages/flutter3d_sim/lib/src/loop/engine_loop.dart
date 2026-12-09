@@ -224,9 +224,9 @@ final class EngineLoop extends LoopRegistry {
           ],
         );
     final bus = WeakReference<EventBus>(events);
-    final sources = withCompanions(
-      registries,
-    ).whereType<PluginFaultSource>().toSet();
+    final sources = withCompanions(registries)
+        .whereType<PluginFaultSource>()
+        .toSet();
     for (final source in sources) {
       late final Registration listening;
       listening = source.onFault((PluginFaulted fault) {

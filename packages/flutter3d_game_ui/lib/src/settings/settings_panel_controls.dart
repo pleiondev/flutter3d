@@ -305,9 +305,8 @@ final class SettingsColourRow extends StatelessWidget {
               children: <Widget>[
                 for (var i = 0; i < choices.length; i++)
                   Semantics(
-                    label: Flutter3dGameLocalizations.of(
-                      context,
-                    ).colorChoice(label, i),
+                    label: Flutter3dGameLocalizations.of(context)
+                        .colorChoice(label, i),
                     selected: i == chosen,
                     button: true,
                     child: GestureDetector(

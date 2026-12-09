@@ -108,16 +108,15 @@ void main() {
     // readiness warning — the audit carries those whole, and this test is
     // about the measurements.
     final project =
-        const ModelProject(
-          profile: ProjectProfile(requireTriangles: false),
-        ).added(
-          (int id) => ModelObject(
-            id: id,
-            name: 'cube',
-            geometry: EditedGeometry(EditMesh.cuboid(size: Vector3.all(1))),
-            transform: Matrix4.translationValues(0, 0.5, 0),
-          ),
-        );
+        const ModelProject(profile: ProjectProfile(requireTriangles: false))
+            .added(
+              (int id) => ModelObject(
+                id: id,
+                name: 'cube',
+                geometry: EditedGeometry(EditMesh.cuboid(size: Vector3.all(1))),
+                transform: Matrix4.translationValues(0, 0.5, 0),
+              ),
+            );
     final audit = AssetAudit.of(project);
     expect(audit.size, closeTo(1, 1e-6));
     expect(audit.pivotDistance, closeTo(0, 1e-6));

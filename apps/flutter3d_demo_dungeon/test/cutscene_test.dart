@@ -127,9 +127,8 @@ void main() {
     final cutscene = level.staged.sim.cutscene!;
     final at = Vector3.zero();
     final look = Vector3.zero();
-    final fieldOfView = SequenceView(
-      cutscene.player.sequence,
-    ).cameraOf(cutscene.player, at, look)!;
+    final fieldOfView = SequenceView(cutscene.player.sequence)
+        .cameraOf(cutscene.player, at, look)!;
     final camera = CameraNode(
       projection: PerspectiveProjection(
         fieldOfView: fieldOfView,

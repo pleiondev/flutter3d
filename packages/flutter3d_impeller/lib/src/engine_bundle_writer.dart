@@ -63,9 +63,8 @@ ByteData stampedEngineBundle(
       .bundle(
         stages: stages,
         sections: <String, ByteData>{
-          ShaderBundle.impellerSection: Uint8List.fromList(
-            impellerc,
-          ).buffer.asByteData(),
+          ShaderBundle.impellerSection: Uint8List.fromList(impellerc).buffer
+              .asByteData(),
         },
       )
       .encode();

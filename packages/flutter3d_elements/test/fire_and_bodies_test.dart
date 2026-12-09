@@ -108,9 +108,8 @@ void main() {
       elements.step(1 / 60);
       expect(elements.world.fires().single.power, greaterThan(0.0));
       expect(
-        NativeElementFields(
-          elements.world,
-        ).radiantFluxOn(ElementBody.of(stander)),
+        NativeElementFields(elements.world)
+            .radiantFluxOn(ElementBody.of(stander)),
         0.0,
       );
     });
@@ -184,9 +183,8 @@ void main() {
         ignore: fire.body,
       )!;
       expect(hit.body, stander);
-      final flux = NativeElementFields(
-        elements.world,
-      ).radiantFluxOn(ElementBody.of(stander));
+      final flux = NativeElementFields(elements.world)
+          .radiantFluxOn(ElementBody.of(stander));
       expect(flux, greaterThan(0.0));
       expect(
         flux,

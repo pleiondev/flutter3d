@@ -75,9 +75,10 @@ done
           as Map<String, Object?>;
 
   ShaderBundle bundle() => ShaderBundle.decode(
-    File(
-      '${project.path}/${EngineBundleStamp.projectAsset}',
-    ).readAsBytesSync().buffer.asByteData(),
+    File('${project.path}/${EngineBundleStamp.projectAsset}')
+        .readAsBytesSync()
+        .buffer
+        .asByteData(),
   );
 
   File sectionFile(String section) =>
@@ -159,9 +160,8 @@ done
     );
     expect(written.section(ShaderBundle.webglSection), isNull);
     expect(
-      sectionBundle(
-        ShaderBundle.webglSection,
-      )!.section(ShaderBundle.webglSection),
+      sectionBundle(ShaderBundle.webglSection)!
+          .section(ShaderBundle.webglSection),
       isNotNull,
     );
     final stamp = EngineBundleStamp.decode(
@@ -203,9 +203,8 @@ done
       expect(own.sdk, '3.13.0');
       expect(own.names.toList(), report.stages);
       expect(
-        EngineBundleStamp.decode(
-          own.section(EngineBundleStamp.section),
-        )!.stages,
+        EngineBundleStamp.decode(own.section(EngineBundleStamp.section))!
+            .stages,
         report.stages.length,
       );
     }
@@ -221,15 +220,14 @@ done
     expect(sectionFile(ShaderBundle.webgpuSection).existsSync(), isFalse);
   });
 
-  Map<String, Object?> webGpuDocument() =>
-      jsonDecode(
-            utf8.decode(
-              sectionBundle(
-                ShaderBundle.webgpuSection,
-              )!.section(ShaderBundle.webgpuSection)!.buffer.asUint8List(),
-            ),
-          )
-          as Map<String, Object?>;
+  Map<String, Object?> webGpuDocument() => jsonDecode(
+    utf8.decode(
+      sectionBundle(ShaderBundle.webgpuSection)!
+          .section(ShaderBundle.webgpuSection)!
+          .buffer
+          .asUint8List(),
+    ),
+  ) as Map<String, Object?>;
 
   Set<String> webGpuStages() => <String>{
     ...(webGpuDocument()['vertex']! as Map<String, Object?>).keys,
@@ -286,9 +284,8 @@ done
       wgsl: (stage, {required name, required fragment}) =>
           compileStage(stage.glsl, name: name, fragment: fragment),
     );
-    final table = File(
-      '../flutter3d_shaders/lib/engine_wgsl.dart',
-    ).readAsStringSync();
+    final table = File('../flutter3d_shaders/lib/engine_wgsl.dart')
+        .readAsStringSync();
     final document = webGpuDocument();
     for (final kind in const <String>['vertex', 'fragment']) {
       for (final MapEntry(key: name, value: stage)
@@ -377,11 +374,9 @@ done
   group('a backend from outside', () {
     // The null backend's compiler writes the stage names it was handed, as
     // JSON, under its own section: what a build asked it for is readable.
-    List<Object?> namesIn(ShaderBundle bundle) =>
-        jsonDecode(
-              utf8.decode(bundle.section(_nullSection)!.buffer.asUint8List()),
-            )
-            as List<Object?>;
+    List<Object?> namesIn(ShaderBundle bundle) => jsonDecode(
+      utf8.decode(bundle.section(_nullSection)!.buffer.asUint8List()),
+    ) as List<Object?>;
 
     test('is asked for its section when it is the only GPU backend', () {
       // Mutation: decide `ran` from the engine's backend packages alone, and
@@ -620,9 +615,8 @@ done
     test('is what a need named after its plugin resolves to', () {
       final root = plugin('acme_hair', _glow.replaceAll('AcmeGlow', 'Hair'));
       expect(
-        build(
-          plugins: shipping(root, needs: const <String>['acme_hair.hair']),
-        ).materials,
+        build(plugins: shipping(root, needs: const <String>['acme_hair.hair']))
+            .materials,
         <String>['acme_hair__Hair'],
       );
       // Mutation: drop a need nobody compiles, as the build did before.

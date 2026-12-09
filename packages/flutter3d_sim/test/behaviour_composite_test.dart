@@ -227,9 +227,9 @@ void main() {
       final kinds = BehaviorKinds();
       final standard = kinds.leafBuilder('wait');
       final scope = _Scope('patience');
-      BehaviorKindsRegistry(
-        kinds,
-      ).forPlugin(scope).leaf('wait', (p) => const _Hold(), replace: true);
+      BehaviorKindsRegistry(kinds)
+          .forPlugin(scope)
+          .leaf('wait', (p) => const _Hold(), replace: true);
       expect(kinds.leafBuilder('wait'), isNot(same(standard)));
 
       scope.tracked.single.cancel();
@@ -244,9 +244,10 @@ void main() {
       // Mutation: rethrow the bare error. The message no longer says whose
       // registration it was.
       expect(
-        () => BehaviorKindsRegistry(
-          BehaviorKinds(),
-        ).forPlugin(scope).composite('sequence', (p) => const _Veto()),
+        () =>
+            BehaviorKindsRegistry(BehaviorKinds())
+                .forPlugin(scope)
+                .composite('sequence', (p) => const _Veto()),
         throwsA(
           isA<NameTakenException>().having(
             (e) => e.message,

@@ -127,8 +127,10 @@ int compareVersions(String a, String b) {
 
 /// Runs a program and returns its stdout, or null when it cannot start or
 /// fails.
-typedef ProcessProbe =
-    String? Function(String executable, List<String> arguments);
+typedef ProcessProbe = String? Function(
+  String executable,
+  List<String> arguments,
+);
 
 String? _probe(String executable, List<String> arguments) {
   try {
@@ -222,8 +224,7 @@ List<DoctorCheck> runDoctorChecks({
             'impellerc',
             DoctorStatus.missing,
             'not found in the Flutter SDK\'s engine artifacts',
-            fix:
-                'run `flutter precache`; needed only to build shader bundles from a checkout',
+            fix: 'run `flutter precache`; needed only to build shader bundles from a checkout',
           )
         : DoctorCheck('impellerc', DoctorStatus.ok, impellerc),
   );
@@ -689,9 +690,9 @@ DoctorCheck _plistCheck(String platform, String path, File plist) {
       'FLTEnableFlutterGPU',
       'FLTEnableImpeller',
     ])
-      ?switch (RegExp(
-        '<key>\\s*$key\\s*</key>\\s*<(\\w+)\\s*/>',
-      ).firstMatch(text)?.group(1)) {
+      ?switch (RegExp('<key>\\s*$key\\s*</key>\\s*<(\\w+)\\s*/>')
+          .firstMatch(text)
+          ?.group(1)) {
         'true' => null,
         null => '$key is missing',
         final value => '$key is $value',

@@ -126,16 +126,15 @@ final class NativePhysics extends PhysicsBackend
   }
 
   @override
-  void unjoin(JointRelease request) => _native(
-    request.dynamics,
-  ).native.removeJoint(NativeJoint(request.joint.id));
+  void unjoin(JointRelease request) =>
+      _native(request.dynamics).native
+          .removeJoint(NativeJoint(request.joint.id));
 
   @override
   void setMotor(JointMotorChange request) {
     _motorFits(request.joint.type);
-    _native(
-      request.dynamics,
-    ).native.setJointMotor(NativeJoint(request.joint.id), request.motor);
+    _native(request.dynamics).native
+        .setJointMotor(NativeJoint(request.joint.id), request.motor);
   }
 
   void _motorFits(JointType type) {

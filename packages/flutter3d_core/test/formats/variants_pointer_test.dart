@@ -215,9 +215,8 @@ void main() {
       ],
     );
     final bytes = F3dWriter(plain).write();
-    final sectionCount = ByteData.sublistView(
-      bytes,
-    ).getUint32(8, Endian.little);
+    final sectionCount = ByteData.sublistView(bytes)
+        .getUint32(8, Endian.little);
     final kinds = <int>[
       for (var i = 0; i < sectionCount; i++)
         ByteData.sublistView(

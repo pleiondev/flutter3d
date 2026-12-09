@@ -63,9 +63,8 @@ final class GltfLoadDemo extends ShowcaseDemo {
     // #region load
     // `GltfLoader.load` reads the container, walks its accessors and
     // materials, and hands back a `GltfAsset`, whatever wrote the file.
-    _asset = await GltfLoader(
-      extensionReaders: <GltfExtensionReader>[_labels],
-    ).load(bytes);
+    _asset = await GltfLoader(extensionReaders: <GltfExtensionReader>[_labels])
+        .load(bytes);
     // #endregion load
   }
 

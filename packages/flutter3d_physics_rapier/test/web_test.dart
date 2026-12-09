@@ -36,9 +36,9 @@ void main() {
   test('a rewind restores the bits, joints and contacts and all', () {
     final world = CollisionWorld(backend: const RapierPhysics());
     world.addBox(Vector3(0.0, -0.5, 0.0), Vector3(40.0, 1.0, 40.0));
-    final dynamics =
-        const RapierPhysics().dynamics(DynamicsRequest(world))
-            as RapierDynamics;
+    final dynamics = const RapierPhysics().dynamics(
+      DynamicsRequest(world),
+    ) as RapierDynamics;
     addTearDown(dynamics.dispose);
     world.update();
     final boxes = <RigidBody>[

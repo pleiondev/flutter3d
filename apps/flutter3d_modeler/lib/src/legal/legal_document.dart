@@ -222,9 +222,8 @@ List<LegalBlock> _blocks(List<String> lines) {
       continue;
     }
 
-    final RegExpMatch? bullet = RegExp(
-      r'^(-|\d+\.)\s+(.*)$',
-    ).firstMatch(trimmed);
+    final RegExpMatch? bullet = RegExp(r'^(-|\d+\.)\s+(.*)$')
+        .firstMatch(trimmed);
     if (bullet != null) {
       flushParagraph();
       final bool numbered = bullet.group(1) != '-';
@@ -342,9 +341,8 @@ List<LegalSpan> parseLegalSpans(String text) {
     }
 
     if (rest.startsWith('[')) {
-      final RegExpMatch? link = RegExp(
-        r'^\[([^\]]*)\]\(([^)]*)\)',
-      ).firstMatch(rest);
+      final RegExpMatch? link = RegExp(r'^\[([^\]]*)\]\(([^)]*)\)')
+          .firstMatch(rest);
       if (link != null) {
         flush();
         spans.add((

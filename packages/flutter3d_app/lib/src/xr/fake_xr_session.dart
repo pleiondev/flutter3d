@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+
 import 'package:flutter3d_foundation/flutter3d_foundation.dart' show RigidPose;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';

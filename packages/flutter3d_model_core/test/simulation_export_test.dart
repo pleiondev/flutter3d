@@ -67,22 +67,17 @@ void main() {
       },
     );
 
-    test(
-      'a cache with more frames than maxKeys spreads evenly, both ends included',
-      () {
-        final keys = simulationCacheToShapeKeys(cacheOf(2, 71), maxKeys: 8);
-        expect(keys, hasLength(8));
-        expect(keys.first.name, 'sim_0');
-        expect(keys.last.name, 'sim_70');
-        // Strictly increasing: no frame picked twice, none picked out of order.
-        final indices = keys
-            .map((k) => int.parse(k.name.substring(4)))
-            .toList();
-        for (var i = 1; i < indices.length; i++) {
-          expect(indices[i], greaterThan(indices[i - 1]));
-        }
-      },
-    );
+    test('a cache with more frames than maxKeys spreads evenly, both ends included', () {
+      final keys = simulationCacheToShapeKeys(cacheOf(2, 71), maxKeys: 8);
+      expect(keys, hasLength(8));
+      expect(keys.first.name, 'sim_0');
+      expect(keys.last.name, 'sim_70');
+      // Strictly increasing: no frame picked twice, none picked out of order.
+      final indices = keys.map((k) => int.parse(k.name.substring(4))).toList();
+      for (var i = 1; i < indices.length; i++) {
+        expect(indices[i], greaterThan(indices[i - 1]));
+      }
+    });
 
     test('an empty cache yields no keys at all', () {
       expect(simulationCacheToShapeKeys(cacheOf(2, 0)), isEmpty);
@@ -155,37 +150,30 @@ void main() {
       expect(refusal, contains('$vertexSlots'));
     });
 
-    test(
-      'appends up to eight shape keys at weight zero, on top of any already there',
-      () {
-        final history = edited();
-        final vertexSlots = (history.project[1]!.geometry as EditedGeometry)
-            .mesh
-            .vertexSlotCount;
-        history.run(const AddShapeFromMesh(id: 1, shapeName: 'hand-sculpted'));
-        history.run(
-          ApplySimulationCache(
-            objectId: 1,
-            baseVersion: history.project[1]!.version,
-            cache: cacheOf(vertexSlots, 20),
-          ),
-        );
+    test('appends up to eight shape keys at weight zero, on top of any already there', () {
+      final history = edited();
+      final vertexSlots =
+          (history.project[1]!.geometry as EditedGeometry).mesh.vertexSlotCount;
+      history.run(const AddShapeFromMesh(id: 1, shapeName: 'hand-sculpted'));
+      history.run(
+        ApplySimulationCache(
+          objectId: 1,
+          baseVersion: history.project[1]!.version,
+          cache: cacheOf(vertexSlots, 20),
+        ),
+      );
 
-        expect(
-          history.run(const BakeSimulationToShapes(id: 1, maxKeys: 8)),
-          isNull,
-        );
+      expect(
+        history.run(const BakeSimulationToShapes(id: 1, maxKeys: 8)),
+        isNull,
+      );
 
-        final shapes = history.project[1]!.shapeSet;
-        expect(
-          shapes.keys,
-          hasLength(9),
-        ); // the hand-sculpted one, plus 8 baked.
-        expect(shapes.keys.first.name, 'hand-sculpted');
-        expect(shapes.keys.skip(1).map((k) => k.name).first, 'sim_0');
-        expect(shapes.weights.skip(1), everyElement(0.0));
-      },
-    );
+      final shapes = history.project[1]!.shapeSet;
+      expect(shapes.keys, hasLength(9)); // the hand-sculpted one, plus 8 baked.
+      expect(shapes.keys.first.name, 'hand-sculpted');
+      expect(shapes.keys.skip(1).map((k) => k.name).first, 'sim_0');
+      expect(shapes.weights.skip(1), everyElement(0.0));
+    });
 
     test('undoes back to no shape keys at all', () {
       final history = edited();

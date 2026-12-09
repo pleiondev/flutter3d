@@ -49,23 +49,17 @@ void main() {
     Map<String, Object?> write(
       List<ScenePrefab> prefabs,
       ConvertReport report,
-    ) =>
-        jsonDecode(
-              levelDocument(
-                name: prefabs.first.id,
-                prefabs: prefabs,
-                materials: <SceneMaterial>[
-                  SceneMaterial(
-                    'steel',
-                    'materials/steel.fmat',
-                    SurfaceMaterial(),
-                  ),
-                ],
-                prefix: 'assets/imported',
-                report: report,
-              ),
-            )
-            as Map<String, Object?>;
+    ) => jsonDecode(
+      levelDocument(
+        name: prefabs.first.id,
+        prefabs: prefabs,
+        materials: <SceneMaterial>[
+          SceneMaterial('steel', 'materials/steel.fmat', SurfaceMaterial()),
+        ],
+        prefix: 'assets/imported',
+        report: report,
+      ),
+    ) as Map<String, Object?>;
 
     test(
       'a turned instance stays an instance, at the level\'s version, generated',

@@ -223,9 +223,8 @@ void main() {
       // Mutation: return the base class's null — fails on the first line.
       // Mutation: the centres alone, without `splatReach` times the largest
       // scale — the box ends at x 0.6 and its minimum at nought.
-      final bounds = SplatContributor(
-        _cloud(3),
-      ).boundsFor(ContributorBoundsContext(view: view))!;
+      final bounds = SplatContributor(_cloud(3))
+          .boundsFor(ContributorBoundsContext(view: view))!;
       const reach = splatReach * 0.2;
       expect(bounds.min.x, closeTo(-reach, 1e-6));
       expect(bounds.max.x, closeTo(0.6 + reach, 1e-6));
@@ -253,9 +252,8 @@ void main() {
         budget: 3,
       );
       expect(
-        SplatContributor.lod(
-          lod,
-        ).boundsFor(ContributorBoundsContext(view: view)),
+        SplatContributor.lod(lod)
+            .boundsFor(ContributorBoundsContext(view: view)),
         isNull,
       );
     });

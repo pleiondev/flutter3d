@@ -71,12 +71,12 @@ void main() {
     // The frozen set only means something if the renderer cannot require a
     // stage outside it. Mutation: add `require('PickIds')` to the
     // renderer's constructor; this then names it.
-    final source = File(
-      'lib/src/engine/render/renderer.dart',
-    ).readAsStringSync();
-    final required = RegExp(
-      r"require\('(\w+)'\)",
-    ).allMatches(source).map((Match m) => m.group(1)!).toSet();
+    final source = File('lib/src/engine/render/renderer.dart')
+        .readAsStringSync();
+    final required = RegExp(r"require\('(\w+)'\)")
+        .allMatches(source)
+        .map((Match m) => m.group(1)!)
+        .toSet();
     expect(required, isNotEmpty);
     expect(required.difference(RendererInternals.stages10), isEmpty);
   });

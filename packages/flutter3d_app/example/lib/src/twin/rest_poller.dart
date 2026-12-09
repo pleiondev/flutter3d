@@ -13,8 +13,10 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 import 'package:http/http.dart' as http;
 
 /// What a source's answer says, as a reading, or null when it says none.
-typedef ReadAnswer =
-    ExternalStateInput? Function(Object? json, {required double receivedTime});
+typedef ReadAnswer = ExternalStateInput? Function(
+  Object? json, {
+  required double receivedTime,
+});
 
 /// Asks [uri] every [every], reads the answer with [read], and queues the
 /// reading until the loop [take]s it.

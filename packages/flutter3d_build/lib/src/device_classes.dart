@@ -195,9 +195,8 @@ ModelDocument fitDocumentTextures(
   final fitted = <EncodedImage>[
     for (final image in document.images) _fitOne(image, maxSide, report),
   ];
-  final changed = Iterable<int>.generate(
-    fitted.length,
-  ).any((i) => !identical(fitted[i], document.images[i]));
+  final changed = Iterable<int>.generate(fitted.length)
+      .any((i) => !identical(fitted[i], document.images[i]));
   if (!changed) return document;
   return PlainModelDocument(
     surfaces: document.surfaces,

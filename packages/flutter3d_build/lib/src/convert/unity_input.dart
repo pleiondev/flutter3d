@@ -589,9 +589,8 @@ final class _Scene {
         continue;
       }
       final row = facts?.rows[target];
-      final materialSlot = RegExp(
-        r'^m_Materials\.Array\.data\[(\d+)\]$',
-      ).firstMatch(property);
+      final materialSlot = RegExp(r'^m_Materials\.Array\.data\[(\d+)\]$')
+          .firstMatch(property);
       if (row != null && materialSlot != null) {
         final id = _materialId(unityRef(m['objectReference']));
         if (id != null) {

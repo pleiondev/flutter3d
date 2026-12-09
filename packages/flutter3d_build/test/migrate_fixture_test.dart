@@ -32,9 +32,8 @@ void main() {
       final project = Directory('${scratch.path}/migrate_fixture')
         ..createSync();
       _copy(Directory('${fixture.path}/before'), project);
-      File(
-        '${project.path}/pubspec_overrides.yaml',
-      ).writeAsStringSync(_overrides(repo));
+      File('${project.path}/pubspec_overrides.yaml')
+          .writeAsStringSync(_overrides(repo));
 
       final run = await Process.run('dart', <String>[
         'run',

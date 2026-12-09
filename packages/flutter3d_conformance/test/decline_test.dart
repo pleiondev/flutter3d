@@ -121,9 +121,8 @@ void main() {
         if (line.contains('ConformanceDeclinedException(')) {
           found.add('$where builds the exception; call decline(device, why)');
         }
-        if (RegExp(
-          r'!\s*device\.features\.has\([^)]*\)\)?\s*\)\s*return;',
-        ).hasMatch(line)) {
+        if (RegExp(r'!\s*device\.features\.has\([^)]*\)\)?\s*\)\s*return;')
+            .hasMatch(line)) {
           found.add('$where returns on a missing feature; decline instead');
         }
       }

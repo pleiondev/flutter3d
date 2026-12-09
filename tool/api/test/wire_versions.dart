@@ -89,6 +89,7 @@ String? _problem(List<ApiChange> changes, String before, String after) {
 
 /// `vmSchemaVersion`'s value in [source], Dart that declares it (the
 /// library or an `.api` snapshot), or null when it declares none.
-String? vmSchemaVersionIn(String source) => RegExp(
-  r"""const String vmSchemaVersion = '([^']+)'""",
-).firstMatch(source)?.group(1);
+String? vmSchemaVersionIn(String source) =>
+    RegExp(r"""const String vmSchemaVersion = '([^']+)'""")
+        .firstMatch(source)
+        ?.group(1);

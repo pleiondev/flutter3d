@@ -117,9 +117,8 @@ void main() {
     test('a manifest without them writes none of them', () {
       // Mutation: write the empty lists — a manifest written by this build
       // stops reading in 1.0.0-rc.2, which refuses the keys.
-      final json = PluginManifest.fromJson(
-        _json(const <String, Object?>{}),
-      ).toJson();
+      final json = PluginManifest.fromJson(_json(const <String, Object?>{}))
+          .toJson();
       for (final key in <String>[
         'optionalDependsOn',
         'conflicts',

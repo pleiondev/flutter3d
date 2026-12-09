@@ -181,9 +181,8 @@ void main() {
   test('an id another plugin already took refuses the install', () async {
     // Mutation: let the catalogue overwrite an id. The second plugin's jam
     // would quietly replace the first's under every level that names it.
-    final first = await DataPluginLoader(
-      sections: _sections,
-    ).load(_document(materials: <Object?>[_jam()]), _nothing);
+    final first = await DataPluginLoader(sections: _sections)
+        .load(_document(materials: <Object?>[_jam()]), _nothing);
     final catalogue = MaterialCatalog.builtIn();
     final loop = EngineLoop(
       input: InputState(),
@@ -197,9 +196,8 @@ void main() {
       () => catalogue.add(Materials.water),
       throwsA(isA<MaterialRegistrationException>()),
     );
-    final again = await DataPluginLoader(
-      sections: _sections,
-    ).load(_document(materials: <Object?>[_jam()]), _nothing);
+    final again = await DataPluginLoader(sections: _sections)
+        .load(_document(materials: <Object?>[_jam()]), _nothing);
     expect(
       installRefusal(
         EngineLoop(

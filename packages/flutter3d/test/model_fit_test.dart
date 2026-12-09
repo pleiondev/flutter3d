@@ -10,9 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// shape of a free model authored in centimetres by somebody who never
 /// centred it.
 ModelAsset _awkwardModel() {
-  final mesh = CuboidShape(
-    size: Vector3(300.0, 120.0, 900.0),
-  ).build().transformed(Matrix4.translationValues(50.0, 200.0, -40.0));
+  final mesh = CuboidShape(size: Vector3(300.0, 120.0, 900.0))
+      .build()
+      .transformed(Matrix4.translationValues(50.0, 200.0, -40.0));
   return ModelAsset.fromMesh(cpuTestDevice(width: 4, height: 4).device, mesh);
 }
 

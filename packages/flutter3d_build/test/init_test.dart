@@ -136,12 +136,10 @@ void main() {
     writePubspec(_freshPubspec);
     await runInit(<String>[], out: _BufferSink(), projectRoot: scratch);
 
-    final pubspecBefore = File(
-      '${scratch.path}/pubspec.yaml',
-    ).readAsStringSync();
-    final hookBefore = File(
-      '${scratch.path}/hook/build.dart',
-    ).readAsStringSync();
+    final pubspecBefore = File('${scratch.path}/pubspec.yaml')
+        .readAsStringSync();
+    final hookBefore = File('${scratch.path}/hook/build.dart')
+        .readAsStringSync();
 
     final out = _BufferSink();
     final code = await runInit(<String>[], out: out, projectRoot: scratch);

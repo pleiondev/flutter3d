@@ -127,12 +127,10 @@ void main() {
       _creaseEveryEdge(creased, 1.0);
       final creasedOnce = catmullClark(creased);
 
-      final smoothCorner = _positions(
-        smooth,
-      ).reduce((a, b) => a.length > b.length ? a : b);
-      final creasedCorner = _positions(
-        creasedOnce,
-      ).reduce((a, b) => a.length > b.length ? a : b);
+      final smoothCorner = _positions(smooth)
+          .reduce((a, b) => a.length > b.length ? a : b);
+      final creasedCorner = _positions(creasedOnce)
+          .reduce((a, b) => a.length > b.length ? a : b);
 
       // The smooth rule pulls every vertex point inward (a cube's own
       // corners are convex), so its farthest point sits closer to the

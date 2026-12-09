@@ -52,17 +52,14 @@ void main() {
   });
 
   group('sRGB colour', () {
-    test(
-      'a black-and-white checkerboard\'s small level is near mid-grey, not dark',
-      () {
-        // The textbook artifact this treatment exists to avoid: averaging 0 and
-        // 255 as gamma-encoded bytes gives 128, but the *linear-light* average
-        // of black and white decodes back to about 188 — nowhere near 128.
-        final chain = buildMipChain(_checkerboard(), srgb: true);
-        final small = chain[chain.length - 3]; // small enough to have averaged
-        expect(small.red(0, 0), greaterThan(160));
-      },
-    );
+    test('a black-and-white checkerboard\'s small level is near mid-grey, not dark', () {
+      // The textbook artifact this treatment exists to avoid: averaging 0 and
+      // 255 as gamma-encoded bytes gives 128, but the *linear-light* average
+      // of black and white decodes back to about 188 — nowhere near 128.
+      final chain = buildMipChain(_checkerboard(), srgb: true);
+      final small = chain[chain.length - 3]; // small enough to have averaged
+      expect(small.red(0, 0), greaterThan(160));
+    });
 
     test('a flat colour survives the round trip through linear space', () {
       final flat = _checkerboard(a: 136, b: 136);

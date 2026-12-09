@@ -142,14 +142,13 @@ void main() {
 /// The largest distance in ulp across [count] cases, and the argument it was
 /// found at.
 (double, double) _worst(int count, (double, double, double) Function(int) at) {
-  return Iterable<int>.generate(count).map(at).fold<(double, double)>(
-    (0.0, 0.0),
-    (worst, row) {
-      final (ours, theirs, x) = row;
-      final error = _ulpsApart(ours, theirs);
-      return error > worst.$1 ? (error, x) : worst;
-    },
-  );
+  return Iterable<int>.generate(count)
+      .map(at)
+      .fold<(double, double)>((0.0, 0.0), (worst, row) {
+        final (ours, theirs, x) = row;
+        final error = _ulpsApart(ours, theirs);
+        return error > worst.$1 ? (error, x) : worst;
+      });
 }
 
 /// How far apart [a] and [b] are, in units of the last place at [b].

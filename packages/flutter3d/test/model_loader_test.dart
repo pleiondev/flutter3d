@@ -83,9 +83,8 @@ void main() {
     });
 
     test('a sibling reference cannot escape the directory', () async {
-      final resolve = const FileAssetSource(
-        '$kSamples/cube/Cube.gltf',
-      ).resolveUri;
+      final resolve = const FileAssetSource('$kSamples/cube/Cube.gltf')
+          .resolveUri;
       await expectLater(
         resolve(const AssetRequest('../../../etc/passwd')),
         throwsA(isA<ArgumentError>()),
@@ -101,9 +100,8 @@ void main() {
     });
 
     test('a data URI is handled without touching the filesystem', () async {
-      final resolve = const FileAssetSource(
-        '$kSamples/nowhere.gltf',
-      ).resolveUri;
+      final resolve = const FileAssetSource('$kSamples/nowhere.gltf')
+          .resolveUri;
       final bytes = await resolve(
         const AssetRequest('data:application/octet-stream;base64,AQID'),
       );

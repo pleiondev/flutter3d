@@ -324,9 +324,9 @@ final class LevelPatch {
     final oldDigests = <String>[for (final row in a) _digest(row)];
     final newDigests = <String>[for (final row in b) _digest(row)];
     final shorter = a.length < b.length ? a.length : b.length;
-    final head = Iterable<int>.generate(
-      shorter,
-    ).takeWhile((int i) => oldDigests[i] == newDigests[i]).length;
+    final head = Iterable<int>.generate(shorter)
+        .takeWhile((int i) => oldDigests[i] == newDigests[i])
+        .length;
     final tail = Iterable<int>.generate(shorter - head)
         .takeWhile(
           (int i) =>

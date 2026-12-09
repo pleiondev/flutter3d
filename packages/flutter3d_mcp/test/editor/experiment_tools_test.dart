@@ -31,9 +31,8 @@ void main() {
     );
     experiment = '${project.path}/assets/levels/pendulum.f3d.experiment';
     File(experiment).writeAsStringSync(
-      File(
-        '../flutter3d_education/test/fixtures/v1/pendulum.f3d.experiment',
-      ).readAsStringSync(),
+      File('../flutter3d_education/test/fixtures/v1/pendulum.f3d.experiment')
+          .readAsStringSync(),
     );
     session = EditorSession.open(level);
   });
@@ -80,9 +79,10 @@ void main() {
     final saved = await call('experiment.save', const <String, Object?>{});
     expect(saved.did, isTrue);
     expect(
-      ExperimentDocument.parse(
-        File(experiment).readAsStringSync(),
-      ).parameter('length')!.value.value,
+      ExperimentDocument.parse(File(experiment).readAsStringSync())
+          .parameter('length')!
+          .value
+          .value,
       1.5,
     );
   });
@@ -109,10 +109,9 @@ void main() {
 
   test('a file the reader refuses does not open', () async {
     File(experiment).writeAsStringSync(
-      File(experiment).readAsStringSync().replaceFirst(
-        '"probe": "period"',
-        '"probe": "speed"',
-      ),
+      File(experiment)
+          .readAsStringSync()
+          .replaceFirst('"probe": "period"', '"probe": "speed"'),
     );
     final refused = await call('experiment.open', <String, Object?>{
       'path': experiment,

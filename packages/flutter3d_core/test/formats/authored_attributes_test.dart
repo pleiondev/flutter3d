@@ -287,9 +287,8 @@ vn 0 0 1
 vn 0 0 1
 f 1/1/1 2/2/2 3/3/3
 ''';
-        final document = await ObjLoader(
-          layout: VertexLayout.standard,
-        ).load(Uint8List.fromList(utf8.encode(obj)));
+        final document = await ObjLoader(layout: VertexLayout.standard)
+            .load(Uint8List.fromList(utf8.encode(obj)));
         final surface = document.surfaces.single;
         expect(
           surface.authoredAttributes,
@@ -312,9 +311,8 @@ v 1 0 0
 v 0 1 0
 f 1 2 3
 ''';
-        final document = await ObjLoader(
-          layout: VertexLayout.positionNormal,
-        ).load(Uint8List.fromList(utf8.encode(obj)));
+        final document = await ObjLoader(layout: VertexLayout.positionNormal)
+            .load(Uint8List.fromList(utf8.encode(obj)));
         final surface = document.surfaces.single;
         expect(surface.authoredAttributes, <String>{'position'});
         // The mesh still has a normal — smoothed/flat-generated — the layout

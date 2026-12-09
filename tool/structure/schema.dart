@@ -338,8 +338,12 @@ List<ApiChange> classifySchema(String before, String after) {
   return changes;
 }
 
-typedef _Add =
-    void Function(String where, String subject, String what, Bump bump);
+typedef _Add = void Function(
+  String where,
+  String subject,
+  String what,
+  Bump bump,
+);
 
 /// [old] with each server that now announces another name filed under that
 /// name, so its tools are compared with the tools they became.
@@ -699,9 +703,9 @@ void _classifyValue(
 }
 
 /// [changes] as a person reads them, grouped by what they belong to.
-String describeSchemaChanges(List<ApiChange> changes) => describeApiChanges(
-  changes,
-).replaceAll(RegExp(r'^library ', multiLine: true), '');
+String describeSchemaChanges(List<ApiChange> changes) =>
+    describeApiChanges(changes)
+        .replaceAll(RegExp(r'^library ', multiLine: true), '');
 
 /// The schema version each server of [snapshot] announces, by server name.
 Map<String, String> schemaVersions(String snapshot) => <String, String>{

@@ -76,9 +76,9 @@ void main() {
   });
 
   group('what the validator says about one', () {
-    List<LevelIssue> check(Brush brush) => LevelValidator(
-      registry: EntityRegistry(const <EntityKind>[]),
-    ).validate(_level(<Brush>[brush]));
+    List<LevelIssue> check(Brush brush) =>
+        LevelValidator(registry: EntityRegistry(const <EntityKind>[]))
+            .validate(_level(<Brush>[brush]));
 
     test('a sensible ramp draws no comment', () {
       expect(
@@ -132,9 +132,9 @@ void main() {
       );
 
       expect(
-        () => LevelValidator(
-          registry: EntityRegistry(const <EntityKind>[]),
-        ).assertValid(_level(<Brush>[steep])),
+        () =>
+            LevelValidator(registry: EntityRegistry(const <EntityKind>[]))
+                .assertValid(_level(<Brush>[steep])),
         returnsNormally,
       );
     });

@@ -178,9 +178,8 @@ void main() {
       );
       // A plugin's own type takes its base's.
       expect(
-        LightNode(
-          type: LightType.custom('acme.lamp', base: LightType.point),
-        ).intensity,
+        LightNode(type: LightType.custom('acme.lamp', base: LightType.point))
+            .intensity,
         LightNode(type: LightType.point).intensity,
       );
     });

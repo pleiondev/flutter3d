@@ -32,6 +32,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
         ExpressionConstruct,
         ExpressionNegate,
         ExpressionSwizzle;
+
 import 'material_ast.dart';
 
 /// What a fragment of the surface being shaded is, for [evaluateMaterial].

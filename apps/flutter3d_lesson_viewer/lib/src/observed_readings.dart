@@ -28,9 +28,8 @@ class ObservedReadings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(
-      context,
-    ).textTheme.bodyMedium?.copyWith(color: LessonTheme.text);
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: LessonTheme.text);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: LessonTheme.scrim,

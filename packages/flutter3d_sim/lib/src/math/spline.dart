@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:vector_math/vector_math.dart';
+
 import 'tolerances.dart';
 
 /// A smooth curve through a list of control points, measured in metres.

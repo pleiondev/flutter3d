@@ -107,9 +107,8 @@ final class ActorVisuals {
   SceneBinding _bind() {
     final component = ActorCodecs.body.id;
     if (bindings.resolve(component) case final bound?) {
-      if (bound.kind case _CapsuleKind(
-        :final visuals,
-      ) when !identical(visuals, this)) {
+      if (bound.kind case _CapsuleKind(:final visuals)
+          when !identical(visuals, this)) {
         throw ArgumentError.value(
           bindings,
           'bindings',

@@ -503,10 +503,8 @@ final class ContactSounds {
         if (_hush.containsKey(key)) continue;
         final struck = <ContactCue>[
           for (final v in voices)
-            if ((v.impact, v.impactScale.loudness(c.impulse)) case (
-              final SoundDef sound,
-              final double gain,
-            ) when gain > 0.0)
+            if ((v.impact, v.impactScale.loudness(c.impulse))
+                case (final SoundDef sound, final double gain) when gain > 0.0)
               ContactCue(
                 kind: ContactCueKind.impact,
                 sound: sound,

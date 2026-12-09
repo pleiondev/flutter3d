@@ -46,40 +46,35 @@ void main() {
       writeEngineUserSkills(dir);
       final before = <String, List<int>>{
         for (final skill in engineUserSkills)
-          skill.slug: File(
-            '${dir.path}/.claude/skills/${skill.slug}/SKILL.md',
-          ).readAsBytesSync(),
+          skill.slug: File('${dir.path}/.claude/skills/${skill.slug}/SKILL.md')
+              .readAsBytesSync(),
       };
 
       // A second call, against a directory that already has every file —
       // the exact case `par-03`'s "repeat run — empty diff" line describes.
       writeEngineUserSkills(dir);
       for (final skill in engineUserSkills) {
-        final after = File(
-          '${dir.path}/.claude/skills/${skill.slug}/SKILL.md',
-        ).readAsBytesSync();
+        final after = File('${dir.path}/.claude/skills/${skill.slug}/SKILL.md')
+            .readAsBytesSync();
         expect(after, equals(before[skill.slug]), reason: skill.slug);
       }
     },
   );
 
-  test(
-    'writing into a project that already has unrelated skills leaves them alone',
-    () {
-      final dir = Directory.systemTemp.createTempSync('flutter3d_skills_');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      final ownSkill = File('${dir.path}/.claude/skills/my-own-thing/SKILL.md')
-        ..createSync(recursive: true);
-      ownSkill.writeAsStringSync('---\nname: my-own-thing\n---\nmine.\n');
+  test('writing into a project that already has unrelated skills leaves them alone', () {
+    final dir = Directory.systemTemp.createTempSync('flutter3d_skills_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final ownSkill = File('${dir.path}/.claude/skills/my-own-thing/SKILL.md')
+      ..createSync(recursive: true);
+    ownSkill.writeAsStringSync('---\nname: my-own-thing\n---\nmine.\n');
 
-      writeEngineUserSkills(dir);
+    writeEngineUserSkills(dir);
 
-      expect(
-        ownSkill.readAsStringSync(),
-        '---\nname: my-own-thing\n---\nmine.\n',
-      );
-    },
-  );
+    expect(
+      ownSkill.readAsStringSync(),
+      '---\nname: my-own-thing\n---\nmine.\n',
+    );
+  });
 
   group(
     'the idioms/pitfalls skill names facts that still exist in the engine',
@@ -176,27 +171,23 @@ void main() {
 
   group('the playtests/network skill names an API that still exists', () {
     test('Demo still requires levelHash, buildStamp and checkpoints', () {
-      final source = File(
-        '../../packages/flutter3d_sim/lib/src/save/demo.dart',
-      ).readAsStringSync();
+      final source = File('../../packages/flutter3d_sim/lib/src/save/demo.dart')
+          .readAsStringSync();
       expect(source, contains('required this.levelHash'));
       expect(source, contains('required this.buildStamp'));
       expect(source, contains('required this.checkpoints'));
     });
 
-    test(
-      'RollbackSession still has inputDelay, maxRollbackFrames, redundancy and onSettled',
-      () {
-        final source = File(
-          '../../packages/flutter3d_net/lib/src/rollback_session.dart',
-        ).readAsStringSync();
-        expect(source, contains('final class RollbackSession'));
-        expect(source, contains('this.inputDelay = 2,'));
-        expect(source, contains('this.maxRollbackFrames = 8,'));
-        expect(source, contains('this.redundancy = 8,'));
-        expect(source, contains('this.onSettled,'));
-        expect(source, contains('int droppedCorrections'));
-      },
-    );
+    test('RollbackSession still has inputDelay, maxRollbackFrames, redundancy and onSettled', () {
+      final source = File(
+        '../../packages/flutter3d_net/lib/src/rollback_session.dart',
+      ).readAsStringSync();
+      expect(source, contains('final class RollbackSession'));
+      expect(source, contains('this.inputDelay = 2,'));
+      expect(source, contains('this.maxRollbackFrames = 8,'));
+      expect(source, contains('this.redundancy = 8,'));
+      expect(source, contains('this.onSettled,'));
+      expect(source, contains('int droppedCorrections'));
+    });
   });
 }

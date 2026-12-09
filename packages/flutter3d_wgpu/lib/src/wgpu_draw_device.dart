@@ -2267,9 +2267,8 @@ final class WgpuDevice extends GraphicsDevice
   /// The `@location`s the fragment entry point of [wgsl] writes, or null
   /// where the text does not say.
   static Set<int>? _fragmentOutputs(String wgsl) {
-    final entry = RegExp(
-      r'@fragment\s+fn\s+\w+\s*\(([^{]*)\{',
-    ).firstMatch(wgsl);
+    final entry = RegExp(r'@fragment\s+fn\s+\w+\s*\(([^{]*)\{')
+        .firstMatch(wgsl);
     if (entry == null) return null;
     final header = entry.group(1)!;
     final arrow = header.lastIndexOf('->');
@@ -2284,9 +2283,8 @@ final class WgpuDevice extends GraphicsDevice
     }
     final type = RegExp(r'^\w+').firstMatch(returned)?.group(0);
     if (type == null) return null;
-    final body = RegExp(
-      'struct\\s+${RegExp.escape(type)}\\s*\\{([^}]*)\\}',
-    ).firstMatch(wgsl);
+    final body = RegExp('struct\\s+${RegExp.escape(type)}\\s*\\{([^}]*)\\}')
+        .firstMatch(wgsl);
     if (body == null) return null;
     return <int>{
       for (final m in location.allMatches(body.group(1)!))

@@ -79,9 +79,8 @@ Future<List<Map<String, Object?>>> migrateKindFixture(
       Directory('${scratch.path}/$package')..createSync(),
     );
   }
-  File(
-    '${root.path}/pubspec.yaml',
-  ).writeAsStringSync('name: $project\nenvironment:\n  sdk: ^3.9.0\n');
+  File('${root.path}/pubspec.yaml')
+      .writeAsStringSync('name: $project\nenvironment:\n  sdk: ^3.9.0\n');
   File('${root.path}/.dart_tool/package_config.json')
     ..createSync(recursive: true)
     ..writeAsStringSync(

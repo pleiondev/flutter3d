@@ -500,9 +500,10 @@ final class WebGlShaderLibrary with ShaderLibrary {
     final attached =
         _gl.getAttachedShaders(program)?.toDart ?? const <web.WebGLShader>[];
     bool isVertex(web.WebGLShader shader) =>
-        (_gl.getShaderParameter(shader, web.WebGLRenderingContext.SHADER_TYPE)
-                as JSNumber?)
-            ?.toDartInt ==
+        (_gl.getShaderParameter(
+          shader,
+          web.WebGLRenderingContext.SHADER_TYPE,
+        ) as JSNumber?)?.toDartInt ==
         web.WebGLRenderingContext.VERTEX_SHADER;
     final vertex = attached.where(isVertex).first;
     final fragment = attached.where((s) => !isVertex(s)).first;

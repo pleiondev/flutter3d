@@ -280,7 +280,10 @@ int _depthTexel(IrradianceField field, int probe, Vector3 direction) {
       }
       field.markChanged();
       final scene = Scene()..irradianceField = field;
-      final before = field.sample(Vector3(0.4, 0.3, 0.7), Vector3(0.0, 1.0, 0.0));
+      final before = field.sample(
+        Vector3(0.4, 0.3, 0.7),
+        Vector3(0.0, 1.0, 0.0),
+      );
 
       // A hundred kilometres along X: the scene's space moves with the
       // origin, so the point that was at 0.4 is now 0.4 − 1e5 away from it.

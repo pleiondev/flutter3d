@@ -155,19 +155,14 @@ void main() {
       'head': 4,
       'target': <double>[0, 1.6, 2],
     };
-    final extras =
-        jsonDecode(
-              jsonEncode(<String, Object?>{
-                'animationGoals': <String, Object?>{
-                  'walk': <String, Object?>{
-                    'springs': _springBone,
-                    'looks': looks,
-                  },
-                  'idle': <String, Object?>{'colliders': <Object?>[]},
-                },
-              }),
-            )
-            as Map<String, Object?>;
+    final extras = jsonDecode(
+      jsonEncode(<String, Object?>{
+        'animationGoals': <String, Object?>{
+          'walk': <String, Object?>{'springs': _springBone, 'looks': looks},
+          'idle': <String, Object?>{'colliders': <Object?>[]},
+        },
+      }),
+    ) as Map<String, Object?>;
     final goals = AnimationGraphJson.goalsIn(DocumentAsset(extras: extras));
     final saved = AnimationGraphJson.keepGoals(
       extras,

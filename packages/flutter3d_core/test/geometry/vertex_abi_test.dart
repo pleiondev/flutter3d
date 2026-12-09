@@ -65,9 +65,8 @@ final class _StageLayout {
 String _floats(int count) => count == 1 ? 'float32' : 'float32x$count';
 
 void main() {
-  final abi = File(
-    '../flutter3d_shaders/api/flutter3d_shaders.abi',
-  ).readAsStringSync();
+  final abi = File('../flutter3d_shaders/api/flutter3d_shaders.abi')
+      .readAsStringSync();
 
   test('the standard and skinned layouts are the mesh stages\' formats', () {
     // Mutation: make `VertexLayout.color` three components, or give

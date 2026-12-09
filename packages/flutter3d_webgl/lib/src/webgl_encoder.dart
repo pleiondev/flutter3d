@@ -200,9 +200,8 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
           _gl.clearBufferuiv(
             web.WebGL2RenderingContext.COLOR,
             i,
-            Uint32List.fromList(<int>[
-              for (final c in channels) c.toInt(),
-            ]).toJS,
+            Uint32List.fromList(<int>[for (final c in channels) c.toInt()])
+                .toJS,
           );
         case ClearColorKind.sint:
           _gl.clearBufferiv(
@@ -1475,9 +1474,8 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
         ..bindFramebuffer(web.WebGLRenderingContext.FRAMEBUFFER, _framebuffer)
         ..invalidateFramebuffer(
           web.WebGLRenderingContext.FRAMEBUFFER,
-          <JSNumber>[
-            for (final attachment in _invalidated) attachment.toJS,
-          ].toJS,
+          <JSNumber>[for (final attachment in _invalidated) attachment.toJS]
+              .toJS,
         );
     }
 
@@ -1672,9 +1670,8 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
       Int32List.fromList(<int>[for (final w in windows) w.count]).toJS,
       0,
       indexTypeToGl(_indexType),
-      Int32List.fromList(<int>[
-        for (final w in windows) _windowOffset(w.first),
-      ]).toJS,
+      Int32List.fromList(<int>[for (final w in windows) _windowOffset(w.first)])
+          .toJS,
       0,
       Int32List.fromList(<int>[
         for (final draw in draws)

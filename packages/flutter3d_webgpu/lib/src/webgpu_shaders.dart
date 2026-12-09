@@ -605,9 +605,8 @@ Set<int>? wgslFragmentOutputs(String wgsl) {
   }
   final type = RegExp(r'^\w+').firstMatch(returned)?.group(0);
   if (type == null) return null;
-  final body = RegExp(
-    'struct\\s+${RegExp.escape(type)}\\s*\\{([^}]*)\\}',
-  ).firstMatch(wgsl);
+  final body = RegExp('struct\\s+${RegExp.escape(type)}\\s*\\{([^}]*)\\}')
+      .firstMatch(wgsl);
   if (body == null) return null;
   return <int>{
     for (final member in location.allMatches(body.group(1)!))

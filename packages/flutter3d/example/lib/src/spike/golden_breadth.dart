@@ -490,9 +490,8 @@ abstract final class GoldenBreadth {
   /// as where each hit was read from.
   static RenderSettings ssrHitPointsSettings(RenderSettings settings) =>
       ssrGlossySettings(settings).copyWith(
-        reflections: ssrGlossySettings(
-          settings,
-        ).reflections.copyWith(debugView: ReflectionDebugView.hitPoint),
+        reflections: ssrGlossySettings(settings).reflections
+            .copyWith(debugView: ReflectionDebugView.hitPoint),
       );
 
   /// `smaa-low`: `smaa-teapot` at the low preset — a higher threshold and

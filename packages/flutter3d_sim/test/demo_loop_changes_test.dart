@@ -85,9 +85,8 @@ void main() {
       reason: 'a view plugin switched changes nothing a replay checks',
     );
     expect(
-      _demo(
-        loopChanges: const <LoopChange>[LoopStepRate(step: 1, rate: 120.0)],
-      ).toJson()['version'],
+      _demo(loopChanges: const <LoopChange>[LoopStepRate(step: 1, rate: 120.0)])
+          .toJson()['version'],
       3,
     );
     // Later versions (the tape's own 2, the change stamps) sit above 3; the

@@ -93,30 +93,27 @@ void main() {
     );
   });
 
-  test(
-    'and a texture that will not load is a warning, not a console line',
-    () async {
-      // **It printed and returned null.** The level plays and the wall is flat,
-      // which is right — but a flat wall and a wall meant to be flat look the
-      // same, and the difference is a file somebody renamed. `LoadedLevel` has
-      // carried `issues` since the validator did; this is the same kind of fact.
-      final loaded = await const LevelLoader().build(
-        _level(albedo: 'assets/textures/gone.png'),
-        device: device,
-        registry: registry,
-        readAsset: (AssetRequest request) async =>
-            throw StateError('no such asset'),
-      );
+  test('and a texture that will not load is a warning, not a console line', () async {
+    // **It printed and returned null.** The level plays and the wall is flat,
+    // which is right — but a flat wall and a wall meant to be flat look the
+    // same, and the difference is a file somebody renamed. `LoadedLevel` has
+    // carried `issues` since the validator did; this is the same kind of fact.
+    final loaded = await const LevelLoader().build(
+      _level(albedo: 'assets/textures/gone.png'),
+      device: device,
+      registry: registry,
+      readAsset: (AssetRequest request) async =>
+          throw StateError('no such asset'),
+    );
 
-      expect(loaded.issues, hasLength(1));
-      expect(
-        loaded.issues.single.isError,
-        isFalse,
-        reason: 'a missing texture stopped the level',
-      );
-      expect(loaded.issues.single.where, contains('gone.png'));
-    },
-  );
+    expect(loaded.issues, hasLength(1));
+    expect(
+      loaded.issues.single.isError,
+      isFalse,
+      reason: 'a missing texture stopped the level',
+    );
+    expect(loaded.issues.single.where, contains('gone.png'));
+  });
 
   test('and a texture that loads is not reported', () async {
     final loaded = await const LevelLoader().build(

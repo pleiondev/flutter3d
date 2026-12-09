@@ -202,11 +202,8 @@ final class WgpuComputeDevice extends GraphicsDevice
           filterable: true,
           storage: true,
         ),
-        TextureFormat.r32g32b32a32Float ||
-        TextureFormat.r32Float => const TextureFormatSupport(
-          sampled: true,
-          storage: true,
-        ),
+        TextureFormat.r32g32b32a32Float || TextureFormat.r32Float =>
+          const TextureFormatSupport(sampled: true, storage: true),
         _ => TextureFormatSupport.none,
       };
 

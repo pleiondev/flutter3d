@@ -67,9 +67,8 @@ final class TextureCompressionDemo extends ShowcaseDemo {
     // #region mips
     // A block encoder needs whole 4x4 blocks, so the chain stops at the
     // last level that still is one: 16, 8, 4, and no further.
-    final chain = buildMipChain(
-      _source,
-    ).where((level) => level.width % 4 == 0 && level.height % 4 == 0);
+    final chain = buildMipChain(_source)
+        .where((level) => level.width % 4 == 0 && level.height % 4 == 0);
     _ktx2 = writeKtx2(
       vkFormat: VkFormat.bc1RgbaUNormBlock,
       pixelWidth: _source.width,

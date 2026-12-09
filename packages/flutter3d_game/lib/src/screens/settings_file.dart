@@ -3,6 +3,7 @@ import 'dart:convert';
 // One type is all this file wants out of the game layer.
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
+
 import '../config/game_config.dart';
 import '../input/action_map.dart';
 

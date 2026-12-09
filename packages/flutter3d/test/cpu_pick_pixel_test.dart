@@ -216,9 +216,8 @@ void main() {
     expect((await solid)?.name, 'fence');
     expect((await hole)?.name, 'left');
 
-    final pixels = (await it.device.readback(
-      result.frame,
-    )).buffer.asUint8List();
+    final pixels = (await it.device.readback(result.frame)).buffer
+        .asUint8List();
     int channel(double u, int c) =>
         pixels[((_height ~/ 2) * _width + (u * _width).floor()) * 4 + c];
     // Red against green rather than green against zero: the tone curve pulls
@@ -288,9 +287,8 @@ void main() {
     // disagreement worth naming: the pane over the box is far brighter in
     // green than the same pane over the background, because the box's white
     // is what is coming through.
-    final pixels = (await it.device.readback(
-      result.frame,
-    )).buffer.asUint8List();
+    final pixels = (await it.device.readback(result.frame)).buffer
+        .asUint8List();
     int channel(double u, double v, int c) =>
         pixels[(((v * _height).floor() * _width) + (u * _width).floor()) * 4 +
             c];

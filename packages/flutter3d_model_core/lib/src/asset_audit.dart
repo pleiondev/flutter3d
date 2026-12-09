@@ -154,9 +154,8 @@ final class AssetAudit {
     final List<List<int>> duplicates = _duplicateMaterials(project);
     final List<MeshAudit> meshes = <MeshAudit>[
       for (final ModelObject object in project.objects)
-        if (object.geometry case ImportedGeometry(
-          :final data,
-        ) when data.triangleCount > 0)
+        if (object.geometry case ImportedGeometry(:final data)
+            when data.triangleCount > 0)
           () {
             final ImportedMesh(:report) = importMeshData(data);
             return MeshAudit(

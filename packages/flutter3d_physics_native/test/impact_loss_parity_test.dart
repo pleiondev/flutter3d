@@ -52,12 +52,11 @@ final class _Measured {
 }
 
 /// A scene: built on a world through `RigidDynamics`, stepped, measured.
-typedef _Scene =
-    _Measured Function(
-      RigidDynamics Function(CollisionWorld world) make,
-      SimulationProfile profile, {
-      required bool lossy,
-    });
+typedef _Scene = _Measured Function(
+  RigidDynamics Function(CollisionWorld world) make,
+  SimulationProfile profile, {
+  required bool lossy,
+});
 
 List<int>? _bytesOf(RigidDynamics dynamics) =>
     dynamics is NativeDynamics ? dynamics.native.snapshot() : null;

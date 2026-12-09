@@ -184,36 +184,33 @@ void main() {
     expect(drawn(tree), drawn(loop));
   });
 
-  test(
-    'a scene that drifts far enough is rebuilt rather than refitted forever',
-    () {
-      // A refit keeps the partition, so objects that wander apart leave leaves
-      // that overlap everything and reject nothing. `SceneBvh.rebuildAbove` is
-      // where that is caught: when the summed node area has doubled, the tree is
-      // worth rebuilding. Scattering the scene across a thousand units is well
-      // past that.
-      final scene = gridScene(400);
-      final camera = cameraFor(scene);
-      final list = RenderList();
-      final random = math.Random(20260918);
+  test('a scene that drifts far enough is rebuilt rather than refitted forever', () {
+    // A refit keeps the partition, so objects that wander apart leave leaves
+    // that overlap everything and reject nothing. `SceneBvh.rebuildAbove` is
+    // where that is caught: when the summed node area has doubled, the tree is
+    // worth rebuilding. Scattering the scene across a thousand units is well
+    // past that.
+    final scene = gridScene(400);
+    final camera = cameraFor(scene);
+    final list = RenderList();
+    final random = math.Random(20260918);
 
-      buildFor(list, scene, camera);
-      expect(list.bvh.rebuildCount, 1);
+    buildFor(list, scene, camera);
+    expect(list.bvh.rebuildCount, 1);
 
-      for (final node in scene.meshes) {
-        node.translate(
-          random.nextDouble() * 2000.0 - 1000.0,
-          random.nextDouble() * 2000.0 - 1000.0,
-          random.nextDouble() * 2000.0 - 1000.0,
-        );
-      }
-      buildFor(list, scene, camera);
-
-      expect(
-        list.bvh.rebuildCount,
-        2,
-        reason: 'the tree stopped separating anything and nothing noticed',
+    for (final node in scene.meshes) {
+      node.translate(
+        random.nextDouble() * 2000.0 - 1000.0,
+        random.nextDouble() * 2000.0 - 1000.0,
+        random.nextDouble() * 2000.0 - 1000.0,
       );
-    },
-  );
+    }
+    buildFor(list, scene, camera);
+
+    expect(
+      list.bvh.rebuildCount,
+      2,
+      reason: 'the tree stopped separating anything and nothing noticed',
+    );
+  });
 }

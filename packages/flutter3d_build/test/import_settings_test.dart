@@ -53,9 +53,8 @@ void main() {
     late Directory project;
     setUp(() {
       project = Directory.systemTemp.createTempSync('f3d_import_settings_');
-      File(
-        '${project.path}/flutter3d_assets.yaml',
-      ).writeAsStringSync(_manifest);
+      File('${project.path}/flutter3d_assets.yaml')
+          .writeAsStringSync(_manifest);
     });
     tearDown(() => project.deleteSync(recursive: true));
 

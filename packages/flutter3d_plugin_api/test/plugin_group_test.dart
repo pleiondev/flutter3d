@@ -63,10 +63,8 @@ void main() {
   });
 
   test('set replaces the member with the same id, in place', () {
-    final group = PluginGroup(<Flutter3dPlugin>[
-      _Glow(),
-      _Fog(),
-    ]).set(_Glow(strength: 3));
+    final group = PluginGroup(<Flutter3dPlugin>[_Glow(), _Fog()])
+        .set(_Glow(strength: 3));
     expect(_ids(group), <String>['glow', 'fog']);
     expect((group.plugins.first as _Glow).strength, 3);
   });

@@ -58,9 +58,8 @@ const RenderSettings _everything = RenderSettings(
     MeshNode(
         DeviceMesh.upload(
           device,
-          CuboidShape(
-            size: Vector3.all(1.0),
-          ).build(layout: VertexLayout.skinned),
+          CuboidShape(size: Vector3.all(1.0))
+              .build(layout: VertexLayout.skinned),
         ),
         RenderMaterial(name: 'skinned'),
         name: 'skinned',

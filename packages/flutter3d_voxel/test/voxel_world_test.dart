@@ -140,9 +140,8 @@ void main() {
         Snapshot(<String, Object?>{'voxels': world.toJson()}).toJson(),
       );
       final back = VoxelWorld.fromJson(
-        Snapshot.fromJson(
-              jsonDecode(text) as Map<String, Object?>,
-            ).data['voxels']!
+        Snapshot.fromJson(jsonDecode(text) as Map<String, Object?>)
+                .data['voxels']!
             as Map<String, Object?>,
       );
       // Mutation: reading the edits back in another order of x, y and z.
@@ -169,11 +168,9 @@ void main() {
 
     test('the version 1 fixture opens, and a world saved before the '
         'envelope reads as version 1', () {
-      final fixture =
-          jsonDecode(
-                File('test/fixtures/v1/sandbox.voxels.json').readAsStringSync(),
-              )
-              as Map<String, Object?>;
+      final fixture = jsonDecode(
+        File('test/fixtures/v1/sandbox.voxels.json').readAsStringSync(),
+      ) as Map<String, Object?>;
       // Minted on 2026-10-09 when the world went into the envelope and the
       // terrain took its generator version. Mutation: compare the version
       // with `!=` against a bumped `formatVersion` and this throws.

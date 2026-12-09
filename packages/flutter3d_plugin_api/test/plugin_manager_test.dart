@@ -588,9 +588,8 @@ void main() {
     final asks = _AsksForProfile((p) => told = p);
     PluginTestHost().install(<Flutter3dPlugin>[asks]);
     expect(told, SimulationProfile.deterministic);
-    PluginTestHost(
-      profile: SimulationProfile.accurate,
-    ).install(<Flutter3dPlugin>[_AsksForProfile((p) => told = p)]);
+    PluginTestHost(profile: SimulationProfile.accurate)
+        .install(<Flutter3dPlugin>[_AsksForProfile((p) => told = p)]);
     expect(told, SimulationProfile.accurate);
     expect(told!.isBitExact, isFalse);
   });

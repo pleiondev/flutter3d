@@ -5,6 +5,7 @@
 library;
 
 export 'package:flutter3d_core/formats.dart';
+
 export 'animation_layer.dart';
 export 'animation_player.dart';
 export 'animation_target.dart';

@@ -15,11 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the version 1 map reads, its axes kept and written back', () {
-    final json =
-        jsonDecode(
-              File('test/fixtures/v1/controls.actions.json').readAsStringSync(),
-            )
-            as Map<String, Object?>;
+    final json = jsonDecode(
+      File('test/fixtures/v1/controls.actions.json').readAsStringSync(),
+    ) as Map<String, Object?>;
     final map = ActionMap.fromJson(
       json,
       defaults: () => ActionMap(actions: ActionSet.common),

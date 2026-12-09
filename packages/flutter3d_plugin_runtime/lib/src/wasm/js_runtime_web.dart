@@ -71,27 +71,27 @@ final class _BrowserRuntime extends WasmRuntime {
       }
     }
     final f3d = JSObject()
-      ..['field_len'] =
-          ((JSNumber field) => imports.fieldLength(field.toDartInt).toJS).toJS
-      ..['field_get'] =
-          ((JSNumber field, JSNumber index) =>
-                  imports.fieldGet(field.toDartInt, index.toDartInt).toJS)
-              .toJS
+      ..['field_len'] = ((
+        JSNumber field,
+      ) => imports.fieldLength(field.toDartInt).toJS).toJS
+      ..['field_get'] = ((
+        JSNumber field,
+        JSNumber index,
+      ) => imports.fieldGet(field.toDartInt, index.toDartInt).toJS).toJS
       ..['field_set'] =
           ((JSNumber field, JSNumber index, JSNumber value) => imports.fieldSet(
             field.toDartInt,
             index.toDartInt,
             value.toDartInt,
           )).toJS
-      ..['publish'] =
-          ((JSNumber event, JSNumber a, JSNumber b) => imports.publish(
-            event.toDartInt,
-            a.toDartInt,
-            b.toDartInt,
-          )).toJS
-      ..['field_frac'] =
-          ((JSNumber field) => imports.fieldFractionBits(field.toDartInt).toJS)
-              .toJS;
+      ..['publish'] = ((
+        JSNumber event,
+        JSNumber a,
+        JSNumber b,
+      ) => imports.publish(event.toDartInt, a.toDartInt, b.toDartInt)).toJS
+      ..['field_frac'] = ((
+        JSNumber field,
+      ) => imports.fieldFractionBits(field.toDartInt).toJS).toJS;
     late final _BrowserInstance running;
     if (request.render case final render?) {
       // A render module's imports (ABI 3). `param_floats` reads the floats
@@ -115,10 +115,12 @@ final class _BrowserRuntime extends WasmRuntime {
                 .toJS
         ..['draw'] = render.draw.toJS
         ..['time'] = (() => render.timeSeconds.toJS).toJS
-        ..['view_size'] =
-            ((JSNumber axis) => render.viewSize(axis.toDartInt).toJS).toJS
-        ..['light_code'] =
-            ((JSNumber light) => render.lightCode(light.toDartInt).toJS).toJS;
+        ..['view_size'] = ((
+          JSNumber axis,
+        ) => render.viewSize(axis.toDartInt).toJS).toJS
+        ..['light_code'] = ((
+          JSNumber light,
+        ) => render.lightCode(light.toDartInt).toJS).toJS;
     }
     final importObject = JSObject()..['f3d'] = f3d;
     final _JsInstance instance;

@@ -55,9 +55,8 @@ final class RuntimeStage {
   /// A plugin host over the renderer's steps alone, as an engine put
   /// together by hand has, with [plugins] installed.
   PluginManager installWithoutShaders(Iterable<Flutter3dPlugin> plugins) =>
-      PluginTestHost(
-        registries: <PluginRegistry>[renderer.renderSteps],
-      ).install(plugins);
+      PluginTestHost(registries: <PluginRegistry>[renderer.renderSteps])
+          .install(plugins);
 
   /// One frame drawn, and the `MaterialParams` block each draw of the stage
   /// [stage] was handed in it, by member.

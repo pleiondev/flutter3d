@@ -138,9 +138,8 @@ int runMaterialCompiler(MaterialCompiler compiler, List<String> arguments) {
     return 64;
   }
   final section = result.section;
-  File(
-    arguments[1],
-  ).writeAsBytesSync(Uint8List.sublistView(section), flush: true);
+  File(arguments[1])
+      .writeAsBytesSync(Uint8List.sublistView(section), flush: true);
   for (final note in result.notes) {
     stdout.writeln(note);
   }

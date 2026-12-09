@@ -65,28 +65,24 @@ void main() async {
     },
   );
 
-  test(
-    'the version reaches the disk, which is where it was not reaching',
-    () async {
-      // `write` sent `run.data` — the payload without the header `toJson` adds —
-      // so the version never left the process and `Snapshot.fromJson` was never
-      // called on the way back in. The whole versioning mechanism existed only
-      // in a unit test.
-      //
-      // Mutation: write `run.data` again. This fails on the key, and the two
-      // tests below stop meaning anything, because nothing on disk has a version
-      // to disagree about.
-      await saves.write('a.json', Snapshot(<String, Object?>{'deaths': 3}));
+  test('the version reaches the disk, which is where it was not reaching', () async {
+    // `write` sent `run.data` — the payload without the header `toJson` adds —
+    // so the version never left the process and `Snapshot.fromJson` was never
+    // called on the way back in. The whole versioning mechanism existed only
+    // in a unit test.
+    //
+    // Mutation: write `run.data` again. This fails on the key, and the two
+    // tests below stop meaning anything, because nothing on disk has a version
+    // to disagree about.
+    await saves.write('a.json', Snapshot(<String, Object?>{'deaths': 3}));
 
-      final written =
-          jsonDecode((await storage.read('save.json'))!)
-              as Map<String, Object?>;
-      final run = written['run']! as Map<String, Object?>;
+    final written =
+        jsonDecode((await storage.read('save.json'))!) as Map<String, Object?>;
+    final run = written['run']! as Map<String, Object?>;
 
-      expect(run['version'], Snapshot.formatVersion);
-      expect(run['deaths'], 3, reason: 'the payload still rides along');
-    },
-  );
+    expect(run['version'], Snapshot.formatVersion);
+    expect(run['deaths'], 3, reason: 'the payload still rides along');
+  });
 
   test('a save from a newer build is refused, and says so', () async {
     // The case the version exists for. Reading it field by field would put the

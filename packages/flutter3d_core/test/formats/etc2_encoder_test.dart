@@ -109,39 +109,35 @@ void main() {
     }
   });
 
-  test(
-    'a wide-range block prefers differential when it fits, individual otherwise',
-    () {
-      // Top half near black, bottom half near white: a delta this large does
-      // not fit differential mode's 3-bit range, so individual mode — two
-      // independent base colours — has to win on error.
-      final pixels = <Rgba8Texel>[
-        for (var i = 0; i < 8; i++)
-          const Rgba8Texel(r: 10, g: 10, b: 10, a: 255),
-        for (var i = 0; i < 8; i++)
-          const Rgba8Texel(r: 250, g: 250, b: 250, a: 255),
-      ];
-      final encoded = encodeEtc2Rgb8Block(pixels);
-      final diff = (encoded[3] & 0x2) != 0;
-      expect(diff, isFalse, reason: 'a 240-level jump exceeds a 3-bit delta');
+  test('a wide-range block prefers differential when it fits, individual otherwise', () {
+    // Top half near black, bottom half near white: a delta this large does
+    // not fit differential mode's 3-bit range, so individual mode — two
+    // independent base colours — has to win on error.
+    final pixels = <Rgba8Texel>[
+      for (var i = 0; i < 8; i++) const Rgba8Texel(r: 10, g: 10, b: 10, a: 255),
+      for (var i = 0; i < 8; i++)
+        const Rgba8Texel(r: 250, g: 250, b: 250, a: 255),
+    ];
+    final encoded = encodeEtc2Rgb8Block(pixels);
+    final diff = (encoded[3] & 0x2) != 0;
+    expect(diff, isFalse, reason: 'a 240-level jump exceeds a 3-bit delta');
 
-      final source = Rgba8Image(
-        width: 4,
-        height: 4,
-        pixels: Uint8List.fromList(<int>[
-          for (final Rgba8Texel(:r, :g, :b, :a) in pixels) ...<int>[r, g, b, a],
-        ]),
-      );
-      final decoded = decodeEtc2Rgb8(encoded, 4, 4);
-      for (var y = 0; y < 4; y++) {
-        for (var x = 0; x < 4; x++) {
-          expect(
-            decoded.red(x, y),
-            closeTo(source.red(x, y), 10),
-            reason: 'pixel ($x, $y)',
-          );
-        }
+    final source = Rgba8Image(
+      width: 4,
+      height: 4,
+      pixels: Uint8List.fromList(<int>[
+        for (final Rgba8Texel(:r, :g, :b, :a) in pixels) ...<int>[r, g, b, a],
+      ]),
+    );
+    final decoded = decodeEtc2Rgb8(encoded, 4, 4);
+    for (var y = 0; y < 4; y++) {
+      for (var x = 0; x < 4; x++) {
+        expect(
+          decoded.red(x, y),
+          closeTo(source.red(x, y), 10),
+          reason: 'pixel ($x, $y)',
+        );
       }
-    },
-  );
+    }
+  });
 }

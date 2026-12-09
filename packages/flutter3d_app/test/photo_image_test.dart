@@ -55,9 +55,9 @@ void main() {
     addTearDown(image.dispose);
     expect((image.width, image.height), (64, 32));
 
-    final rgba = (await image.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    ))!.buffer.asUint8List();
+    final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!
+        .buffer
+        .asUint8List();
     for (final (x, y) in <(int, int)>[(10, 10), (50, 28)]) {
       final at = (y * 64 + x) * 4;
       final pixel = rgba.sublist(at, at + 4);

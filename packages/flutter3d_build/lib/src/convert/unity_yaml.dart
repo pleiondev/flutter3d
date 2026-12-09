@@ -6,6 +6,7 @@ library;
 import 'dart:io';
 
 import 'package:yaml/yaml.dart';
+
 import '../build_exceptions.dart';
 
 /// Unity's class numbers for the objects a converter reads.

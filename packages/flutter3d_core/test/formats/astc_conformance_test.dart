@@ -82,9 +82,8 @@ void main() {
   });
 
   test('what astcenc made of those bytes is the picture', () {
-    final decoded = File(
-      '$_fixtures/gradient_astcenc_decoded.rgba',
-    ).readAsBytesSync();
+    final decoded = File('$_fixtures/gradient_astcenc_decoded.rgba')
+        .readAsBytesSync();
     final source = _gradient().pixels;
     expect(decoded.length, source.length);
 
@@ -112,9 +111,8 @@ void main() {
     // says it is looking at the same block a GPU would.
     final blocks = encodeAstc4x4(_gradient());
     final ours = decodeAstc4x4(blocks, _size, _size).pixels;
-    final theirs = File(
-      '$_fixtures/gradient_astcenc_decoded.rgba',
-    ).readAsBytesSync();
+    final theirs = File('$_fixtures/gradient_astcenc_decoded.rgba')
+        .readAsBytesSync();
 
     var worst = 0;
     for (var i = 0; i < ours.length; i++) {

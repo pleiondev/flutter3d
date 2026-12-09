@@ -212,9 +212,9 @@ void main() {
         },
       ],
     };
-    final read =
-        pipelineSection.read(DataSectionRead(body, context: context))
-            as PipelineDocument;
+    final read = pipelineSection.read(
+      DataSectionRead(body, context: context),
+    ) as PipelineDocument;
     expect(read.added.single.kind, 'acme_glow.streak');
     // A body from before the prefix reads, and is written in the new words.
     expect(read.anchors.single.after, RenderAnchor.afterBloom.name);

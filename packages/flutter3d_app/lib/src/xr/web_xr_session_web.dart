@@ -530,18 +530,16 @@ final class WebXrSession extends XrSession {
             as web.WebGL2RenderingContext;
     // Not antialiased: the layer is a blit target, and a blit into a
     // multisampled framebuffer is INVALID_OPERATION.
-    final layer = _layer =
-        _construct('XRWebGLLayer', <JSAny?>[
-              session,
-              gl,
-              <String, bool>{
-                'antialias': false,
-                'alpha': true,
-                'depth': false,
-                'ignoreDepthValues': true,
-              }.jsify(),
-            ])
-            as _Layer;
+    final layer = _layer = _construct('XRWebGLLayer', <JSAny?>[
+      session,
+      gl,
+      <String, bool>{
+        'antialias': false,
+        'alpha': true,
+        'depth': false,
+        'ignoreDepthValues': true,
+      }.jsify(),
+    ]) as _Layer;
     session.updateRenderState(
       <String, Object?>{}.jsify()! as JSObject
         ..setProperty('baseLayer'.toJS, layer),

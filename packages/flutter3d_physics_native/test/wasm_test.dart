@@ -341,9 +341,10 @@ void main() {
         jsonDecode('${listed.stdout}'.trim()) as Map<String, dynamic>;
     expect(answer['imports'], 0, reason: 'a module with no C library');
     final header = File('csrc/include/f3d_physics.h').readAsStringSync();
-    final declared = RegExp(
-      r'F3D_API [^;(]*?\b(f3d_\w+)\(',
-    ).allMatches(header).map((m) => m.group(1)!).toSet();
+    final declared = RegExp(r'F3D_API [^;(]*?\b(f3d_\w+)\(')
+        .allMatches(header)
+        .map((m) => m.group(1)!)
+        .toSet();
     // And the shim's: each call that takes or gives a 64-bit value again,
     // in 32-bit halves, for the browser's numbers.
     final shimmed = RegExp(r'F3D_API [^;(]*?\b(f3d_\w+)\(')

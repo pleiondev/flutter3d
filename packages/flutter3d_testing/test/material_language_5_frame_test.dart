@@ -50,9 +50,8 @@ Future<Uint8List> _render(double seconds) async {
     parseMaterial(_source),
     const MaterialVariant('LangClock'),
   );
-  final model = describeMaterial(
-    program,
-  ).lightingModel(label: 'Clock', shaderName: 'LangClock');
+  final model = describeMaterial(program)
+      .lightingModel(label: 'Clock', shaderName: 'LangClock');
   final scene = Scene()
     ..add(
       MeshNode(

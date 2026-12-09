@@ -101,9 +101,8 @@ class _SkeletonTreeState extends State<SkeletonTree> {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Text(
           l.skeletonNoJoints,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(fontStyle: FontStyle.italic),
         ),
       );
     }

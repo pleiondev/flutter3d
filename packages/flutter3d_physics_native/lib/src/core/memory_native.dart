@@ -68,15 +68,17 @@ Float32List copyF32s(int address, int count) => Float32List.fromList(
 );
 
 /// Writes [values] as floats from [address] on.
-void setF32s(int address, List<double> values) => Pointer<Float>.fromAddress(
-  address,
-).asTypedList(values.length).setAll(0, values);
+void setF32s(int address, List<double> values) =>
+    Pointer<Float>.fromAddress(address)
+        .asTypedList(values.length)
+        .setAll(0, values);
 
 /// [count] bytes from [address], copied out into a list of Dart's own.
 Uint8List copyU8s(int address, int count) =>
     Uint8List.fromList(Pointer<Uint8>.fromAddress(address).asTypedList(count));
 
 /// Writes [values] as bytes from [address] on.
-void setU8s(int address, List<int> values) => Pointer<Uint8>.fromAddress(
-  address,
-).asTypedList(values.length).setAll(0, values);
+void setU8s(int address, List<int> values) =>
+    Pointer<Uint8>.fromAddress(address)
+        .asTypedList(values.length)
+        .setAll(0, values);

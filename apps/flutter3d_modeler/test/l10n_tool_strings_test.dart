@@ -31,9 +31,9 @@ List<ModelerTool> _everyTool() {
 
 /// The message keys of one ARB file.
 Set<String> _keys(String name) {
-  final Map<String, Object?> json =
-      jsonDecode(File('lib/l10n/$name').readAsStringSync())
-          as Map<String, Object?>;
+  final Map<String, Object?> json = jsonDecode(
+    File('lib/l10n/$name').readAsStringSync(),
+  ) as Map<String, Object?>;
   return <String>{
     for (final String key in json.keys)
       if (!key.startsWith('@')) key,

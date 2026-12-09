@@ -65,9 +65,9 @@ final class NavMeshRoute {
   final bool complete;
 
   /// How far a body walks along [points], in metres.
-  double get length => Iterable<int>.generate(
-    points.length - 1,
-  ).fold(0.0, (sum, i) => sum + points[i].distanceTo(points[i + 1]));
+  double get length =>
+      Iterable<int>.generate(points.length - 1)
+          .fold(0.0, (sum, i) => sum + points[i].distanceTo(points[i + 1]));
 }
 
 /// The route from [from] to [to] over [mesh], or null when [from] is not over
@@ -271,9 +271,8 @@ List<Vector3> _pullString(
   for (var i = 0; i + 1 < corridor.length; i++) {
     final p = corridor[i];
     final n = mesh.polygonVertexCount(p);
-    final k = Iterable<int>.generate(
-      n,
-    ).firstWhere((k) => mesh.neighborAt(p, k) == corridor[i + 1]);
+    final k = Iterable<int>.generate(n)
+        .firstWhere((k) => mesh.neighborAt(p, k) == corridor[i + 1]);
     final left = Vector3.zero();
     final right = Vector3.zero();
     mesh.vertexAt(mesh.polygonVertex(p, (k + 1) % n), left);

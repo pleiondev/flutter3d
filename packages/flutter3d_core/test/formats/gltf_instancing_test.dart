@@ -21,9 +21,9 @@ import 'package:flutter3d_hardware/testing.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
-Uint8List _fixture() => File(
-  'test/formats/fixtures/instancing/instanced_triangles.gltf',
-).readAsBytesSync();
+Uint8List _fixture() =>
+    File('test/formats/fixtures/instancing/instanced_triangles.gltf')
+        .readAsBytesSync();
 
 /// The fixture's JSON, to be bent into a malformed file.
 Map<String, Object?> _json() =>

@@ -105,9 +105,8 @@ final class CommandPost {
   /// takes and why: a frustum test would put the camera inside the answer and
   /// make a replay depend on where somebody was looking.
   int selectWithin(Vector3 corner, Vector3 opposite) {
-    final List<StrategyUnit> inside = UnitSelection(
-      simulation.units,
-    ).unitsWithin(corner, opposite);
+    final List<StrategyUnit> inside = UnitSelection(simulation.units)
+        .unitsWithin(corner, opposite);
     _selected
       ..clear()
       ..addAll(inside.where((StrategyUnit unit) => unit.side == side));

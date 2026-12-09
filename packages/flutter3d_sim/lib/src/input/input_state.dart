@@ -179,14 +179,12 @@ final class InputState {
   /// For code that holds an [InputAction] without knowing which kind — a
   /// rebinding screen showing live values, a debugger, a test. A game that
   /// knows reads [held], [axis] or [dualAxis] and skips the switch.
-  T valueOf<T extends Object>(InputAction<T> action) =>
-      switch (action) {
-            final GameAction button => held(button),
-            final AxisAction one => axis(one),
-            final DualAxisAction two => dualAxis(two),
-            _ => throw UnsupportedError('no value for $action'),
-          }
-          as T;
+  T valueOf<T extends Object>(InputAction<T> action) => switch (action) {
+    final GameAction button => held(button),
+    final AxisAction one => axis(one),
+    final DualAxisAction two => dualAxis(two),
+    _ => throw UnsupportedError('no value for $action'),
+  } as T;
 
   /// Every axis with a value, for a recorder that cannot ask by name.
   Map<AxisAction, double> get axisValues =>

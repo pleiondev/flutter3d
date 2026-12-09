@@ -676,9 +676,8 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
         if (!isHeader &&
             type.endsWith('Hit') &&
             short == 'at' &&
-            RegExp(
-              r'\bdouble\??\s+(?:get\s+)?at$',
-            ).hasMatch(splitAnnotations(line).rest)) {
+            RegExp(r'\bdouble\??\s+(?:get\s+)?at$')
+                .hasMatch(splitAnnotations(line).rest)) {
           out.add((
             subject: subject,
             what:
@@ -701,9 +700,8 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
             short == 'listen' &&
             parameterListOf(line) != null &&
             // An abstract `listen` a registry declares answers one too.
-            !RegExp(
-              r'^(?:static\s+|abstract\s+)?Registration\s',
-            ).hasMatch(splitAnnotations(line).rest)) {
+            !RegExp(r'^(?:static\s+|abstract\s+)?Registration\s')
+                .hasMatch(splitAnnotations(line).rest)) {
           out.add((
             subject: subject,
             what:
@@ -881,9 +879,8 @@ List<NamingProblem> lightValuesIn(String snapshot) {
             out.add((subject: '$type.${field.group(2)}', what: _lightWhat));
           }
         }
-        final setter = RegExp(
-          r'^set\s+([\w$]+)\(\s*([\w$<>?]+)\s',
-        ).firstMatch(bare);
+        final setter = RegExp(r'^set\s+([\w$]+)\(\s*([\w$<>?]+)\s')
+            .firstMatch(bare);
         if (setter != null &&
             _lightName.hasMatch(setter.group(1)!) &&
             lightType(setter.group(2)!)) {
@@ -940,9 +937,8 @@ List<NamingProblem> worldDefaultsIn(String snapshot) {
         for (final part in inner.split(',')) {
           final m = _worldConstant.firstMatch(part);
           if (m == null) continue;
-          final p = RegExp(
-            r'([A-Za-z_$][\w$]*)\s*=',
-          ).firstMatch(part.replaceFirst(RegExp(r'^[\s{\[]+'), ''));
+          final p = RegExp(r'([A-Za-z_$][\w$]*)\s*=')
+              .firstMatch(part.replaceFirst(RegExp(r'^[\s{\[]+'), ''));
           out.add((
             subject: '$subject(${p?.group(1) ?? '?'})',
             what:
@@ -1095,9 +1091,8 @@ List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
           ...block.members,
         ]) {
           final bare = splitAnnotations(line).rest;
-          final m = RegExp(
-            r'^final\s+(.+)\s+(on[A-Z][\w$]*)$',
-          ).firstMatch(bare);
+          final m = RegExp(r'^final\s+(.+)\s+(on[A-Z][\w$]*)$')
+              .firstMatch(bare);
           if (m != null) {
             add(m.group(2)!, m.group(1)!, '$package:$type');
             continue;
@@ -1232,9 +1227,8 @@ List<NamingProblem> listenerProblemsIn(String snapshot) {
           ));
           continue;
         }
-        final setter = RegExp(
-          r'^set\s+([\w$]+)\(\s*([\w$<>?]+)',
-        ).firstMatch(bare);
+        final setter = RegExp(r'^set\s+([\w$]+)\(\s*([\w$<>?]+)')
+            .firstMatch(bare);
         if (setter != null &&
             RegExp(r'Listener\??$').hasMatch(setter.group(2)!)) {
           out.add((
@@ -1371,9 +1365,8 @@ List<SignatureParameter> parametersOf(String line) {
     final assign = text.indexOf(RegExp(r'\s=\s|=(?!=)'));
     if (assign >= 0) text = text.substring(0, assign).trim();
     text = text.replaceFirst(RegExp(r'^(required|covariant|final)\s+'), '');
-    final m = RegExp(
-      r'^(.*?)(?:this\.|super\.)?([A-Za-z_$][\w$]*)$',
-    ).firstMatch(text);
+    final m = RegExp(r'^(.*?)(?:this\.|super\.)?([A-Za-z_$][\w$]*)$')
+        .firstMatch(text);
     if (m == null) return;
     out.add((name: m.group(2)!, type: m.group(1)!.trim(), named: named));
   }
@@ -1423,9 +1416,8 @@ bool hasOptionalPositional(String line) {
 /// The text between the parentheses of the signature on [line], or null
 /// for a field.
 String? parameterListOf(String line) {
-  final bare = splitAnnotations(
-    line,
-  ).rest.replaceAll(RegExp(r"'(?:[^'\\]|\\.)*'"), "''");
+  final bare = splitAnnotations(line).rest
+      .replaceAll(RegExp(r"'(?:[^'\\]|\\.)*'"), "''");
   // The parameter list is the outermost parentheses after the declared
   // name, so a record return type or a `Function(...)` type before it is
   // skipped.
@@ -1464,9 +1456,8 @@ String? parameterListOf(String line) {
 /// parameter list (`touch(`) and a function type (`Function(`) are not
 /// read as one.
 bool namesRecord(String line) {
-  final bare = splitAnnotations(
-    line,
-  ).rest.replaceAll(RegExp(r"'(?:[^'\\]|\\.)*'"), "''");
+  final bare = splitAnnotations(line).rest
+      .replaceAll(RegExp(r"'(?:[^'\\]|\\.)*'"), "''");
   // A default value is the caller's business, not the type's.
   final code = bare.replaceAll(RegExp(r'=\s*[^,)}\]]*'), '');
   for (var i = 0; i < code.length; i++) {
@@ -1601,9 +1592,9 @@ List<NamingProblem> openSetShapeIn(String snapshot) {
       final bare = splitAnnotations(block.header).rest;
       if (!RegExp(r'^final\s+class\s').hasMatch(bare)) continue;
       final constants = block.members.where(
-        (String m) => RegExp(
-          '^static\\s+const\\s+${RegExp.escape(type)}\\s',
-        ).hasMatch(splitAnnotations(m).rest),
+        (String m) =>
+            RegExp('^static\\s+const\\s+${RegExp.escape(type)}\\s')
+                .hasMatch(splitAnnotations(m).rest),
       );
       if (constants.length < 2) continue;
       // A set is its constants' names: each constant is made from the
@@ -1625,9 +1616,9 @@ List<NamingProblem> openSetShapeIn(String snapshot) {
       // ones it names, every product of them is a value too, and no
       // `values` could list them.
       if (block.members.any(
-        (String m) => RegExp(
-          r'^[\w$<>?]+\s+operator\s*[-+*/]',
-        ).hasMatch(splitAnnotations(m).rest),
+        (String m) =>
+            RegExp(r'^[\w$<>?]+\s+operator\s*[-+*/]')
+                .hasMatch(splitAnnotations(m).rest),
       )) {
         continue;
       }
@@ -1657,9 +1648,8 @@ List<NamingProblem> openSetShapeIn(String snapshot) {
 /// annotations, its string literals, the rest of a default value or a
 /// constant's value, which a caller never has to write.
 Set<String> typesNamedIn(String line) {
-  var bare = splitAnnotations(
-    line,
-  ).rest.replaceAll(RegExp(r"'(?:[^'\\]|\\.)*'"), "''");
+  var bare = splitAnnotations(line).rest
+      .replaceAll(RegExp(r"'(?:[^'\\]|\\.)*'"), "''");
   if (bare.startsWith('values:')) return <String>{};
   // A constant's value, and a top-level `=` of a typedef kept.
   if (!bare.startsWith('typedef ')) {
@@ -1849,9 +1839,9 @@ List<NamingProblem> facadeGapsIn({
   // members are not there at all.
   for (final MapEntry(key: name, value: blocks) in declarations.entries) {
     for (final block in blocks) {
-      final on = RegExp(
-        r'^extension\s+[\w$]+(?:<[^>]*>)?\s+on\s+([A-Z][\w$]*)',
-      ).firstMatch(block.header)?.group(1);
+      final on = RegExp(r'^extension\s+[\w$]+(?:<[^>]*>)?\s+on\s+([A-Z][\w$]*)')
+          .firstMatch(block.header)
+          ?.group(1);
       if (on == null || !exported.contains(on)) continue;
       if (extensions != null && !extensions.contains(name)) continue;
       if (exported.contains(name) || !reported.add(name)) continue;
@@ -1919,9 +1909,8 @@ Map<String, List<String>> subtypesIn(Map<String, List<ApiBlock>> declarations) {
   for (final MapEntry(key: name, value: blocks) in declarations.entries) {
     for (final block in blocks) {
       final header = splitAnnotations(block.header).rest;
-      final clause = RegExp(
-        r'\s(?:extends|implements|with)\s+(.*)$',
-      ).firstMatch(header);
+      final clause = RegExp(r'\s(?:extends|implements|with)\s+(.*)$')
+          .firstMatch(header);
       if (clause == null) continue;
       // A type argument (`extends Base<Kind>`) names no supertype.
       var supers = clause.group(1)!;
@@ -2246,13 +2235,11 @@ List<NamingProblem> booleanProblemsIn(String snapshot) {
         in library.declarations.entries) {
       for (final line in <String>[block.header, ...block.members]) {
         final isHeader = identical(line, block.header);
-        final bare = splitAnnotations(
-          line,
-        ).rest.replaceFirst(RegExp(r'^(abstract|static|external)\s+'), '');
+        final bare = splitAnnotations(line).rest
+            .replaceFirst(RegExp(r'^(abstract|static|external)\s+'), '');
         // A settings type's switches stay bare (`enabled`), as its fields do.
-        final settingsLike = RegExp(
-          r'(Settings|Theme|Descriptor)$',
-        ).hasMatch(type);
+        final settingsLike = RegExp(r'(Settings|Theme|Descriptor)$')
+            .hasMatch(type);
         final getter = RegExp(r'^bool\??\s+get\s+([\w$]+)$').firstMatch(bare);
         if (getter != null &&
             !settingsLike &&
@@ -2264,9 +2251,8 @@ List<NamingProblem> booleanProblemsIn(String snapshot) {
                 'with is, has, can, uses, supports, did or was',
           ));
         }
-        final field = RegExp(
-          r'^(?:late\s+)?bool\??\s+([\w$]+)$',
-        ).firstMatch(bare);
+        final field = RegExp(r'^(?:late\s+)?bool\??\s+([\w$]+)$')
+            .firstMatch(bare);
         if (field != null &&
             !settingsLike &&
             boolStateWords.contains(field.group(1))) {
@@ -2412,9 +2398,8 @@ List<NamingProblem> settingsProblemsIn(String snapshot, String package) {
       }
       final fieldTypes = <String, String>{
         for (final m in block.members)
-          if (RegExp(
-                r'^final\s+(.+)\s+([\w$]+)$',
-              ).firstMatch(splitAnnotations(m).rest)
+          if (RegExp(r'^final\s+(.+)\s+([\w$]+)$')
+                  .firstMatch(splitAnnotations(m).rest)
               case final f?)
             f.group(2)!: f.group(1)!,
       };
@@ -2472,9 +2457,8 @@ List<String> _unclearableIn(String type, ApiBlock block) {
   if (constructor.isEmpty || copy.isEmpty) return const <String>[];
   final fieldTypes = <String, String>{
     for (final m in block.members)
-      if (RegExp(
-            r'^(?:late\s+)?final\s+(.+)\s+([\w$]+)$',
-          ).firstMatch(splitAnnotations(m).rest)
+      if (RegExp(r'^(?:late\s+)?final\s+(.+)\s+([\w$]+)$')
+              .firstMatch(splitAnnotations(m).rest)
           case final f?)
         f.group(2)!: f.group(1)!,
   };
@@ -2819,9 +2803,8 @@ List<String> engineOnlyDocsIn(String source) {
       continue;
     }
     if (type != null && !t.startsWith('@')) {
-      final member = RegExp(
-        r'^  (?!static\b)[\w$<>?, ]*?\b([a-z][\w$]*)\s*\(',
-      ).firstMatch(line);
+      final member = RegExp(r'^  (?!static\b)[\w$<>?, ]*?\b([a-z][\w$]*)\s*\(')
+          .firstMatch(line);
       final name = member?.group(1);
       if (name != null &&
           RegExp(
@@ -3008,9 +2991,8 @@ List<String> settingsTimeDocsIn(String source) {
       continue;
     }
     if (type != null && !t.startsWith('@')) {
-      final field = RegExp(
-        r'^  (?:final\s+)?double\??\s+([a-z][\w$]*)\s*[;=]',
-      ).firstMatch(line);
+      final field = RegExp(r'^  (?:final\s+)?double\??\s+([a-z][\w$]*)\s*[;=]')
+          .firstMatch(line);
       if (field != null &&
           RegExp(
             r'\b(?:in|of) seconds\b|\bseconds of\b',
@@ -3040,11 +3022,10 @@ List<String> singletonsIn(String snapshot) => <String>[
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries)
       for (final m in block.members)
-        if (RegExp(
-          r'^static\s+(?:final\s+)?[\w$<>?]+\s+(?:get\s+)?instance$',
-        ).hasMatch(
-          splitAnnotations(m).rest.replaceFirst(RegExp(r'\s*=.*$'), ''),
-        ))
+        if (RegExp(r'^static\s+(?:final\s+)?[\w$<>?]+\s+(?:get\s+)?instance$')
+            .hasMatch(
+              splitAnnotations(m).rest.replaceFirst(RegExp(r'\s*=.*$'), ''),
+            ))
           '$type.instance',
 ];
 
@@ -3063,9 +3044,8 @@ List<NamingProblem> backendIdProblemsIn(String snapshot) => <NamingProblem>[
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries)
       for (final m in block.members)
-        if (RegExp(
-          r'^String\s+get\s+backendId$',
-        ).hasMatch(splitAnnotations(m).rest))
+        if (RegExp(r'^String\s+get\s+backendId$')
+            .hasMatch(splitAnnotations(m).rest))
           (
             subject: '$type.backendId',
             what:

@@ -268,9 +268,8 @@ void main() {
       ) async {
         await show(tester);
         final Color clean = saveColour(tester);
-        final ColorScheme scheme = Theme.of(
-          tester.element(find.text('Save')),
-        ).colorScheme;
+        final ColorScheme scheme = Theme.of(tester.element(find.text('Save')))
+            .colorScheme;
 
         await show(tester, isDirty: true);
         final Color dirty = saveColour(tester);

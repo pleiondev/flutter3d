@@ -30,5 +30,7 @@ typedef ImageDecoder = Future<Rgba8Image?> Function(Uint8List encoded);
 ///
 /// [maxDimension] is the longest side the result may have, keeping the
 /// aspect (`cappedImageSize`); null means the file's own size.
-typedef SizedImageDecoder =
-    Future<Rgba8Image?> Function(Uint8List encoded, {int? maxDimension});
+typedef SizedImageDecoder = Future<Rgba8Image?> Function(
+  Uint8List encoded, {
+  int? maxDimension,
+});

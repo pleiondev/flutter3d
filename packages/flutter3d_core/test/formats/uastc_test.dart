@@ -114,9 +114,9 @@ void main() {
         // sixteen-kilobyte lists: which block is wrong is the whole diagnosis,
         // since its first byte says which mode it is.
         final levelWidth = width >> level < 1 ? 1 : width >> level;
-        final firstWrong = Iterable<int>.generate(
-          expected.length,
-        ).where((i) => actual[i] != expected[i]).firstOrNull;
+        final firstWrong = Iterable<int>.generate(expected.length)
+            .where((i) => actual[i] != expected[i])
+            .firstOrNull;
         expect(
           firstWrong,
           isNull,
@@ -207,9 +207,8 @@ void main() {
       // mode — the format keeps it for later. Reading it as any of the others
       // would decode a block of noise without complaint.
       final bytes = Uint8List.fromList(_fixture('uastc_stress.ktx2'));
-      final firstBlock = ByteData.sublistView(
-        bytes,
-      ).getUint32(ktx2LevelIndexOffset, Endian.little);
+      final firstBlock = ByteData.sublistView(bytes)
+          .getUint32(ktx2LevelIndexOffset, Endian.little);
       bytes[firstBlock] = 0x45;
       expect(
         () => Ktx2Container.parse(bytes),

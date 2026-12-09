@@ -26,13 +26,11 @@ const double _budget = 0.012;
 
 void main() {
   test('fifty programs draw what the software rasteriser draws', () async {
-    Future<GraphicsDevice> wgpu({
-      required int width,
-      required int height,
-    }) => WgpuDrawing.open(
-      request: DeviceRequest(width: width, height: height),
-      stages: wgpuEngineStages,
-    );
+    Future<GraphicsDevice> wgpu({required int width, required int height}) =>
+        WgpuDrawing.open(
+          request: DeviceRequest(width: width, height: height),
+          stages: wgpuEngineStages,
+        );
     GraphicsDevice cpu({required int width, required int height}) => CpuDevice(
       width: width,
       height: height,
@@ -63,13 +61,11 @@ void main() {
   });
 
   test('twenty programs draw what their rewrites draw', () async {
-    Future<GraphicsDevice> wgpu({
-      required int width,
-      required int height,
-    }) => WgpuDrawing.open(
-      request: DeviceRequest(width: width, height: height),
-      stages: wgpuEngineStages,
-    );
+    Future<GraphicsDevice> wgpu({required int width, required int height}) =>
+        WgpuDrawing.open(
+          request: DeviceRequest(width: width, height: height),
+          stages: wgpuEngineStages,
+        );
     try {
       await wgpu(width: 32, height: 32);
     } on DeviceUnavailableException catch (refused) {

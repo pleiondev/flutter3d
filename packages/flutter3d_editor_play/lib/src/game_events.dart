@@ -169,9 +169,8 @@ final class PostedEventPage {
       other.missed == missed &&
       other.restarted == restarted &&
       other.events.length == events.length &&
-      Iterable<int>.generate(
-        events.length,
-      ).every((i) => other.events[i] == events[i]);
+      Iterable<int>.generate(events.length)
+          .every((i) => other.events[i] == events[i]);
 
   @override
   int get hashCode =>

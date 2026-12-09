@@ -57,9 +57,8 @@ void main() {
     test('with no colour vision set there is nothing to move', () {
       expect(
         // Mutation: settle for a deutan when nothing is set — `theirs` moves.
-        RolesApart(
-          _roles(),
-        ).choicesFor(<String>['ours', 'theirs'], const GameSettings()),
+        RolesApart(_roles())
+            .choicesFor(<String>['ours', 'theirs'], const GameSettings()),
         isEmpty,
       );
     });
@@ -85,9 +84,8 @@ void main() {
 
     test('applied, the choice is the role in the settings', () {
       final roles = _roles();
-      final config = RolesApart(
-        roles,
-      ).apply(<String>['ours', 'theirs'], _seeing(2));
+      final config = RolesApart(roles)
+          .apply(<String>['ours', 'theirs'], _seeing(2));
       // Mutation: write the setting under the role's name rather than its
       // `color.` key — the role keeps its own green.
       expect(roles.of(roles.named('theirs')!, config), ColorRoles.palette[0]);

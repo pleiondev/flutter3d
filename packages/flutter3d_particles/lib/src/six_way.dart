@@ -30,6 +30,7 @@
 library;
 
 import 'dart:typed_data';
+
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LinearColor;
 

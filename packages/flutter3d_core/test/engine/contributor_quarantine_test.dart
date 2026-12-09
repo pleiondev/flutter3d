@@ -104,9 +104,8 @@ void main() {
     final fine = _Counting('app.grid');
     final heard = <PluginFaulted>[];
     it.renderer.renderSteps.onFault(heard.add);
-    PluginTestHost(
-      registries: <PluginRegistry>[it.renderer.renderSteps],
-    ).install(<Flutter3dPlugin>[_Splats(broken)]);
+    PluginTestHost(registries: <PluginRegistry>[it.renderer.renderSteps])
+        .install(<Flutter3dPlugin>[_Splats(broken)]);
     it.renderer.renderSteps.addContributor(fine);
 
     final first = it.draw();

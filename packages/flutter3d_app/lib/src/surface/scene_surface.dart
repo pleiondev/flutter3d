@@ -32,13 +32,12 @@ import '../view/frame_info.dart';
 /// frame's `TextureDescriptor` beside its colour space, premultiplied by
 /// default; a capture is opaque unless asked otherwise, and a minor adds the
 /// option.
-typedef FramePresenter =
-    Widget Function(
-      GraphicsDevice device,
-      TextureHandle frame, {
-      BoxFit fit,
-      FilterQuality quality,
-    });
+typedef FramePresenter = Widget Function(
+  GraphicsDevice device,
+  TextureHandle frame, {
+  BoxFit fit,
+  FilterQuality quality,
+});
 
 /// How big the frames a view draws are, in device pixels — and with them the
 /// canvas a browser shows them in: the layout's size times the pixel ratio

@@ -386,9 +386,8 @@ class _PendulumLabScreenState extends State<PendulumLabScreen> {
     if (experiment == null || length == null) return const LabLoadingScreen();
     final range = PendulumRig.lengthRangeOf(experiment);
     final engine = _engine;
-    final style = Theme.of(
-      context,
-    ).textTheme.titleSmall?.copyWith(color: LabTheme.onScrim);
+    final style = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(color: LabTheme.onScrim);
     return Scaffold(
       backgroundColor: LabTheme.background,
       body: Stack(

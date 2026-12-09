@@ -90,9 +90,8 @@ void main() {
     // able to be it.
     expect(FakeBackend().features.has(DeviceFeature.renderToMipLevel), isTrue);
     expect(
-      FakeBackend(
-        supportsRenderToMip: false,
-      ).features.has(DeviceFeature.renderToMipLevel),
+      FakeBackend(supportsRenderToMip: false).features
+          .has(DeviceFeature.renderToMipLevel),
       isFalse,
     );
   });

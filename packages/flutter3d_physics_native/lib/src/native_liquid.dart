@@ -44,9 +44,8 @@ final class NativeLiquid extends FluidSolver {
     // The middle in single precision, so the walls and the particles are
     // moved by exactly the same amount.
     double mean(int axis) =>
-        Iterable<int>.generate(
-          n,
-        ).fold(0.0, (sum, i) => sum + state[i * stride + axis]) /
+        Iterable<int>.generate(n)
+            .fold(0.0, (sum, i) => sum + state[i * stride + axis]) /
         n;
     final origin = Vector3(mean(0), mean(1), mean(2));
     final ox = origin.x;

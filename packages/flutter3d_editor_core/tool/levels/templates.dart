@@ -332,13 +332,9 @@ _Row _racingLevel(String genre, _Template template, GeneratorSource _) =>
 /// read rather than invented, with three lines changed: what it is called,
 /// what wrote it, and which template it belongs to.
 _Row _strategyLevel(String genre, _Template template, GeneratorSource source) {
-  final played =
-      jsonDecode(
-            source.read(
-              'apps/flutter3d_demo_strategy/assets/levels/map_a.json',
-            ),
-          )
-          as Map<String, Object?>;
+  final played = jsonDecode(
+    source.read('apps/flutter3d_demo_strategy/assets/levels/map_a.json'),
+  ) as Map<String, Object?>;
   return _level(
     '${template.name.toLowerCase()} start',
     genre,

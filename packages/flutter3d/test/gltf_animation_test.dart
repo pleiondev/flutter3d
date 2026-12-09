@@ -150,23 +150,20 @@ void main() {
       expect(claimed, <int>[for (var i = 0; i < asset.surfaces.length; i++) i]);
     });
 
-    test(
-      'nodes are index-aligned with the file, transform-only ones included',
-      () async {
-        // BoxAnimated has a node that only carries a transform, and that is the
-        // node its clip drives; compacting the list to drawing nodes would leave
-        // every channel pointing at the wrong thing.
-        final asset = await GltfLoader().load(readSample('BoxAnimated.glb'));
-        expect(asset.nodes.length, greaterThan(asset.surfaces.length));
+    test('nodes are index-aligned with the file, transform-only ones included', () async {
+      // BoxAnimated has a node that only carries a transform, and that is the
+      // node its clip drives; compacting the list to drawing nodes would leave
+      // every channel pointing at the wrong thing.
+      final asset = await GltfLoader().load(readSample('BoxAnimated.glb'));
+      expect(asset.nodes.length, greaterThan(asset.surfaces.length));
 
-        final animatedIndices = asset.animations
-            .expand((c) => c.tracks)
-            .map((t) => t.nodeIndex);
-        for (final index in animatedIndices) {
-          expect(index, lessThan(asset.nodes.length));
-        }
-      },
-    );
+      final animatedIndices = asset.animations
+          .expand((c) => c.tracks)
+          .map((t) => t.nodeIndex);
+      for (final index in animatedIndices) {
+        expect(index, lessThan(asset.nodes.length));
+      }
+    });
 
     test('children reference nodes rather than surfaces', () async {
       final asset = await GltfLoader().load(readSample('BoxAnimated.glb'));

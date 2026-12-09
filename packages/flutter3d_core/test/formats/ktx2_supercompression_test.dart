@@ -33,9 +33,8 @@ Uint8List _gradient([int n = 4096]) => Uint8List.fromList(<int>[
 
 void main() {
   test('a Zstandard KTX2 unpacks to the bytes the compressor was given', () {
-    final compressed = File(
-      'test/formats/fixtures/zstd/gradient.zst',
-    ).readAsBytesSync();
+    final compressed = File('test/formats/fixtures/zstd/gradient.zst')
+        .readAsBytesSync();
     final plain = _gradient();
 
     final file = buildKtx2(

@@ -113,9 +113,8 @@ void main() {
 
   group('degenerate normals', () {
     test('fromFile recomputes only the zero ones, and says so', () async {
-      final document = await StlLoader(
-        normals: StlNormals.fromFile,
-      ).load(_fixture('degenerate_normals.stl'));
+      final document = await StlLoader(normals: StlNormals.fromFile)
+          .load(_fixture('degenerate_normals.stl'));
       final mesh = document.surfaces.single.mesh;
       final offset = mesh.layout.floatOffsetOf(VertexLayout.normal.name);
       final stride = mesh.layout.floatsPerVertex;
@@ -143,12 +142,10 @@ void main() {
     test(
       'recomputed ignores the file even where it was not degenerate',
       () async {
-        final trusting = await StlLoader(
-          normals: StlNormals.fromFile,
-        ).load(_fixture('tetrahedron.stl'));
-        final recomputed = await StlLoader(
-          normals: StlNormals.recomputed,
-        ).load(_fixture('tetrahedron.stl'));
+        final trusting = await StlLoader(normals: StlNormals.fromFile)
+            .load(_fixture('tetrahedron.stl'));
+        final recomputed = await StlLoader(normals: StlNormals.recomputed)
+            .load(_fixture('tetrahedron.stl'));
         // Every normal in this fixture is already the true face normal, so
         // recomputing changes nothing — the two modes agree when the file was
         // honest, which is what makes `recomputed` a safe default to reach for.

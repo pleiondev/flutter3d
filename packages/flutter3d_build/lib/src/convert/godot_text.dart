@@ -211,9 +211,8 @@ List<_Token> _lex(String source) {
       tokens.add(_Token(c, c, line));
       i++;
     } else {
-      final number = RegExp(
-        r'-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?',
-      ).matchAsPrefix(source, i);
+      final number = RegExp(r'-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?')
+          .matchAsPrefix(source, i);
       if (number != null) {
         tokens.add(_Token('number', number.group(0)!, line));
         i = number.end;

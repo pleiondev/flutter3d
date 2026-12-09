@@ -48,9 +48,10 @@ String _hex(int hash) => hash.toUnsigned(64).toRadixString(16).padLeft(16, '0');
 /// The core's sources and every header they can include, in a fixed order.
 List<File> _inputs() => <File>[
   for (final dir in const <String>['csrc/src', 'csrc/include'])
-    ...Directory(dir).listSync().whereType<File>().where(
-      (f) => f.path.endsWith('.c') || f.path.endsWith('.h'),
-    ),
+    ...Directory(dir)
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.c') || f.path.endsWith('.h')),
 ]..sort((a, b) => a.path.compareTo(b.path));
 
 /// The core's object files, built by [compiler] with [flags] — or the kept

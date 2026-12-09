@@ -546,9 +546,9 @@ final class SceneDressing {
           asset.skins.isNotEmpty) {
         continue;
       }
-      if (const String.fromEnvironment(
-        'skip',
-      ).split(',').contains(entity.type)) {
+      if (const String.fromEnvironment('skip')
+          .split(',')
+          .contains(entity.type)) {
         continue;
       }
 

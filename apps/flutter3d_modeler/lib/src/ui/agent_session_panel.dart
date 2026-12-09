@@ -249,9 +249,8 @@ class _EmptyHint extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Text(
       text,
-      style: Theme.of(
-        context,
-      ).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(fontStyle: FontStyle.italic),
     ),
   );
 }

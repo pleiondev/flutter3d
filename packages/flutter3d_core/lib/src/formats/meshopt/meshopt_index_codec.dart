@@ -37,6 +37,7 @@
 library;
 
 import 'dart:typed_data';
+
 import '../format_exceptions.dart';
 
 /// The one header byte an index buffer starts with.

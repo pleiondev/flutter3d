@@ -30,8 +30,7 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'Halation warms each level once, and a new scatter setting weighs the wide levels against the core.',
+        note: 'Halation warms each level once, and a new scatter setting weighs the wide levels against the core.',
         evidence: 'Bloom\'s halation warms each level once.',
       ),
     ],
@@ -51,14 +50,12 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'AgX is the whole Minimal AgX and comes out linear; its sigmoid used to be encoded to sRGB twice.',
+        note: 'AgX is the whole Minimal AgX and comes out linear; its sigmoid used to be encoded to sRGB twice.',
         evidence: 'AgX is AgX, and it is linear.',
       ),
       Change(
         version: '0.8.0',
-        note:
-            'A baked display transform can take the curve\'s place, and the new aces2 curve is the ACES 2.0 tonescale the engine ships as one.',
+        note: 'A baked display transform can take the curve\'s place, and the new aces2 curve is the ACES 2.0 tonescale the engine ships as one.',
         evidence: 'A display transform in place of the tone curve.',
       ),
     ],
@@ -78,8 +75,7 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'Contrast pivots on mid grey, lift keeps white white, and a centred dither is on by default.',
+        note: 'Contrast pivots on mid grey, lift keeps white white, and a centred dither is on by default.',
         evidence: 'Contrast pivots on linear light\'s mid grey',
       ),
     ],
@@ -98,8 +94,7 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'The table is indexed and answered in sRGB, the space a .cube file is written in.',
+        note: 'The table is indexed and answered in sRGB, the space a .cube file is written in.',
         evidence: 'A LUT is indexed and answered in sRGB',
       ),
     ],
@@ -132,8 +127,7 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.1',
-        note:
-            'Steps are switched off by name with `without`, one vocabulary in place of pass names and per-step flags.',
+        note: 'Steps are switched off by name with `without`, one vocabulary in place of pass names and per-step flags.',
         evidence: 'One vocabulary for a step that is off.',
         evidenceFile: _coreChangelog,
       ),
@@ -167,8 +161,7 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'The march starts at a jittered point and refines its hit, so the smeared ghosts are gone.',
+        note: 'The march starts at a jittered point and refines its hit, so the smeared ghosts are gone.',
         evidence: 'Screen-space reflections lose their ghosts.',
       ),
     ],
@@ -187,8 +180,7 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'The blur weighs depth relative to the centre, so a distant floor blurs like a near one.',
+        note: 'The blur weighs depth relative to the centre, so a distant floor blurs like a near one.',
         evidence: 'is a fraction of depth now',
       ),
     ],
@@ -222,10 +214,8 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'Shafts scatter the sun\'s own light through the air, with a density and a forward glow, instead of veiling the frame.',
-        evidence:
-            'Light shafts scatter the sun\'s light instead of veiling the frame.',
+        note: 'Shafts scatter the sun\'s own light through the air, with a density and a forward glow, instead of veiling the frame.',
+        evidence: 'Light shafts scatter the sun\'s light instead of veiling the frame.',
       ),
     ],
   ),
@@ -243,8 +233,7 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '1.0.0-rc.1',
-        note:
-            'SMAA 1x joins FXAA as a method: three passes that rebuild the line behind each staircase, truer on long shallow edges.',
+        note: 'SMAA 1x joins FXAA as a method: three passes that rebuild the line behind each staircase, truer on long shallow edges.',
         evidence: 'SMAA 1x beside FXAA.',
       ),
     ],
@@ -263,8 +252,7 @@ const List<Feature> postFeatures = <Feature>[
     changes: <Change>[
       Change(
         version: '0.7.4',
-        note:
-            'A sharp object no longer bleeds into the blur behind it, and the sky blurs as the far field does.',
+        note: 'A sharp object no longer bleeds into the blur behind it, and the sky blurs as the far field does.',
         evidence: 'Depth of field reads depth nearest.',
       ),
     ],
@@ -407,8 +395,7 @@ const List<Feature> postFeatures = <Feature>[
     id: 'lens-effects',
     title: 'Lens flare, distortion and .cube tables',
     category: Category.post,
-    summary:
-        'A bright lamp throws ghosts and a halo across the frame, the frame bows or pinches, and a grade comes in as a .cube file.',
+    summary: 'A bright lamp throws ghosts and a halo across the frame, the frame bows or pinches, and a grade comes in as a .cube file.',
     since: '1.0.0-rc.1',
     evidence: 'The lens: distortion, flare, and tables from a grading tool.',
     evidenceFile: _coreChangelog,
@@ -427,8 +414,7 @@ const List<Feature> postFeatures = <Feature>[
     id: 'debug-views',
     title: 'Debug views and render stats',
     category: Category.post,
-    summary:
-        'One material channel in place of the light, wiped across the frame, and what the frame says it cost.',
+    summary: 'One material channel in place of the light, wiped across the frame, and what the frame says it cost.',
     since: '1.0.0-rc.1',
     evidence: 'A material channel in place of the light',
     evidenceFile: _coreChangelog,
@@ -442,8 +428,7 @@ const List<Feature> postFeatures = <Feature>[
     id: 'colour-vision',
     title: 'Colour vision',
     category: Category.post,
-    summary:
-        'The picture as a player missing a cone sees it or corrected for them, colours with meanings a player can move, and a lint for cues told apart by hue alone.',
+    summary: 'The picture as a player missing a cone sees it or corrected for them, colours with meanings a player can move, and a lint for cues told apart by hue alone.',
     since: '1.0.0-rc.1',
     evidence: 'Colour vision, as a colour table.',
     evidenceFile: _coreChangelog,

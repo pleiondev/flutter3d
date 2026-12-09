@@ -68,9 +68,8 @@ void main() {
   test("drag carries a particle off on the world's wind", () {
     final particle = Particle()..wind.setValues(4.0, 0.0, 0.0);
     for (var i = 0; i < 600; i++) {
-      const ParticleDrag(
-        3.0,
-      ).apply(ParticleStep(particle: particle, dt: 1.0 / 60.0));
+      const ParticleDrag(3.0)
+          .apply(ParticleStep(particle: particle, dt: 1.0 / 60.0));
     }
     // Mutation: drag towards rest instead of towards the air and it stays
     // where it was. The velocity is a float32 `Vector3`, and the approach

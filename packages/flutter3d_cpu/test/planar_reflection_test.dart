@@ -440,9 +440,10 @@ void main() {
         settings: CameraViewSettings(refreshEveryFrame: false),
       );
       it.scene.addTextureView(texture);
-      int drawn() => _render(
-        it,
-      ).passes.firstWhere((p) => p.name == 'render textures').drawCalls;
+      int drawn() =>
+          _render(it).passes
+              .firstWhere((p) => p.name == 'render textures')
+              .drawCalls;
       // Mutation: ignoring `refreshEveryFrame` draws the picture every frame.
       expect(drawn(), greaterThan(0));
       expect(drawn(), 0);

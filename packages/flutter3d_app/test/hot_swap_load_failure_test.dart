@@ -61,9 +61,8 @@ void main() {
         'decals/sign.png': <int>[1, 2, 3, 4],
       });
       await expectLater(
-        HotSwap(
-          enabled: true,
-        ).loadTexture('decals/sign.png', device: _device()),
+        HotSwap(enabled: true)
+            .loadTexture('decals/sign.png', device: _device()),
         throwsA(isA<Flutter3dException>()),
       );
     },

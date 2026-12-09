@@ -260,9 +260,8 @@ void main() {
         final obstacles = [
           ClothObstacle(CollisionSphere(0.5), Vector3(0.0, 0.5, 0.0)),
         ];
-        final settings = ClothSettings.of(
-          WorldProperties.standard,
-        ).copyWith(iterations: iterations, friction: friction);
+        final settings = ClothSettings.of(WorldProperties.standard)
+            .copyWith(iterations: iterations, friction: friction);
         for (var step = 0; step < 90; step++) {
           stepCloth(mesh, settings, 1 / 60, obstacles: obstacles);
         }
@@ -387,9 +386,8 @@ void main() {
             Vector3(0, -0.5, 0),
           ),
         ];
-        final settings = ClothSettings.of(
-          WorldProperties.standard,
-        ).copyWith(bendCompliance: 5e-3, damping: 0.04, wind: wind);
+        final settings = ClothSettings.of(WorldProperties.standard)
+            .copyWith(bendCompliance: 5e-3, damping: 0.04, wind: wind);
         var peak = 0.0;
         for (var step = 0; step < 300; step++) {
           stepCloth(mesh, settings, 1 / 60, obstacles: obstacles);
@@ -480,9 +478,8 @@ void main() {
         ClothObstacle(CollisionSphere(radius), Vector3(0.0, radius, 0.0)),
         ClothObstacle(CollisionBox(Vector3(10, 0.5, 10)), Vector3(0, -0.5, 0)),
       ];
-      final settings = ClothSettings.of(
-        WorldProperties.standard,
-      ).copyWith(substeps: 12, iterations: 4);
+      final settings = ClothSettings.of(WorldProperties.standard)
+          .copyWith(substeps: 12, iterations: 4);
       for (var step = 0; step < 600; step++) {
         stepCloth(mesh, settings, 1 / 120, obstacles: obstacles);
       }
@@ -526,9 +523,8 @@ void main() {
         mesh.positions[3 * i + 2] -= 1.15;
         mesh.invMass[i] = 20;
       }
-      final settings = ClothSettings.of(
-        WorldProperties.standard,
-      ).copyWith(substeps: 12, iterations: 4, selfCollision: selfCollision);
+      final settings = ClothSettings.of(WorldProperties.standard)
+          .copyWith(substeps: 12, iterations: 4, selfCollision: selfCollision);
       for (var step = 0; step < steps; step++) {
         stepCloth(mesh, settings, 1 / 60, obstacles: obstacles);
       }
@@ -577,9 +573,8 @@ void main() {
     test('the ball and floor scene stays bounded with it on', () {
       // Measured peak: 0.91 m/s, the same as with it off.
       final mesh = dropped(0, selfCollision: true);
-      final settings = ClothSettings.of(
-        WorldProperties.standard,
-      ).copyWith(substeps: 12, iterations: 4);
+      final settings = ClothSettings.of(WorldProperties.standard)
+          .copyWith(substeps: 12, iterations: 4);
       var peak = 0.0;
       for (var step = 0; step < 300; step++) {
         stepCloth(mesh, settings, 1 / 60, obstacles: obstacles);

@@ -204,9 +204,8 @@ void main() {
     final first = gizmoGeometry(gizmoHandles(pivot, view)).buffer.asUint8List();
 
     for (var frame = 2; frame <= 6; frame++) {
-      final next = gizmoGeometry(
-        gizmoHandles(pivot, view),
-      ).buffer.asUint8List();
+      final next = gizmoGeometry(gizmoHandles(pivot, view)).buffer
+          .asUint8List();
       // Mutation: give `gizmoHandles` a counter of its own and ease the length
       // towards its target from the last call's value — the shape every
       // "smoothed" gizmo takes. Nothing about the picture is wrong in a still

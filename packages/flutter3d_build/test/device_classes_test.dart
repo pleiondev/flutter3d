@@ -41,9 +41,8 @@ void _writeTexturedSphere(Directory into) {
     obj.writeln('f $a/$a $b/$b $c/$c');
   }
   File('${into.path}/sphere.obj').writeAsStringSync(obj.toString());
-  File(
-    '${into.path}/sphere.mtl',
-  ).writeAsStringSync('newmtl skin\nKd 1 1 1\nmap_Kd skin.png\n');
+  File('${into.path}/sphere.mtl')
+      .writeAsStringSync('newmtl skin\nKd 1 1 1\nmap_Kd skin.png\n');
   final texture = img.Image(width: 64, height: 64);
   for (final pixel in texture) {
     pixel
@@ -294,9 +293,8 @@ classes:
       expect(written, <String>['sphere.f3d']);
       final cache =
           (jsonDecode(
-                    File('$generated/.flutter3d_cache.json').readAsStringSync(),
-                  )
-                  as Map<String, Object?>)['entries']!
+                File('$generated/.flutter3d_cache.json').readAsStringSync(),
+              ) as Map<String, Object?>)['entries']!
               as Map<String, Object?>;
       expect(cache.keys, <String>['${project.path}/assets_src/sphere.obj']);
       expect((cache.values.single! as Map)['lods'], '');
@@ -335,11 +333,8 @@ classes:
       throwsA(isA<ConvertUsageException>()),
     );
     expect(
-      ConvertSettings.parse(<String>[
-        'a.obj',
-        '--classes',
-        'web,phone',
-      ]).classes,
+      ConvertSettings.parse(<String>['a.obj', '--classes', 'web,phone'])
+          .classes,
       <DeviceClass>[DeviceClass.web, DeviceClass.phone],
     );
   });

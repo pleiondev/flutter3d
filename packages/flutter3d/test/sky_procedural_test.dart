@@ -342,9 +342,8 @@ void main() {
     // renderer writes it beside each corner — 0.999999 the ordinary way
     // round, nought reversed — and a stage that wrote a literal again would
     // put the reversed sky at the near plane, in front of the world.
-    final source = File(
-      '../flutter3d_shaders/shaders/sky.vert',
-    ).readAsStringSync();
+    final source = File('../flutter3d_shaders/shaders/sky.vert')
+        .readAsStringSync();
     expect(
       source,
       contains('layout(location = 0) in vec3 position;'),

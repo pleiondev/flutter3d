@@ -119,9 +119,8 @@ void main() {
   group('OBJ, out and back', () {
     test('the shape comes back where it was and the size it was', () async {
       final project = workshop();
-      final files = written(
-        planExport(project, format: ExportFormat.obj),
-      ).files;
+      final files = written(planExport(project, format: ExportFormat.obj))
+          .files;
 
       final source = toModelDocument(project);
       final back = await readBack(files);
@@ -155,9 +154,8 @@ void main() {
 
     test('the triangles and the surfaces both survive', () async {
       final project = workshop();
-      final files = written(
-        planExport(project, format: ExportFormat.obj),
-      ).files;
+      final files = written(planExport(project, format: ExportFormat.obj))
+          .files;
 
       final back = await readBack(files);
 
@@ -169,9 +167,8 @@ void main() {
 
     test('a lathed vase comes out as triangles, and that is the point', () {
       final project = workshop();
-      final files = written(
-        planExport(project, format: ExportFormat.obj),
-      ).files;
+      final files = written(planExport(project, format: ExportFormat.obj))
+          .files;
       final text = utf8.decode(files.first.bytes);
 
       // A cylinder of twelve segments is built on the way out —
@@ -221,9 +218,8 @@ void main() {
   group('the engine container', () {
     test('a project exports and reads back as the same geometry', () {
       final project = workshop();
-      final files = written(
-        planExport(project, format: ExportFormat.f3d),
-      ).files;
+      final files = written(planExport(project, format: ExportFormat.f3d))
+          .files;
 
       expect(files, hasLength(1));
       expect(files.single.name, 'model.f3d');
@@ -272,9 +268,8 @@ void main() {
 
     test('the default texture encoding keeps writing PNG, unchanged', () {
       final project = texturedProject();
-      final files = written(
-        planExport(project, format: ExportFormat.f3d),
-      ).files;
+      final files = written(planExport(project, format: ExportFormat.f3d))
+          .files;
 
       final back = F3dDocument.parse(files.single.bytes);
       expect(isKtx2File(back.images.single.bytes), isFalse);
@@ -286,9 +281,8 @@ void main() {
     test('a cube and a lathed vase come back with the same meshes and '
         'triangles — ui-17\'s own worked example', () async {
       final project = workshop();
-      final files = written(
-        planExport(project, format: ExportFormat.glb),
-      ).files;
+      final files = written(planExport(project, format: ExportFormat.glb))
+          .files;
 
       expect(files, hasLength(1));
       expect(files.single.name, 'model.glb');
@@ -519,15 +513,15 @@ void main() {
       // refusing; up, because a node whose parent is missing comes back at
       // the origin rather than where it sits.
       expect(
-        F3dDocument.parse(
-          fromParent.files.single.bytes,
-        ).surfaces.map((ModelSurface it) => it.name).toSet(),
+        F3dDocument.parse(fromParent.files.single.bytes).surfaces
+            .map((ModelSurface it) => it.name)
+            .toSet(),
         <String>{'cube', 'bolt'},
       );
       expect(
-        F3dDocument.parse(
-          fromChild.files.single.bytes,
-        ).surfaces.map((ModelSurface it) => it.name).toSet(),
+        F3dDocument.parse(fromChild.files.single.bytes).surfaces
+            .map((ModelSurface it) => it.name)
+            .toSet(),
         <String>{'cube', 'bolt'},
       );
     });
@@ -567,12 +561,10 @@ void main() {
         ),
       );
 
-      final int foldedTriangles = F3dDocument.parse(
-        folded.files.single.bytes,
-      ).triangleCount;
-      final int bareTriangles = F3dDocument.parse(
-        bare.files.single.bytes,
-      ).triangleCount;
+      final int foldedTriangles = F3dDocument.parse(folded.files.single.bytes)
+          .triangleCount;
+      final int bareTriangles = F3dDocument.parse(bare.files.single.bytes)
+          .triangleCount;
 
       // A mirror doubles the geometry. Mutation: ignore the flag and both
       // numbers agree, which is the bug — somebody taking a model into a

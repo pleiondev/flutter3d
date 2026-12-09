@@ -281,54 +281,51 @@ void main() {
     },
   );
 
-  test(
-    'two materials that differ only in their vertex stage are two pipelines',
-    () async {
-      // The pipeline cache was keyed on the fragment stage's name, which was
-      // complete while the vertex side was fixed. Without the vertex name in the
-      // key the second material is handed the first one's pipeline, and which one
-      // wins depends on draw order — the worst shape a bug can take.
-      final device = CpuDevice(
-        width: _size,
-        height: _size,
-        shaders: CpuShaderLibrary(builtinCpuShaders()),
-      );
-      final renderer = Renderer.create(device: device, materials: _materials());
-      final mesh = DeviceMesh.upload(
-        device,
-        CuboidShape(size: Vector3.all(1.0)).build(),
-      );
+  test('two materials that differ only in their vertex stage are two pipelines', () async {
+    // The pipeline cache was keyed on the fragment stage's name, which was
+    // complete while the vertex side was fixed. Without the vertex name in the
+    // key the second material is handed the first one's pipeline, and which one
+    // wins depends on draw order — the worst shape a bug can take.
+    final device = CpuDevice(
+      width: _size,
+      height: _size,
+      shaders: CpuShaderLibrary(builtinCpuShaders()),
+    );
+    final renderer = Renderer.create(device: device, materials: _materials());
+    final mesh = DeviceMesh.upload(
+      device,
+      CuboidShape(size: Vector3.all(1.0)).build(),
+    );
 
-      final scene = Scene()
-        ..add(
-          MeshNode(mesh, RenderMaterial(name: 'plain', lighting: _plain))
-            ..setPosition(-1.2, 0.0, 0.0),
-        )
-        ..add(
-          MeshNode(mesh, RenderMaterial(name: 'halved', lighting: _halved))
-            ..setPosition(1.2, 0.0, 0.0),
-        )
-        ..add(
-          LightNode(intensity: 6.0 * LightNode.legacyUnit)
-            ..setPosition(2.0, 3.0, 4.0)
-            ..lookAt(Vector3.zero()),
-        )
-        ..add(
-          CameraNode()
-            ..setPosition(0.0, 0.0, 5.0)
-            ..lookAt(Vector3.zero()),
-        );
-
-      final frame = renderer.render(
-        width: _size,
-        height: _size,
-        scene: scene,
-        views: <CameraView>[CameraView(camera: scene.cameras.single)],
-        settings: const RenderSettings(),
+    final scene = Scene()
+      ..add(
+        MeshNode(mesh, RenderMaterial(name: 'plain', lighting: _plain))
+          ..setPosition(-1.2, 0.0, 0.0),
+      )
+      ..add(
+        MeshNode(mesh, RenderMaterial(name: 'halved', lighting: _halved))
+          ..setPosition(1.2, 0.0, 0.0),
+      )
+      ..add(
+        LightNode(intensity: 6.0 * LightNode.legacyUnit)
+          ..setPosition(2.0, 3.0, 4.0)
+          ..lookAt(Vector3.zero()),
+      )
+      ..add(
+        CameraNode()
+          ..setPosition(0.0, 0.0, 5.0)
+          ..lookAt(Vector3.zero()),
       );
 
-      // Two pipelines for two materials that share a fragment stage.
-      expect(frame.pipelineSwitches, greaterThan(1));
-    },
-  );
+    final frame = renderer.render(
+      width: _size,
+      height: _size,
+      scene: scene,
+      views: <CameraView>[CameraView(camera: scene.cameras.single)],
+      settings: const RenderSettings(),
+    );
+
+    // Two pipelines for two materials that share a fragment stage.
+    expect(frame.pipelineSwitches, greaterThan(1));
+  });
 }

@@ -69,9 +69,8 @@ void main() {
   });
 
   test('the lighting model carries the table to the renderer', () {
-    final model = describeMaterial(
-      parseMaterial(_hair),
-    ).lightingModel(label: 'Hair', shaderName: 'acme_hair_Hair');
+    final model = describeMaterial(parseMaterial(_hair))
+        .lightingModel(label: 'Hair', shaderName: 'acme_hair_Hair');
     expect(model.slots.blocks.map((b) => b.name), <String>[
       'MaterialParams',
       'Hair',

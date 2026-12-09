@@ -323,9 +323,10 @@ void main() {
     test('is the order it was before the anchors, case for case', () {
       // **The proof the move changed nothing.** 244 frames, each compared
       // line for line with what the renderer registered by hand.
-      final expected = File(
-        'test/goldens/frame_order.jsonl',
-      ).readAsLinesSync().where((line) => line.isNotEmpty).toList();
+      final expected = File('test/goldens/frame_order.jsonl')
+          .readAsLinesSync()
+          .where((line) => line.isNotEmpty)
+          .toList();
       final it = _stage();
       final lines = _sweep(it, '');
       it.renderer

@@ -164,9 +164,9 @@ void main() {
       // The load: a world built again, its bodies added before anything
       // stands, so Rapier hands out every slot differently.
       final worldB = CollisionWorld(backend: const RapierPhysics());
-      final b =
-          const RapierPhysics().dynamics(DynamicsRequest(worldB))
-              as RapierDynamics;
+      final b = const RapierPhysics().dynamics(
+        DynamicsRequest(worldB),
+      ) as RapierDynamics;
       final boxesB = <RigidBody>[
         for (var i = 0; i < 3; i++)
           _box(b, Vector3(0.1 * i, 0.5 + 0.6 * i, 0.0), canRotate: true),

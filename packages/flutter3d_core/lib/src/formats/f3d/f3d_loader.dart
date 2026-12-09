@@ -445,9 +445,8 @@ final class F3dDocument extends ModelDocument {
     final absolute = _blobOffset(relative, count * 4);
     if (absolute % 4 != 0) {
       return Float32List.view(
-        Uint8List.fromList(
-          _bytes.buffer.asUint8List(absolute, count * 4),
-        ).buffer,
+        Uint8List.fromList(_bytes.buffer.asUint8List(absolute, count * 4))
+            .buffer,
       );
     }
     return Float32List.view(_bytes.buffer, absolute, count);

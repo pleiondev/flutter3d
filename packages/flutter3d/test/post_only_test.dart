@@ -141,9 +141,8 @@ void main() {
           bloom: BloomSettings(threshold: 0.6, intensity: 0.6),
         ),
       );
-      final withGlow = (await it.device.readback(
-        post.frame,
-      )).buffer.asUint8List();
+      final withGlow = (await it.device.readback(post.frame)).buffer
+          .asUint8List();
 
       expect(withGlow.length, withoutGlow.length);
 

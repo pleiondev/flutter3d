@@ -112,9 +112,8 @@ void main() async {
     await recent.remember(teapot, exists: _anywhere);
     await recent.remember(vase, exists: _anywhere);
 
-    final offered = await RecentModels(
-      storage: storage,
-    ).read(exists: _disk(<String>{teapot}));
+    final offered = await RecentModels(storage: storage)
+        .read(exists: _disk(<String>{teapot}));
 
     expect(offered, <String>[teapot]);
   });
@@ -127,9 +126,8 @@ void main() async {
     await RecentModels(storage: storage).remember(teapot, exists: _anywhere);
     await RecentModels(storage: storage).remember(vase, exists: _anywhere);
 
-    final written = await RecentModels(
-      storage: storage,
-    ).remember(bolt, exists: _disk(<String>{bolt, vase}));
+    final written = await RecentModels(storage: storage)
+        .remember(bolt, exists: _disk(<String>{bolt, vase}));
 
     expect(written, <String>[bolt, vase]);
     expect(storage.documents['recent.json'], isNot(contains(teapot)));

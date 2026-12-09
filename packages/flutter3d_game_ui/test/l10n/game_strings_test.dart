@@ -135,9 +135,9 @@ void main() {
       expect(strings.toJson(), grown);
       // Laid over another table, what neither read is still there.
       expect(
-        GameStrings(
-          const <String, Map<String, String>>{},
-        ).merged(strings).toJson(),
+        GameStrings(const <String, Map<String, String>>{})
+            .merged(strings)
+            .toJson(),
         grown,
       );
     });

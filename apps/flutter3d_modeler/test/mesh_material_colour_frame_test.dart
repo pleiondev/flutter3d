@@ -32,35 +32,41 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('material colour, drawn', () {
-    test('the base colour a person types as #5FD4E4 renders as itself', () async {
-      // `material_panel_test.dart`'s own "the base colour field edits
-      // baseColor" already pins this conversion at the widget level
-      // (`closeTo(0.373, 0.001)` on the red channel); this is the same
-      // number carried all the way to a rendered picture.
-      final surface = SurfaceMaterial(
-        baseColor: LinearColor.fromSrgb(0.373, 0.831, 0.894, 1.0),
-        roughness: 0.6,
-      );
-      final material = await bindSurfaceMaterial(
-        surface,
-        textureFor: (int index, TextureSampling sampling) async {
-          throw StateError(
-            'this material declares no texture slot; nothing should ask for one',
-          );
-        },
-      );
+    test(
+      'the base colour a person types as #5FD4E4 renders as itself',
+      () async {
+        // `material_panel_test.dart`'s own "the base colour field edits
+        // baseColor" already pins this conversion at the widget level
+        // (`closeTo(0.373, 0.001)` on the red channel); this is the same
+        // number carried all the way to a rendered picture.
+        final surface = SurfaceMaterial(
+          baseColor: LinearColor.fromSrgb(0.373, 0.831, 0.894, 1.0),
+          roughness: 0.6,
+        );
+        final material = await bindSurfaceMaterial(
+          surface,
+          textureFor: (int index, TextureSampling sampling) async {
+            throw StateError(
+              'this material declares no texture slot; nothing should ask for one',
+            );
+          },
+        );
 
-      final frame = await renderFrame(
-        width: 240,
-        height: 160,
-        build: (FrameRequest request) {
-          final stage = ModelerStage.build(device: request.device);
-          (stage.subject as MeshNode).material = material;
-          return FrameSubject(scene: stage.scene, camera: stage.camera);
-        },
-      );
+        final frame = await renderFrame(
+          width: 240,
+          height: 160,
+          build: (FrameRequest request) {
+            final stage = ModelerStage.build(device: request.device);
+            (stage.subject as MeshNode).material = material;
+            return FrameSubject(scene: stage.scene, camera: stage.camera);
+          },
+        );
 
-      await expectMatchesGolden(frame, 'test/goldens/mesh-material-colour.png');
-    });
+        await expectMatchesGolden(
+          frame,
+          'test/goldens/mesh-material-colour.png',
+        );
+      },
+    );
   });
 }

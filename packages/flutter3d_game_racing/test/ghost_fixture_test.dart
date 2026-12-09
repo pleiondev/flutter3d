@@ -16,11 +16,9 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Map<String, Object?> _fixture(int version) =>
-    jsonDecode(
-          File('test/fixtures/v$version/lap.ghost.json').readAsStringSync(),
-        )
-        as Map<String, Object?>;
+Map<String, Object?> _fixture(int version) => jsonDecode(
+  File('test/fixtures/v$version/lap.ghost.json').readAsStringSync(),
+) as Map<String, Object?>;
 
 void main() {
   test('every version up to this build reads the same lap', () {

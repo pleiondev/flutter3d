@@ -112,29 +112,26 @@ void main() {
     expect(image.isBlack, isFalse, reason: 'the scene pass drew nothing');
   });
 
-  test(
-    'a resource that cannot be read says why rather than going missing',
-    () async {
-      // **A capture with a gap in it is worse than no capture**, because the
-      // reader assumes the pass wrote nothing. Tile memory cannot be read after
-      // its pass, a multisampled attachment has no single value per pixel, and a
-      // pass may simply not have provided a name this frame — three different
-      // facts and three different answers.
-      final capture = await _capture(_built());
+  test('a resource that cannot be read says why rather than going missing', () async {
+    // **A capture with a gap in it is worse than no capture**, because the
+    // reader assumes the pass wrote nothing. Tile memory cannot be read after
+    // its pass, a multisampled attachment has no single value per pixel, and a
+    // pass may simply not have provided a name this frame — three different
+    // facts and three different answers.
+    final capture = await _capture(_built());
 
-      for (final pass in capture.passes) {
-        for (final image in pass.images) {
-          expect(
-            image.pixels != null || (image.refused?.isNotEmpty ?? false),
-            isTrue,
-            reason:
-                '${pass.name} left ${image.resource} with neither pixels nor '
-                'a reason',
-          );
-        }
+    for (final pass in capture.passes) {
+      for (final image in pass.images) {
+        expect(
+          image.pixels != null || (image.refused?.isNotEmpty ?? false),
+          isTrue,
+          reason:
+              '${pass.name} left ${image.resource} with neither pixels nor '
+              'a reason',
+        );
       }
-    },
-  );
+    }
+  });
 
   test('a deliberately broken pass is found from the capture alone', () async {
     // **The row's own acceptance.** The frame comes back black. Nothing below

@@ -61,8 +61,9 @@ final class ReactionBuilder {
 }
 
 /// What one rule of a [ReactionTable] does with an event of type [T].
-typedef ReactionRule<T extends BusEvent> =
-    void Function(ReactionContext<T> rule);
+typedef ReactionRule<T extends BusEvent> = void Function(
+  ReactionContext<T> rule,
+);
 
 /// What a [ReactionRule] is handed: the event, and the reaction it writes
 /// into.

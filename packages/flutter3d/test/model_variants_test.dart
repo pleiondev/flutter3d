@@ -109,9 +109,8 @@ Future<List<int>> _center(
     views: <CameraView>[CameraView(camera: camera)],
     settings: const RenderSettings(bloom: BloomSettings(enabled: false)),
   );
-  final pixels = (await engine.device.readback(
-    frame.frame,
-  )).buffer.asUint8List();
+  final pixels = (await engine.device.readback(frame.frame)).buffer
+      .asUint8List();
   final i = (_size ~/ 2 * _size + _size ~/ 2) * 4;
   return pixels.sublist(i, i + 4);
 }

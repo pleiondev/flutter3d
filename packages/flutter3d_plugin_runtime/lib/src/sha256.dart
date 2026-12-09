@@ -89,7 +89,6 @@ String sha256Hex(Uint8List bytes) {
     h[6] = (h[6] + g) & _mask;
     h[7] = (h[7] + k) & _mask;
   }
-  return <String>[
-    for (final word in h) word.toRadixString(16).padLeft(8, '0'),
-  ].join();
+  return <String>[for (final word in h) word.toRadixString(16).padLeft(8, '0')]
+      .join();
 }

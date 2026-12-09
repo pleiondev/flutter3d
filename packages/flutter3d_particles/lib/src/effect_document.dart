@@ -86,12 +86,14 @@ final class EffectFormatException extends Flutter3dFormatException {
 }
 
 /// Reads an emitter of a shape this package does not have, from its JSON.
-typedef EffectEmitterReader =
-    ParticleEmitter Function(Map<String, Object?> json);
+typedef EffectEmitterReader = ParticleEmitter Function(
+  Map<String, Object?> json,
+);
 
 /// Reads an affector of a type this package does not have, from its JSON.
-typedef EffectAffectorReader =
-    ParticleAffector Function(Map<String, Object?> json);
+typedef EffectAffectorReader = ParticleAffector Function(
+  Map<String, Object?> json,
+);
 
 /// The words a document may use beyond this package's own: emitter shapes,
 /// affector types and eases a game or a plugin defines.

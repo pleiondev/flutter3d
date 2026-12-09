@@ -163,42 +163,36 @@ void main() {
 
     test('a mesh command on a still-parametric object', () async {
       final session = ModelSession(ModelHistory(const ModelProject()));
-      await toolNamed(
-        'addPrimitive',
-      ).runOn(session, <String, Object?>{'kind': 'cylinder'});
+      await toolNamed('addPrimitive')
+          .runOn(session, <String, Object?>{'kind': 'cylinder'});
       session.select(objects: <int>[1]);
-      final refused = await toolNamed(
-        'extrude',
-      ).runOn(session, <String, Object?>{'distance': 1.0});
+      final refused = await toolNamed('extrude')
+          .runOn(session, <String, Object?>{'distance': 1.0});
       expect(refused.did, isFalse);
       expect(refused.says, contains('Convert it to a mesh first'));
     });
 
     test('setParametric on a mesh that has been baked', () async {
       final session = ModelSession(ModelHistory(const ModelProject()));
-      await toolNamed(
-        'addPrimitive',
-      ).runOn(session, <String, Object?>{'kind': 'box'});
+      await toolNamed('addPrimitive')
+          .runOn(session, <String, Object?>{'kind': 'box'});
       await toolNamed('bakeToMesh').runOn(session, <String, Object?>{'id': 1});
-      final refused = await toolNamed('setParametric').runOn(
-        session,
-        <String, Object?>{
-          'id': 1,
-          'to': <String, Object?>{
-            'shape': 'cuboid',
-            'size': <double>[1, 1, 1],
-          },
-        },
-      );
+      final refused = await toolNamed('setParametric')
+          .runOn(session, <String, Object?>{
+            'id': 1,
+            'to': <String, Object?>{
+              'shape': 'cuboid',
+              'size': <double>[1, 1, 1],
+            },
+          });
       expect(refused.did, isFalse);
       expect(refused.says, contains('a mesh has no parameters to set'));
     });
 
     test('save with no path and none from opening', () async {
       final session = ModelSession(ModelHistory(const ModelProject()));
-      final refused = await toolNamed(
-        'save',
-      ).runOn(session, const <String, Object?>{});
+      final refused = await toolNamed('save')
+          .runOn(session, const <String, Object?>{});
       expect(refused.did, isFalse);
       expect(refused.says, contains('no path of its own'));
     });
@@ -207,9 +201,8 @@ void main() {
       'removeMaterial or duplicateMaterial on a row that is not there',
       () async {
         final session = ModelSession(ModelHistory(const ModelProject()));
-        final refused = await toolNamed(
-          'removeMaterial',
-        ).runOn(session, <String, Object?>{'index': 4});
+        final refused = await toolNamed('removeMaterial')
+            .runOn(session, <String, Object?>{'index': 4});
         expect(refused.did, isFalse);
         expect(refused.says, contains('there is no material 4'));
       },
@@ -234,24 +227,20 @@ void main() {
     test('addJoint and mirrorJoints refuse a skeleton that is not there — '
         'a real refusal from the command, not a schema mismatch', () async {
       final session = ModelSession(ModelHistory(const ModelProject()));
-      await toolNamed(
-        'addPrimitive',
-      ).runOn(session, <String, Object?>{'kind': 'box'});
+      await toolNamed('addPrimitive')
+          .runOn(session, <String, Object?>{'kind': 'box'});
 
-      final addJoint = await toolNamed(
-        'addJoint',
-      ).runOn(session, <String, Object?>{'skeletonIndex': 0, 'objectId': 1});
+      final addJoint = await toolNamed('addJoint')
+          .runOn(session, <String, Object?>{'skeletonIndex': 0, 'objectId': 1});
       expect(addJoint.did, isFalse);
       expect(addJoint.says, contains('there is no skeleton 0'));
 
-      final mirror = await toolNamed('mirrorJoints').runOn(
-        session,
-        <String, Object?>{
-          'skeletonIndex': 0,
-          'axis': 0,
-          'jointMirror': <String, Object?>{'0': 1},
-        },
-      );
+      final mirror = await toolNamed('mirrorJoints')
+          .runOn(session, <String, Object?>{
+            'skeletonIndex': 0,
+            'axis': 0,
+            'jointMirror': <String, Object?>{'0': 1},
+          });
       expect(mirror.did, isFalse);
       expect(mirror.says, contains('there is no skeleton 0'));
     });
@@ -259,9 +248,8 @@ void main() {
     test('autoRig through the session appears in the journal as setRig, '
         'and undo takes back the whole rig — doc-36d', () async {
       final session = ModelSession(ModelHistory(const ModelProject()));
-      await toolNamed(
-        'addPrimitive',
-      ).runOn(session, <String, Object?>{'kind': 'box'});
+      await toolNamed('addPrimitive')
+          .runOn(session, <String, Object?>{'kind': 'box'});
       await toolNamed('bakeToMesh').runOn(session, <String, Object?>{'id': 1});
 
       const markers = <String, List<double>>{
@@ -278,14 +266,12 @@ void main() {
         'leftAnkle': <double>[0.1, 0.05, 0],
       };
 
-      final rigged = await toolNamed('autoRig').runOn(
-        session,
-        <String, Object?>{
-          'template': 'humanoid',
-          'markers': markers,
-          'skinObjectId': 1,
-        },
-      );
+      final rigged = await toolNamed('autoRig')
+          .runOn(session, <String, Object?>{
+            'template': 'humanoid',
+            'markers': markers,
+            'skinObjectId': 1,
+          });
       expect(rigged.did, isTrue, reason: rigged.says);
       expect(session.history.project.skeletons, hasLength(1));
       expect(session.history.project[1]!.skeletonIndex, 0);
@@ -307,14 +293,12 @@ void main() {
     test('addShapeFromMesh, setShapeWeight, renameShape and deleteShape all '
         'reach the real shape set', () async {
       final session = ModelSession(ModelHistory(const ModelProject()));
-      await toolNamed(
-        'addPrimitive',
-      ).runOn(session, <String, Object?>{'kind': 'box'});
+      await toolNamed('addPrimitive')
+          .runOn(session, <String, Object?>{'kind': 'box'});
       await toolNamed('bakeToMesh').runOn(session, <String, Object?>{'id': 1});
 
-      final added = await toolNamed(
-        'addShapeFromMesh',
-      ).runOn(session, <String, Object?>{'id': 1, 'shapeName': 'smile'});
+      final added = await toolNamed('addShapeFromMesh')
+          .runOn(session, <String, Object?>{'id': 1, 'shapeName': 'smile'});
       expect(added.did, isTrue);
       expect(session.history.project[1]!.shapeSet.keys.single.name, 'smile');
 
@@ -332,9 +316,8 @@ void main() {
       expect(renamed.did, isTrue);
       expect(session.history.project[1]!.shapeSet.keys.single.name, 'grin');
 
-      final deleted = await toolNamed(
-        'deleteShape',
-      ).runOn(session, <String, Object?>{'id': 1, 'shapeIndex': 0});
+      final deleted = await toolNamed('deleteShape')
+          .runOn(session, <String, Object?>{'id': 1, 'shapeIndex': 0});
       expect(deleted.did, isTrue);
       expect(session.history.project[1]!.shapeSet.keys, isEmpty);
     });
@@ -383,29 +366,25 @@ void main() {
         3,
       );
 
-      final interpolated = await toolNamed('setInterpolation').runOn(
-        session,
-        <String, Object?>{
-          'clipIndex': 0,
-          'trackIndex': 0,
-          'interpolation': 'step',
-        },
-      );
+      final interpolated = await toolNamed('setInterpolation')
+          .runOn(session, <String, Object?>{
+            'clipIndex': 0,
+            'trackIndex': 0,
+            'interpolation': 'step',
+          });
       expect(interpolated.did, isTrue);
       expect(
         session.history.project.clips.single.tracks.single.track.interpolation,
         AnimationInterpolation.step,
       );
 
-      final moved = await toolNamed('moveKeys').runOn(
-        session,
-        <String, Object?>{
-          'clipIndex': 0,
-          'trackIndex': 0,
-          'indices': <int>[0],
-          'deltaTime': 10.0,
-        },
-      );
+      final moved = await toolNamed('moveKeys')
+          .runOn(session, <String, Object?>{
+            'clipIndex': 0,
+            'trackIndex': 0,
+            'indices': <int>[0],
+            'deltaTime': 10.0,
+          });
       expect(moved.did, isTrue);
 
       final tangented = await toolNamed('setTangent').runOn(
@@ -414,14 +393,12 @@ void main() {
       );
       expect(tangented.did, isTrue);
 
-      final deleted = await toolNamed('deleteKeys').runOn(
-        session,
-        <String, Object?>{
-          'clipIndex': 0,
-          'trackIndex': 0,
-          'indices': <int>[0],
-        },
-      );
+      final deleted = await toolNamed('deleteKeys')
+          .runOn(session, <String, Object?>{
+            'clipIndex': 0,
+            'trackIndex': 0,
+            'indices': <int>[0],
+          });
       expect(deleted.did, isTrue);
       expect(
         session.history.project.clips.single.tracks.single.track.keyCount,
@@ -447,15 +424,13 @@ void main() {
         );
         final session = ModelSession(ModelHistory(project));
 
-        final posed = await toolNamed('poseJoint').runOn(
-          session,
-          <String, Object?>{
-            'joint': 1,
-            'path': 'translation',
-            'clipIndex': 0,
-            'frame': 0,
-          },
-        );
+        final posed = await toolNamed('poseJoint')
+            .runOn(session, <String, Object?>{
+              'joint': 1,
+              'path': 'translation',
+              'clipIndex': 0,
+              'frame': 0,
+            });
         expect(posed.did, isTrue);
         final track = session.history.project.clips.single.tracks.single.track;
         expect(track.path, AnimationPath.translation);
@@ -497,18 +472,16 @@ void main() {
       );
       final session = ModelSession(ModelHistory(project));
 
-      final extracted = await toolNamed(
-        'extractRootMotion',
-      ).runOn(session, <String, Object?>{'clipIndex': 0, 'rootJoint': 1});
+      final extracted = await toolNamed('extractRootMotion')
+          .runOn(session, <String, Object?>{'clipIndex': 0, 'rootJoint': 1});
       expect(extracted.did, isTrue);
       final flat = session.history.project.clips.single.tracks.single.track;
       final out = Float32List(3);
       flat.sample(1.0, out);
       expect(out, <double>[0, 0, 0]);
 
-      final baked = await toolNamed(
-        'bakeRootMotionIntoClip',
-      ).runOn(session, <String, Object?>{'clipIndex': 0, 'rootJoint': 1});
+      final baked = await toolNamed('bakeRootMotionIntoClip')
+          .runOn(session, <String, Object?>{'clipIndex': 0, 'rootJoint': 1});
       expect(baked.did, isTrue);
       final restored = session.history.project.clips.single.tracks.single.track;
       restored.sample(1.0, out);
@@ -528,21 +501,18 @@ void main() {
       );
       final session = ModelSession(ModelHistory(project));
 
-      final skeleton = await toolNamed(
-        'addSkeleton',
-      ).runOn(session, <String, Object?>{'skeletonName': 'rig'});
+      final skeleton = await toolNamed('addSkeleton')
+          .runOn(session, <String, Object?>{'skeletonName': 'rig'});
       expect(skeleton.did, isTrue);
       expect(session.history.project.skeletons.single.name, 'rig');
 
-      final bound = await toolNamed(
-        'bindSkin',
-      ).runOn(session, <String, Object?>{'objectId': 1, 'skeletonIndex': 0});
+      final bound = await toolNamed('bindSkin')
+          .runOn(session, <String, Object?>{'objectId': 1, 'skeletonIndex': 0});
       expect(bound.did, isTrue);
       expect(session.history.project[1]!.skeletonIndex, 0);
 
-      final clip = await toolNamed(
-        'addClip',
-      ).runOn(session, <String, Object?>{'clipName': 'idle'});
+      final clip = await toolNamed('addClip')
+          .runOn(session, <String, Object?>{'clipName': 'idle'});
       expect(clip.did, isTrue);
       expect(session.history.project.clips.single.name, 'idle');
       expect(session.history.project.clips.single.tracks, isEmpty);
@@ -561,16 +531,14 @@ void main() {
             ),
           ),
         );
-        final added = await toolNamed('addNode').runOn(
-          session,
-          <String, Object?>{
-            'materialIndex': 0,
-            'kind': 'color',
-            'fields': <String, Object?>{
-              'value': <double>[1, 0, 0, 1],
-            },
-          },
-        );
+        final added = await toolNamed('addNode')
+            .runOn(session, <String, Object?>{
+              'materialIndex': 0,
+              'kind': 'color',
+              'fields': <String, Object?>{
+                'value': <double>[1, 0, 0, 1],
+              },
+            });
         expect(added.did, isTrue);
         final colorId =
             session.history.project.materials.single.graph!.nodes.single.id;

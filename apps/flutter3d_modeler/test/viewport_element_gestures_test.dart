@@ -65,13 +65,12 @@ Future<Heard> pumpViewport(WidgetTester tester, {bool lasso = false}) async {
             stage: stage,
             onFrame: () {},
             lassoSelect: lasso,
-            onElementPick:
-                (
-                  PickingView _,
-                  Offset _,
-                  PointerDeviceKind _, {
-                  required ElementPickIntent intent,
-                }) => heard.picks.add(intent),
+            onElementPick: (
+              PickingView _,
+              Offset _,
+              PointerDeviceKind _, {
+              required ElementPickIntent intent,
+            }) => heard.picks.add(intent),
             onElementHover: (PickingView _, Offset? at, PointerDeviceKind _) =>
                 heard.hovers.add(at),
             onBox: (SelectionBox box, PickingView _) => heard.boxes.add(box),

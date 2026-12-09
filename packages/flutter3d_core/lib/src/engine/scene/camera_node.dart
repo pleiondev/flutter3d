@@ -51,9 +51,8 @@ final class CameraNode extends SceneNode {
     if (lens is OrthographicProjection && lens.pixelsPerUnit != null) {
       return lens.resolvedAt(_drawnWidth, _drawnHeight);
     }
-    if (lens case CropProjection(
-      :final OrthographicProjection base,
-    ) when base.pixelsPerUnit != null) {
+    if (lens case CropProjection(:final OrthographicProjection base)
+        when base.pixelsPerUnit != null) {
       final across = lens.right - lens.left;
       final down = lens.bottom - lens.top;
       if (!(across > 0.0) || !(down > 0.0)) return lens;

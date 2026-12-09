@@ -110,9 +110,8 @@ void main() {
     test('a brush that casts says nothing about it', () {
       // Mutation: `whenAbsent: true` on the `shadowCasting` field. Every
       // document in the repository grows a line per brush saying the default.
-      final written = Brush.fromJson(
-        _document(const <String, Object?>{}),
-      ).toJson();
+      final written = Brush.fromJson(_document(const <String, Object?>{}))
+          .toJson();
 
       expect(written.containsKey('shadowCasting'), isFalse);
       expect(written.containsKey('castsShadow'), isFalse);

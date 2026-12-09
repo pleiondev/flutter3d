@@ -12,9 +12,8 @@ void main() {
         'engine': 1,
       });
       expect(
-        const SimulationVersion(
-          genre: 'racing',
-        ).withSubsystems(const <String, int>{}),
+        const SimulationVersion(genre: 'racing')
+            .withSubsystems(const <String, int>{}),
         const SimulationVersion(genre: 'racing'),
       );
     });

@@ -56,9 +56,9 @@ void _storeContract(String name, CloudSaveStore Function() make) {
       // Mutation: let `MemoryCloudSaves.put` ignore `replacing` — two
       // devices both win, and one run is lost unseen.
       final store = make();
-      final first =
-          await store.put(const CloudPutRequest(slot: 's', document: '1'))
-              as CloudStored;
+      final first = await store.put(
+        const CloudPutRequest(slot: 's', document: '1'),
+      ) as CloudStored;
       await store.put(
         CloudPutRequest(slot: 's', document: '2', replacing: first.version),
       );
@@ -73,9 +73,9 @@ void _storeContract(String name, CloudSaveStore Function() make) {
         isA<CloudMoved>(),
       );
       expect(
-        ((await store.fetch(const CloudFetchRequest(slot: 's')))
-                as CloudDocument)
-            .document,
+        ((await store.fetch(
+          const CloudFetchRequest(slot: 's'),
+        )) as CloudDocument).document,
         '2',
       );
     });
@@ -96,9 +96,9 @@ void main() {
   group('MemoryCloudSaves', () {
     test('another device moves the copy on', () async {
       final store = MemoryCloudSaves();
-      final mine =
-          await store.put(const CloudPutRequest(slot: 's', document: 'a'))
-              as CloudStored;
+      final mine = await store.put(
+        const CloudPutRequest(slot: 's', document: 'a'),
+      ) as CloudStored;
       store.writeElsewhere('s', 'b');
       expect(
         await store.put(

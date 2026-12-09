@@ -43,9 +43,8 @@ void main() {
 
   test('a tree from a newer build is refused, saying to update', () {
     final bytes = Uint8List.fromList(_fixture(1));
-    ByteData.sublistView(
-      bytes,
-    ).setUint32(4, splatOctreeVersion + 1, Endian.little);
+    ByteData.sublistView(bytes)
+        .setUint32(4, splatOctreeVersion + 1, Endian.little);
 
     // Mutation: drop the upper bound and a newer node record is misread.
     expect(

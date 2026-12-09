@@ -259,9 +259,8 @@ void main(List<String> args) {
     // At the language version of this package's SDK floor, as the
     // repository's format check formats it; the SDK's own newer version
     // splits long strings differently.
-    final floor = RegExp(
-      r'sdk:\s*"?>=?\^?(\d+\.\d+)',
-    ).firstMatch(File('$root/pubspec.yaml').readAsStringSync())!;
+    final floor = RegExp(r'sdk:\s*"?>=?\^?(\d+\.\d+)')
+        .firstMatch(File('$root/pubspec.yaml').readAsStringSync())!;
     final format = Process.runSync('dart', <String>[
       'format',
       '--language-version=${floor.group(1)}',
@@ -978,10 +977,8 @@ final class _Catalogue {
           ..lawDart = null
           ..lawKind = 'constant'
           ..anchor = null;
-        if (value.interval case [
-          final low,
-          final high,
-        ] when taken < low || taken > high) {
+        if (value.interval case [final low, final high]
+            when taken < low || taken > high) {
           value.interval = null;
         }
         if (value.lawSpec case final spec?) {
@@ -1006,9 +1003,8 @@ final class _Catalogue {
         in (verification['frictionPairs']! as List)
             .cast<Map<String, Object?>>()) {
       final [a, b] = (r['material']! as String).split('|');
-      final match = RegExp(
-        r'^pair\.(\w+) \((\w+)\)$',
-      ).firstMatch(r['property']! as String)!;
+      final match = RegExp(r'^pair\.(\w+) \((\w+)\)$')
+          .firstMatch(r['property']! as String)!;
       final field = match[1]!, condition = match[2]!;
       bool sides(Map<String, Object?> p) =>
           ('f3d.${p['a']}' == a && 'f3d.${p['b']}' == b) ||
@@ -1227,9 +1223,8 @@ final class _Catalogue {
         if (alpha == null || t0 == null) return null;
         return '(1.0 + ${_e(alpha.toDouble())} * ($t - $t0))';
       case 'exponential':
-        final match = RegExp(
-          r'^([0-9.eE+-]+) exp\(([0-9.eE+-]+) T\)$',
-        ).firstMatch('${law['form'] ?? ''}'.trim());
+        final match = RegExp(r'^([0-9.eE+-]+) exp\(([0-9.eE+-]+) T\)$')
+            .firstMatch('${law['form'] ?? ''}'.trim());
         if (match == null) return null;
         return '(${match.group(1)} * exp(${_e(double.parse(match.group(2)!))} '
             '* $t))';

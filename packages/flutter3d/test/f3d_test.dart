@@ -98,9 +98,8 @@ void main() {
     // file whose floats had been mangled by an endianness slip, so this compares
     // every element.
     test('the teapot matches the OBJ decoder exactly', () async {
-      final source = await ObjLoader(
-        layout: VertexLayout.standard,
-      ).load(readSample('teapot.obj'));
+      final source = await ObjLoader(layout: VertexLayout.standard)
+          .load(readSample('teapot.obj'));
       final reloaded = roundTrip(source);
 
       expect(reloaded.surfaces.length, source.surfaces.length);
@@ -118,9 +117,8 @@ void main() {
     });
 
     test('a textured GLB keeps its image bytes', () async {
-      final source = await GltfLoader(
-        layout: VertexLayout.standard,
-      ).load(readSample('BoxTextured.glb'));
+      final source = await GltfLoader(layout: VertexLayout.standard)
+          .load(readSample('BoxTextured.glb'));
       final reloaded = roundTrip(source);
 
       expect(source.images, isNotEmpty);
@@ -324,9 +322,8 @@ void main() {
     test('the node hierarchy, with children and surfaces', () async {
       // BoxAnimated has transform-only nodes and a real tree, which is what
       // animation addresses by index.
-      final source = await GltfLoader(
-        layout: VertexLayout.standard,
-      ).load(readSample('BoxAnimated.glb'));
+      final source = await GltfLoader(layout: VertexLayout.standard)
+          .load(readSample('BoxAnimated.glb'));
       final reloaded = roundTrip(source);
 
       expect(reloaded.nodes.length, source.nodes.length);
@@ -348,9 +345,8 @@ void main() {
       // InterpolationTest carries all three interpolations, including the cubic
       // one whose keys hold three values each — the layout most likely to be
       // mis-sized by a serializer.
-      final source = await GltfLoader(
-        layout: VertexLayout.standard,
-      ).load(readSample('InterpolationTest.glb'));
+      final source = await GltfLoader(layout: VertexLayout.standard)
+          .load(readSample('InterpolationTest.glb'));
       final reloaded = roundTrip(source);
 
       expect(reloaded.animations.length, source.animations.length);

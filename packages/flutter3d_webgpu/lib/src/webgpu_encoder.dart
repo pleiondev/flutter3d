@@ -1557,9 +1557,8 @@ final class WebGpuEncoder extends WebGpuRecorder with CommandEncoder {
           d.sampleCount == _sampleCount &&
           d.depthStencilFormat == _depthTextureFormat &&
           d.colorFormats.length == _formats.length &&
-          Iterable<int>.generate(
-            _formats.length,
-          ).every((int i) => d.colorFormats[i] == _formats[i]);
+          Iterable<int>.generate(_formats.length)
+              .every((int i) => d.colorFormats[i] == _formats[i]);
       if (!same) {
         throw ArgumentError.value(
           bundle,

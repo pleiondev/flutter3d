@@ -55,9 +55,8 @@ void main() {
     // or a hand edit that lost a brace, then bricks the game permanently —
     // every launch reads the same broken file and dies the same way.
     temporary.createSync(recursive: true);
-    File(
-      '${temporary.path}/settings.json',
-    ).writeAsStringSync('{ this is not json');
+    File('${temporary.path}/settings.json')
+        .writeAsStringSync('{ this is not json');
 
     final config = await settings.read();
     expect(config.volumeOf(AudioBus.master), 1.0);
@@ -67,9 +66,8 @@ void main() {
     'a document that is valid json but the wrong shape is defaults too',
     () async {
       temporary.createSync(recursive: true);
-      File(
-        '${temporary.path}/settings.json',
-      ).writeAsStringSync('["a list, not an object"]');
+      File('${temporary.path}/settings.json')
+          .writeAsStringSync('["a list, not an object"]');
 
       expect((await settings.read()).actions, isNull);
     },

@@ -1023,9 +1023,9 @@ bool constructorCalledTheSame(String type, String what) {
   if (parts.length != 2) return false;
   final was = parts[0];
   final now = parts[1];
-  bool isConstructor(String sig) => RegExp(
-    '^(const |factory )*${RegExp.escape(type)}(\\.[\\w\$]+)?\\(',
-  ).hasMatch(sig);
+  bool isConstructor(String sig) =>
+      RegExp('^(const |factory )*${RegExp.escape(type)}(\\.[\\w\$]+)?\\(')
+          .hasMatch(sig);
   if (!isConstructor(was) || !isConstructor(now)) return false;
   final p0 = _parameterList(was);
   final p1 = _parameterList(now);
@@ -1586,9 +1586,9 @@ entries:
     to: sealed
 ''';
   final readKinds = readMigrationTable(kinds);
-  final kindProblems = migrationTableProblems(
-    readKinds,
-  ).map(((int, String) p) => p.$2).toList();
+  final kindProblems = migrationTableProblems(readKinds)
+      .map(((int, String) p) => p.$2)
+      .toList();
   final wantKinds = <String>[
     'k-regroup-bare` is a regroup with no `options`',
     'k-regroup-bare` is a regroup with no `arguments`',

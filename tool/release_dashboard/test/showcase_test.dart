@@ -49,9 +49,8 @@ Directory _tree({
   Directory('${app.path}/lib/catalog').createSync(recursive: true);
   for (final MapEntry(:key, :value) in rows.entries) {
     File('${app.path}/lib/catalog/$key.dart').writeAsStringSync(
-      <String>[
-        for (var i = 0; i < value; i++) "  Feature(\n    id: 'p$i',",
-      ].join('\n'),
+      <String>[for (var i = 0; i < value; i++) "  Feature(\n    id: 'p$i',"]
+          .join('\n'),
     );
   }
   return root;
@@ -96,9 +95,8 @@ void main() {
 
     test('a page counts only when it has both its file and its guide', () {
       root = _tree(pages: <String, int>{'shading': 2});
-      File(
-        '${root.path}/apps/flutter3d_showcase/lib/pages/shading/lonely.dart',
-      ).writeAsStringSync('// no guide');
+      File('${root.path}/apps/flutter3d_showcase/lib/pages/shading/lonely.dart')
+          .writeAsStringSync('// no guide');
       expect(readShowcase(root).sets.first.pages, 2);
     });
 

@@ -120,27 +120,24 @@ void main() {
     );
   });
 
-  test(
-    'and a save naming a level that is gone gives a game, not an error',
-    () async {
-      // A player whose save is broken should get to play. Mutation: drop the
-      // `state is RunFailed` fallback in `begin`, and a renamed level file bricks
-      // every save that mentions it.
-      final it = _game();
-      it.storage.documents['save.json'] =
-          '{"level":"assets/levels/deleted.json","run":{}}';
+  test('and a save naming a level that is gone gives a game, not an error', () async {
+    // A player whose save is broken should get to play. Mutation: drop the
+    // `state is RunFailed` fallback in `begin`, and a renamed level file bricks
+    // every save that mentions it.
+    final it = _game();
+    it.storage.documents['save.json'] =
+        '{"level":"assets/levels/deleted.json","run":{}}';
 
-      expect(await it.run.begin(), isFalse);
+    expect(await it.run.begin(), isFalse);
 
-      expect(it.run.state, isA<RunPlaying<LevelReady>>());
-      expect((it.run.state as RunPlaying<LevelReady>).asset, _crypt);
-      expect(
-        it.storage.documents['save.json'],
-        isNull,
-        reason: 'the broken save was kept and will fail again next launch',
-      );
-    },
-  );
+    expect(it.run.state, isA<RunPlaying<LevelReady>>());
+    expect((it.run.state as RunPlaying<LevelReady>).asset, _crypt);
+    expect(
+      it.storage.documents['save.json'],
+      isNull,
+      reason: 'the broken save was kept and will fail again next launch',
+    );
+  });
 
   group('dying', () {
     test('can be restarted, which is the whole of what was missing', () async {

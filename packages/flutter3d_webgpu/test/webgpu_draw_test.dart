@@ -247,59 +247,56 @@ void main() {
     },
   );
 
-  test(
-    'two placements in one pass share a bind group and differ by offset',
-    () async {
-      // **What the dynamic offset bought.** Without it each draw's uniform block
-      // is a different buffer range and so a different bind group, and a frame of
-      // forty materials against one camera block builds forty copies of the
-      // camera. With it the group is made once and only the offset moves.
-      final scene = await _scene();
-      if (scene == null) return;
-      final target = scene.target();
+  test('two placements in one pass share a bind group and differ by offset', () async {
+    // **What the dynamic offset bought.** Without it each draw's uniform block
+    // is a different buffer range and so a different bind group, and a frame of
+    // forty materials against one camera block builds forty copies of the
+    // camera. With it the group is made once and only the offset moves.
+    final scene = await _scene();
+    if (scene == null) return;
+    final target = scene.target();
 
-      final pass = scene.device.beginRenderPass(
-        RenderPassDescriptor(colors: <ColorTarget>[_clearTo(target)]),
-      )..bindPipeline(scene.pipeline);
-      scene.bindQuad(
-        pass,
-        where: placedAt(y: 0.5, height: 0.5),
-        sampler: SamplerDescriptor.nearestClamp,
-      );
-      pass.draw();
-      scene.bindQuad(
-        pass,
-        where: placedAt(y: -0.5, height: 0.5),
-        tint: tinted(0, 1, 1, 1),
-        sampler: SamplerDescriptor.nearestClamp,
-      );
-      pass
-        ..draw()
-        ..submit();
+    final pass = scene.device.beginRenderPass(
+      RenderPassDescriptor(colors: <ColorTarget>[_clearTo(target)]),
+    )..bindPipeline(scene.pipeline);
+    scene.bindQuad(
+      pass,
+      where: placedAt(y: 0.5, height: 0.5),
+      sampler: SamplerDescriptor.nearestClamp,
+    );
+    pass.draw();
+    scene.bindQuad(
+      pass,
+      where: placedAt(y: -0.5, height: 0.5),
+      tint: tinted(0, 1, 1, 1),
+      sampler: SamplerDescriptor.nearestClamp,
+    );
+    pass
+      ..draw()
+      ..submit();
 
-      final pixels = await scene.device.readback(target);
-      expect(_texel(pixels, 4, 0, 0), _red, reason: 'the first placement');
-      expect(_texel(pixels, 4, 0, 3), <int>[
-        0,
-        0,
-        0,
-        255,
-      ], reason: 'the second placement, tinted to drop the palette\'s red');
-      expect(_texel(pixels, 4, 3, 3), _green);
-      expect(
-        scene.device.debugBindGroupCount,
-        1,
-        reason:
-            'two draws bound the same buffer, view and sampler at different '
-            'offsets, which is one bind group and two dynamic offsets',
-      );
-      expect(
-        await scene.device.debugDrainErrors(where: 'two placements'),
-        isNull,
-      );
-      scene.device.dispose();
-    },
-  );
+    final pixels = await scene.device.readback(target);
+    expect(_texel(pixels, 4, 0, 0), _red, reason: 'the first placement');
+    expect(_texel(pixels, 4, 0, 3), <int>[
+      0,
+      0,
+      0,
+      255,
+    ], reason: 'the second placement, tinted to drop the palette\'s red');
+    expect(_texel(pixels, 4, 3, 3), _green);
+    expect(
+      scene.device.debugBindGroupCount,
+      1,
+      reason:
+          'two draws bound the same buffer, view and sampler at different '
+          'offsets, which is one bind group and two dynamic offsets',
+    );
+    expect(
+      await scene.device.debugDrainErrors(where: 'two placements'),
+      isNull,
+    );
+    scene.device.dispose();
+  });
 
   test('a sampler is one object per description, not one per bind', () async {
     // In GL the filter and the wrap modes are properties of the texture, so the
@@ -1208,49 +1205,43 @@ void main() {
     });
   });
 
-  test(
-    'a cube target holds a chain, and the device says a pass may fill it',
-    () async {
-      // Both halves `ReflectionProbeNode.supportedOn` asks for, in one place.
-      // They were split for an iteration — the cube was made and the chain was
-      // refused — and the split is what this guards against coming back: a cube
-      // with levels nobody may draw into is a mirror at every roughness, and a
-      // true beside a null cube is a probe that crashes instead of being skipped.
-      // What the levels actually *do* is asked by the conformance suite, which
-      // clears one and reads it back, and by `reflection_probe_test.dart`.
-      final scene = await _scene();
-      if (scene == null) return;
-      expect(scene.device.features.has(DeviceFeature.cubeTextures), isTrue);
-      expect(scene.device.features.has(DeviceFeature.renderToMipLevel), isTrue);
-      final cube = scene.device.createCubeRenderTarget(
-        size: 8,
-        format: TextureFormat.r16g16b16a16Float,
-        mipLevels: 4,
-      );
-      // Cleared through the level rather than merely allocated: a chain the
-      // allocator accepted and the attachment path refused would pass every
-      // assertion above.
-      scene.device
-          .beginRenderPass(
-            RenderPassDescriptor(
-              colors: <ColorTarget>[
-                ColorTarget(
-                  texture: cube,
-                  face: 5,
-                  mipLevel: 3,
-                  clearValue: ClearColor(1, 1, 1, 1),
-                ),
-              ],
-            ),
-          )
-          .submit();
-      expect(
-        await scene.device.debugDrainErrors(where: 'a cube chain'),
-        isNull,
-      );
-      scene.device.dispose();
-    },
-  );
+  test('a cube target holds a chain, and the device says a pass may fill it', () async {
+    // Both halves `ReflectionProbeNode.supportedOn` asks for, in one place.
+    // They were split for an iteration — the cube was made and the chain was
+    // refused — and the split is what this guards against coming back: a cube
+    // with levels nobody may draw into is a mirror at every roughness, and a
+    // true beside a null cube is a probe that crashes instead of being skipped.
+    // What the levels actually *do* is asked by the conformance suite, which
+    // clears one and reads it back, and by `reflection_probe_test.dart`.
+    final scene = await _scene();
+    if (scene == null) return;
+    expect(scene.device.features.has(DeviceFeature.cubeTextures), isTrue);
+    expect(scene.device.features.has(DeviceFeature.renderToMipLevel), isTrue);
+    final cube = scene.device.createCubeRenderTarget(
+      size: 8,
+      format: TextureFormat.r16g16b16a16Float,
+      mipLevels: 4,
+    );
+    // Cleared through the level rather than merely allocated: a chain the
+    // allocator accepted and the attachment path refused would pass every
+    // assertion above.
+    scene.device
+        .beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[
+              ColorTarget(
+                texture: cube,
+                face: 5,
+                mipLevel: 3,
+                clearValue: ClearColor(1, 1, 1, 1),
+              ),
+            ],
+          ),
+        )
+        .submit();
+    expect(await scene.device.debugDrainErrors(where: 'a cube chain'), isNull);
+    scene.device.dispose();
+  });
 
   group('a uniform block', () {
     test('the stage does not declare comes back false', () async {

@@ -80,9 +80,9 @@ void main() {
     expect(
       () => projectWebGlSources(
         _bundle(<String, ByteData>{
-          ShaderBundle.webglSection: Uint8List.fromList(
-            utf8.encode('[1, 2]'),
-          ).buffer.asByteData(),
+          ShaderBundle.webglSection: Uint8List.fromList(utf8.encode('[1, 2]'))
+              .buffer
+              .asByteData(),
         }),
       ),
       throwsA(

@@ -631,9 +631,8 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
       final made = _gpu.createBindGroup(
         GPUBindGroupDescriptor(
           layout: layout,
-          entries: <GPUBindGroupEntry>[
-            for (final key in inGroup) _bound[key]!,
-          ].toJS,
+          entries: <GPUBindGroupEntry>[for (final key in inGroup) _bound[key]!]
+              .toJS,
         ),
       );
       if (key != null) pipeline.keep(group, key, made);

@@ -79,9 +79,9 @@ String _bare(String glsl) => glsl
     .join('\n');
 
 void main() {
-  final manifest =
-      jsonDecode(File('shaders/flutter3d.shaderbundle.json').readAsStringSync())
-          as Map<String, Object?>;
+  final manifest = jsonDecode(
+    File('shaders/flutter3d.shaderbundle.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   final sources = _sources();
   final fragments = <String, String>{
     for (final MapEntry(:key, :value) in manifest.entries)

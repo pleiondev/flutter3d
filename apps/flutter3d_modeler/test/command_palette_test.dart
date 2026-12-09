@@ -237,9 +237,8 @@ void main() {
       await tester.enterText(find.byType(TextField), 'dissolve');
       await tester.pumpAndSettle();
 
-      final ModelerTool dissolve = toolsFor(
-        ModelerMode.mesh,
-      ).firstWhere((ModelerTool it) => it.id == 'mesh.dissolve');
+      final ModelerTool dissolve = toolsFor(ModelerMode.mesh)
+          .firstWhere((ModelerTool it) => it.id == 'mesh.dissolve');
       expect(find.text(dissolve.about), findsOneWidget);
 
       // And where there is a reason the row cannot run, that wins the line:

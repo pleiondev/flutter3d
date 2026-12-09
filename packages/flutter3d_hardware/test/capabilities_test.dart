@@ -194,12 +194,9 @@ void main() {
       final able = FakeBackend(
         extraFeatures: <DeviceFeature>[DeviceFeature.depthBias],
       );
-      final recorded =
-          able.beginRenderPass(
-                  const RenderPassDescriptor(colors: <ColorTarget>[]),
-                )
-                as FakePass
-            ..setDepthBias(const DepthBias(constant: 2));
+      final recorded = able.beginRenderPass(
+        const RenderPassDescriptor(colors: <ColorTarget>[]),
+      ) as FakePass..setDepthBias(const DepthBias(constant: 2));
       expect(
         recorded.commands.whereType<RecordedCall>().single.name,
         'setDepthBias',

@@ -10,9 +10,8 @@ import '../../structure/api.dart';
 Directory _repository(Map<String, Map<String, String>> packages) {
   final root = Directory.systemTemp.createTempSync('api_snapshot');
   addTearDown(() => root.deleteSync(recursive: true));
-  File(
-    '${root.path}/pubspec.yaml',
-  ).writeAsStringSync('name: flutter3d_workspace\n');
+  File('${root.path}/pubspec.yaml')
+      .writeAsStringSync('name: flutter3d_workspace\n');
   for (final package in packages.entries) {
     final dir = '${root.path}/packages/${package.key}';
     Directory(dir).createSync(recursive: true);
@@ -42,12 +41,10 @@ void main() {
     final stale = <String>[
       for (final name in packages.keys)
         if (isPublished(packages[name]!))
-          if (File(
-                '${packages[name]!.path}/${snapshotPathOf(name)}',
-              ).existsSync()
-              ? File(
-                      '${packages[name]!.path}/${snapshotPathOf(name)}',
-                    ).readAsStringSync() !=
+          if (File('${packages[name]!.path}/${snapshotPathOf(name)}')
+                  .existsSync()
+              ? File('${packages[name]!.path}/${snapshotPathOf(name)}')
+                        .readAsStringSync() !=
                     snapshotter.snapshot(name)
               : true)
             name,

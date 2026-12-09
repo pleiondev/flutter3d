@@ -176,15 +176,13 @@ void main() {
     test('a light type reads its base and at most four numbers', () {
       // Mutation: accept a fifth number. It would be written past the row
       // into the next light's.
-      final types =
-          read(lightTypesSection, <Object?>[
-                <String, Object?>{
-                  'name': 'tube',
-                  'base': 'spot',
-                  'params': <Object?>[1, 2],
-                },
-              ])
-              as List<DataLightType>;
+      final types = read(lightTypesSection, <Object?>[
+        <String, Object?>{
+          'name': 'tube',
+          'base': 'spot',
+          'params': <Object?>[1, 2],
+        },
+      ]) as List<DataLightType>;
       expect(types.single.base, LightType.spot);
       expect(types.single.params, <double>[1, 2]);
       expect(
@@ -208,14 +206,12 @@ void main() {
     test('a level-of-detail table climbs', () {
       // Mutation: accept distances out of order. The policy would never
       // reach a level past the first one it skipped.
-      final tables =
-          read(lodTablesSection, <Object?>[
-                <String, Object?>{
-                  'name': 'trees',
-                  'distances': <Object?>[10, 30],
-                },
-              ])
-              as List<DataLodTable>;
+      final tables = read(lodTablesSection, <Object?>[
+        <String, Object?>{
+          'name': 'trees',
+          'distances': <Object?>[10, 30],
+        },
+      ]) as List<DataLodTable>;
       expect(tables.single.distances, <double>[10, 30]);
       expect(
         () => read(lodTablesSection, <Object?>[

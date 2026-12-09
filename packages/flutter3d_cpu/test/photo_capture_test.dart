@@ -175,9 +175,8 @@ Future<Uint8List> _whole(RenderSettings settings) async {
     views: <CameraView>[CameraView(camera: game.camera)],
     settings: settings,
   );
-  final pixels = (await game.renderer.device.readback(
-    result.frame,
-  )).buffer.asUint8List();
+  final pixels = (await game.renderer.device.readback(result.frame)).buffer
+      .asUint8List();
   for (var i = 3; i < pixels.length; i += 4) {
     pixels[i] = 255;
   }
@@ -319,9 +318,8 @@ void main() {
   test(
     'the vignette darkens the picture\'s corners, not every tile\'s',
     () async {
-      final look = const RenderSettings(
-        bloom: BloomSettings(enabled: false),
-      ).copyWith(look: const LookSettings(vignette: 0.6));
+      final look = const RenderSettings(bloom: BloomSettings(enabled: false))
+          .copyWith(look: const LookSettings(vignette: 0.6));
       final capture = await _capture(look, margin: 0);
       final reference = await _whole(look);
       // Mutation: leave `vignette` in the tiles' look in `photoSettings`. Every
@@ -509,9 +507,8 @@ void main() {
       views: <CameraView>[CameraView(camera: lens, clearColor: clear)],
       settings: photoSettings(_noBloom, PhotoFilter.none, made.exposure).tile,
     );
-    final reference = (await renderer.device.readback(
-      frame.frame,
-    )).buffer.asUint8List();
+    final reference = (await renderer.device.readback(frame.frame)).buffer
+        .asUint8List();
 
     String where(int pixel, int channel) {
       final at = pixel * 4 + channel;

@@ -383,5 +383,4 @@ extension _FogPass on Renderer {
     );
     return target;
   }
-
 }

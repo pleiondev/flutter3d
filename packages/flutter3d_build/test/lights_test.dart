@@ -154,9 +154,8 @@ void main() {
         ],
       }),
     );
-    File(
-      night,
-    ).writeAsStringSync(jsonEncode(<String, Object?>{'name': 'night'}));
+    File(night)
+        .writeAsStringSync(jsonEncode(<String, Object?>{'name': 'night'}));
 
     Future<int> lightsAfter(List<String> states) async {
       final copy = '${scratch.path}/out.json';
@@ -226,9 +225,8 @@ void main() {
     // drops the corner lamp as the phone does. Mutation: read only the
     // presets in `_perClass`, and the desktop keeps both.
     twoLamps();
-    File(
-      '${scratch.path}/flutter3d_assets.yaml',
-    ).writeAsStringSync('classes:\n  desktop: {lightDifference: 0.04}\n');
+    File('${scratch.path}/flutter3d_assets.yaml')
+        .writeAsStringSync('classes:\n  desktop: {lightDifference: 0.04}\n');
     final said = StringBuffer();
     final code = await runLights(<String>[
       '--optimize',

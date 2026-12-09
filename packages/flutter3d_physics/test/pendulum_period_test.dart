@@ -88,9 +88,8 @@ final class _Swing {
 }
 
 void main() {
-  final settings = ClothSettings.of(
-    WorldProperties.standard,
-  ).copyWith(gravity: _g, damping: 0.0, selfCollision: false);
+  final settings = ClothSettings.of(WorldProperties.standard)
+      .copyWith(gravity: _g, damping: 0.0, selfCollision: false);
 
   test('under the accurate profile the period is the series, to 1e-4', () {
     final series = _seriesPeriod(_theta);

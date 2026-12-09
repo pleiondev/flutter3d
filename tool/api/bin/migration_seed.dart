@@ -249,9 +249,8 @@ List<String> _draft(
   }
   final values = whats.where((String w) => w.startsWith('the values changed'));
   if (values.isNotEmpty && whats.length == 1) {
-    final m = RegExp(
-      r'values: ([^)]*?) -> values: ([^)]*?)\)',
-    ).firstMatch(values.single);
+    final m = RegExp(r'values: ([^)]*?) -> values: ([^)]*?)\)')
+        .firstMatch(values.single);
     final added = m == null
         ? const <String>[]
         : m
@@ -298,9 +297,8 @@ List<String> _draft(
 
   final owed = <String>[
     for (final w in whats)
-      if (RegExp(
-            r'^\w+\.(\w+) is new on a type outside code may implement',
-          ).firstMatch(w)
+      if (RegExp(r'^\w+\.(\w+) is new on a type outside code may implement')
+              .firstMatch(w)
           case final m?)
         m.group(1)!,
   ];

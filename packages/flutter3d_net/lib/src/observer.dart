@@ -404,13 +404,12 @@ final class SimulationObserver {
       final input = message['input'];
       if (input is! Map) return;
       onReplay?.call(
-        InputFrame.fromJson(
-          input.cast<String, Object?>(),
-        ).withExternal(<ExternalStateInput>[
-          for (final reading
-              in message['external'] as List<Object?>? ?? const <Object?>[])
-            ExternalStateInput.fromJson(reading),
-        ]),
+        InputFrame.fromJson(input.cast<String, Object?>())
+            .withExternal(<ExternalStateInput>[
+              for (final reading
+                  in message['external'] as List<Object?>? ?? const <Object?>[])
+                ExternalStateInput.fromJson(reading),
+            ]),
       );
       onReadings?.call(<ProbeReading>[
         for (final reading

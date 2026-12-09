@@ -91,9 +91,8 @@ void main() {
       ..normalize();
     final corner = Vector3(23.5, 0.0, 43.5),
         opposite = Vector3(28.0, 0.0, 47.0);
-    final List<StrategyUnit> squad = UnitSelection(
-      live.simulation.units,
-    ).unitsWithin(corner, opposite);
+    final List<StrategyUnit> squad = UnitSelection(live.simulation.units)
+        .unitsWithin(corner, opposite);
     expect(command.selectWithin(corner, opposite), greaterThan(6));
     expect(command.orderTo(ford - way * 6.0), isTrue);
     var wettest = 0.0;

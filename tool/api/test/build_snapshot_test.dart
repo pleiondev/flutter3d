@@ -12,9 +12,8 @@ import '../../structure/build_contract.dart';
 Directory _repository(Map<String, Map<String, String>> packages) {
   final root = Directory.systemTemp.createTempSync('build_snapshot');
   addTearDown(() => root.deleteSync(recursive: true));
-  File(
-    '${root.path}/pubspec.yaml',
-  ).writeAsStringSync('name: flutter3d_workspace\n');
+  File('${root.path}/pubspec.yaml')
+      .writeAsStringSync('name: flutter3d_workspace\n');
   for (final package in packages.entries) {
     final dir = '${root.path}/packages/${package.key}';
     Directory(dir).createSync(recursive: true);
@@ -89,8 +88,7 @@ void body(dynamic input) {
       'type is refused', () {
     final own = _snapshot(<String, Map<String, String>>{
       'native': <String, String>{
-        'hook/build.dart':
-            "void main(dynamic input) { input.userDefines['multiview'] == true; }\n",
+        'hook/build.dart': "void main(dynamic input) { input.userDefines['multiview'] == true; }\n",
       },
     }, 'native')!;
     expect(own, contains('defines under native\ndefine multiview bool\n'));

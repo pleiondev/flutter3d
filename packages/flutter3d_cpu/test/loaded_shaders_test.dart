@@ -45,28 +45,25 @@ ByteData _bundle(List<String> names, {String name = 'effects'}) => ShaderBundle(
 ).encode();
 
 void main() {
-  test(
-    'the bundle\'s names are answered with the device\'s own stages',
-    () async {
-      // Identity, not merely equality: the handle a loaded library answers is
-      // the one the built-in library answers, so a pipeline built through either
-      // is the same pair. Mutation: build a fresh `ShaderHandle` in
-      // `CpuLoadedShaderLibrary[]` and the `identical` fails.
-      final device = _device();
-      final loaded = await device.loadShaders(
-        _bundle(<String>['MeshVertex', 'Unlit']),
-      );
-      expect(loaded.name, 'effects');
-      expect(
-        identical(loaded['MeshVertex'], device.shaders['MeshVertex']),
-        isTrue,
-      );
-      expect(identical(loaded['Unlit'], device.shaders['Unlit']), isTrue);
-      // A name the device has and the bundle did not claim is not answered:
-      // the library is the bundle, not a window onto everything.
-      expect(loaded['Pbr'], isNull);
-    },
-  );
+  test('the bundle\'s names are answered with the device\'s own stages', () async {
+    // Identity, not merely equality: the handle a loaded library answers is
+    // the one the built-in library answers, so a pipeline built through either
+    // is the same pair. Mutation: build a fresh `ShaderHandle` in
+    // `CpuLoadedShaderLibrary[]` and the `identical` fails.
+    final device = _device();
+    final loaded = await device.loadShaders(
+      _bundle(<String>['MeshVertex', 'Unlit']),
+    );
+    expect(loaded.name, 'effects');
+    expect(
+      identical(loaded['MeshVertex'], device.shaders['MeshVertex']),
+      isTrue,
+    );
+    expect(identical(loaded['Unlit'], device.shaders['Unlit']), isTrue);
+    // A name the device has and the bundle did not claim is not answered:
+    // the library is the bundle, not a window onto everything.
+    expect(loaded['Pbr'], isNull);
+  });
 
   test(
     'a stage this backend has no Dart for refuses the bundle by name',
@@ -86,27 +83,22 @@ void main() {
     },
   );
 
-  test(
-    'a Dart stage the application handed the device is a stage the bundle may name',
-    () async {
-      // The way an application's own look reaches this backend: write it in
-      // Dart, put it in the device's library, and the bundle that names it on
-      // the hardware backends loads here too.
-      final device = _device(
-        extra: <String, CpuStage>{
-          'Magenta': const CpuStage.fragment(_Magenta()),
-        },
-      );
-      final loaded = await device.loadShaders(
-        _bundle(<String>['MeshVertex', 'Magenta']),
-      );
-      expect(loaded['Magenta'], isNotNull);
-      expect(
-        () => device.createPipeline(loaded['MeshVertex']!, loaded['Magenta']!),
-        returnsNormally,
-      );
-    },
-  );
+  test('a Dart stage the application handed the device is a stage the bundle may name', () async {
+    // The way an application's own look reaches this backend: write it in
+    // Dart, put it in the device's library, and the bundle that names it on
+    // the hardware backends loads here too.
+    final device = _device(
+      extra: <String, CpuStage>{'Magenta': const CpuStage.fragment(_Magenta())},
+    );
+    final loaded = await device.loadShaders(
+      _bundle(<String>['MeshVertex', 'Magenta']),
+    );
+    expect(loaded['Magenta'], isNotNull);
+    expect(
+      () => device.createPipeline(loaded['MeshVertex']!, loaded['Magenta']!),
+      returnsNormally,
+    );
+  });
 
   test('a refused reload leaves the library as it was', () async {
     // Mutation: assign `_bundle` before the check in `refresh` and the library

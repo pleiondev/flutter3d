@@ -729,9 +729,8 @@ void main() {
       // same reason `texture_info_upload_test.dart` spells its own sample
       // path out rather than using the constant.
       final document = await GltfLoader().load(
-        File(
-          '../../packages/flutter3d_samples/assets/AnimatedMorphCube.glb',
-        ).readAsBytesSync(),
+        File('../../packages/flutter3d_samples/assets/AnimatedMorphCube.glb')
+            .readAsBytesSync(),
       );
       final asset = await ModelAsset.fromDocument(document, device: it.device);
       final stage = ModelerStage.build(device: it.device, asset: asset);

@@ -101,9 +101,7 @@ void main() {
 
       // Registered by the load itself: no wiring of the app's own.
       // Mutation: `build` not attaching the overlay when given a renderer.
-      final colliders = await frame(
-        const DebugDrawSettings(colliders: true),
-      );
+      final colliders = await frame(const DebugDrawSettings(colliders: true));
       expect(_pixelsOf(colliders, ColliderColors.solid), greaterThan(10));
 
       // Mutation: the attached overlay drawing whatever the settings say.
@@ -160,9 +158,6 @@ void main() {
     expect(const DebugDrawSettings(contacts: true).anyEnabled, isTrue);
     expect(off.copyWith(colliders: true).colliders, isTrue);
     expect(off.copyWith(contacts: true).contacts, isTrue);
-    expect(
-      off.copyWith(colliders: true),
-      isNot(off.copyWith(contacts: true)),
-    );
+    expect(off.copyWith(colliders: true), isNot(off.copyWith(contacts: true)));
   });
 }

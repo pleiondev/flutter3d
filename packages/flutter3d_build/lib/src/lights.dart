@@ -180,9 +180,8 @@ Future<int> _perClass(
       editing.history.run(SetLights(plan.after, why: plan.says));
     }
     final to = deviceClassPath(base, deviceClass);
-    File(
-      to,
-    ).writeAsStringSync(editing.write(claiming: 'packages/flutter3d_build'));
+    File(to)
+        .writeAsStringSync(editing.write(claiming: 'packages/flutter3d_build'));
     say.writeln('written to $to');
   }
   return 0;

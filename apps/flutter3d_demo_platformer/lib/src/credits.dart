@@ -16,8 +16,7 @@ const CreditLedger credits = CreditLedger(<Credit>[
     file: 'models/penguin.glb',
     work: 'Weathered penguin-bot',
     author: 'epilogueronin',
-    source:
-        'https://sketchfab.com/3d-models/weathered-penguin-bot-33afc2b450dd4c188b307c82f3b2cbc3',
+    source: 'https://sketchfab.com/3d-models/weathered-penguin-bot-33afc2b450dd4c188b307c82f3b2cbc3',
     license: 'CC BY 4.0',
     licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
     modified: true,
@@ -26,8 +25,7 @@ const CreditLedger credits = CreditLedger(<Credit>[
     file: 'models/coin.glb',
     work: 'Stylized Coin',
     author: 'BarracudaByte',
-    source:
-        'https://sketchfab.com/3d-models/stylized-coin-8cd6f95c44994ed5944a42892d0ffc10',
+    source: 'https://sketchfab.com/3d-models/stylized-coin-8cd6f95c44994ed5944a42892d0ffc10',
     license: 'CC BY 4.0',
     licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
     modified: true,

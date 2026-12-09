@@ -161,9 +161,9 @@ final class MultibodyChainDemo extends ShowcaseDemo {
   }
 
   /// The widest joint of [bodies] now.
-  double _widest(List<NativeBody> bodies) => <double>[
-    for (var k = 1; k < bodies.length; k++) _gap(bodies, k),
-  ].reduce(math.max);
+  double _widest(List<NativeBody> bodies) =>
+      <double>[for (var k = 1; k < bodies.length; k++) _gap(bodies, k)]
+          .reduce(math.max);
   // #endregion gap
 
   @override

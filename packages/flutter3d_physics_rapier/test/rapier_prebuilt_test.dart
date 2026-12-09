@@ -55,9 +55,8 @@ void main() {
       'other', () {
     // Mutation: put Android's arm64 back in the workflow's matrix, and the
     // release gets a second file under the name the table's sum checks.
-    final workflow = File(
-      '../../.github/workflows/rapier_prebuilt.yml',
-    ).readAsStringSync();
+    final workflow = File('../../.github/workflows/rapier_prebuilt.yml')
+        .readAsStringSync();
     final built = <String>[
       for (final match in RegExp(
         r'^\s+triples:\s*(>-\n(?:\s{14}.*\n)+|.*)$',

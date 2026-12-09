@@ -87,9 +87,8 @@ void main() {
         width: 2,
         depth: 2,
       ).build().withGeneratedTangents();
-      final drawn = asQuads(
-        const PlaneShape(width: 2, depth: 2).build(),
-      ).toMeshData();
+      final drawn = asQuads(const PlaneShape(width: 2, depth: 2).build())
+          .toMeshData();
 
       expect(drawn.vertexCount, 4);
       expect(framesOf(drawn), framesOf(engine));
@@ -174,9 +173,8 @@ void main() {
     });
 
     test('a layout with no tangent is left as it is', () {
-      final drawn = asQuads(
-        CuboidShape().build(),
-      ).toMeshData(layout: VertexLayout.positionNormalTexcoord);
+      final drawn = asQuads(CuboidShape().build())
+          .toMeshData(layout: VertexLayout.positionNormalTexcoord);
 
       expect(drawn.layout.has(VertexLayout.tangent), isFalse);
       expect(drawn.vertexCount, 24);

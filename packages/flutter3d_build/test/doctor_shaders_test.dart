@@ -135,9 +135,8 @@ void main() {
     checks = projectShaderChecks(app, dart: '3.13.0', engineRevision: 'e1');
     expect(_named(checks, 'Shader bundle').status, DoctorStatus.ok);
 
-    File(
-      '${app.path}/${EngineBundleStamp.projectMaterialAsset('AcmeGlow')}',
-    ).writeAsStringSync('compiled');
+    File('${app.path}/${EngineBundleStamp.projectMaterialAsset('AcmeGlow')}')
+        .writeAsStringSync('compiled');
     checks = projectShaderChecks(app, dart: '3.13.0', engineRevision: 'e1');
     expect(checks.where((c) => c.name == 'Plugin materials'), isEmpty);
   });

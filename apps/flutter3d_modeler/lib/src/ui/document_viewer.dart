@@ -128,11 +128,11 @@ class _DocumentViewerState extends State<DocumentViewer> {
 /// A source travels to the isolate the model is decoded on; one made by a
 /// closure over the state would carry the state, the element tree with it,
 /// and fail to send.
-ModelDecoders _decodersOver(Map<String, Uint8List> files) => ModelDecoders()
-  ..addSource(
-    DocumentViewer.scheme,
-    (String path) => _DocumentSource(path, files[path] ?? Uint8List(0)),
-  );
+ModelDecoders _decodersOver(Map<String, Uint8List> files) =>
+    ModelDecoders()..addSource(
+      DocumentViewer.scheme,
+      (String path) => _DocumentSource(path, files[path] ?? Uint8List(0)),
+    );
 
 /// [name] as a file name a path can carry: what a scheme's path may not
 /// hold taken out, `.glb` on the end.

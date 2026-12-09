@@ -39,9 +39,9 @@ void main() {
       // not what makes it run — but a script checked in without it is one
       // nobody can run by hand either, and every document in this repository
       // tells them to do exactly that.
-      final mode = File(
-        '${_thisPackage.path}/tool/build_shaders.sh',
-      ).statSync().modeString();
+      final mode = File('${_thisPackage.path}/tool/build_shaders.sh')
+          .statSync()
+          .modeString();
       expect(mode.contains('x'), isTrue, reason: 'not executable: $mode');
     });
 
@@ -52,9 +52,8 @@ void main() {
       // `dart run` in a test, which needs a pub cache and a network.
       //
       // Mutation: point it back at `package:flutter3d/flutter3d.dart` — fails.
-      final entry = File(
-        '${_thisPackage.path}/bin/build_shaders.dart',
-      ).readAsStringSync();
+      final entry = File('${_thisPackage.path}/bin/build_shaders.dart')
+          .readAsStringSync();
       expect(
         entry,
         contains('package:flutter3d_impeller/'),
@@ -105,9 +104,8 @@ for arg in "\$@"; do
 done
 '''),
       );
-      Directory(
-        '${temp.path}/sdk/bin/cache/artifacts/engine/stub/shader_lib',
-      ).createSync(recursive: true);
+      Directory('${temp.path}/sdk/bin/cache/artifacts/engine/stub/shader_lib')
+          .createSync(recursive: true);
       return '${temp.path}/sdk';
     }
 
@@ -145,9 +143,8 @@ done
       final result = run(script, ['--package', '${temp.path}/extension'], sdk);
 
       expect(
-        File(
-          '${temp.path}/extension/assets/shaders/demo.shaderbundle',
-        ).existsSync(),
+        File('${temp.path}/extension/assets/shaders/demo.shaderbundle')
+            .existsSync(),
         isTrue,
         reason: 'exit ${result.exitCode}\n${result.stdout}\n${result.stderr}',
       );
@@ -191,9 +188,8 @@ echo '${temp.path}/source'
       final result = run(script, const [], sdk);
 
       expect(
-        File(
-          '${temp.path}/owner/assets/shaders/demo.shaderbundle',
-        ).existsSync(),
+        File('${temp.path}/owner/assets/shaders/demo.shaderbundle')
+            .existsSync(),
         isTrue,
         reason: 'exit ${result.exitCode}\n${result.stdout}\n${result.stderr}',
       );

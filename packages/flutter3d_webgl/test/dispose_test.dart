@@ -84,47 +84,44 @@ void main() {
     device.dispose();
   });
 
-  test(
-    'dispose deletes every tracked object and the driver accepts it',
-    () async {
-      final device = await _makeDevice();
+  test('dispose deletes every tracked object and the driver accepts it', () async {
+    final device = await _makeDevice();
 
-      device.createTexture(
-        const RenderTargetDescriptor(
-          width: _width,
-          height: _height,
-          format: TextureFormat.r8g8b8a8UNormInt,
-        ),
-      );
-      // A renderbuffer path: multisampled targets are renderbuffers rather than
-      // textures — see the note on WebGlTexture — and dispose has to reach both.
-      device.createTexture(
-        const RenderTargetDescriptor(
-          width: _width,
-          height: _height,
-          format: TextureFormat.r8g8b8a8UNormInt,
-          sampleCount: 4,
-        ),
-      );
-      device.uploadGeometry(ByteData(4 * 3), GeometryUsage.indices);
-      expect(device.debugTrackedResourceCount, 3);
+    device.createTexture(
+      const RenderTargetDescriptor(
+        width: _width,
+        height: _height,
+        format: TextureFormat.r8g8b8a8UNormInt,
+      ),
+    );
+    // A renderbuffer path: multisampled targets are renderbuffers rather than
+    // textures — see the note on WebGlTexture — and dispose has to reach both.
+    device.createTexture(
+      const RenderTargetDescriptor(
+        width: _width,
+        height: _height,
+        format: TextureFormat.r8g8b8a8UNormInt,
+        sampleCount: 4,
+      ),
+    );
+    device.uploadGeometry(ByteData(4 * 3), GeometryUsage.indices);
+    expect(device.debugTrackedResourceCount, 3);
 
-      // Drained first, so a leftover error from setup is not blamed on dispose.
-      device.debugDrainErrors('setup');
+    // Drained first, so a leftover error from setup is not blamed on dispose.
+    device.debugDrainErrors('setup');
 
-      device.dispose();
+    device.dispose();
 
-      expect(device.debugTrackedResourceCount, 0);
-      expect(
-        device.debugDrainErrors('dispose'),
-        isNull,
-        reason:
-            'gl.delete* on the tracked handles should not raise an error; '
-            'INVALID_VALUE here would mean the wrong handle, or the same '
-            'handle twice, was deleted',
-      );
-    },
-  );
+    expect(device.debugTrackedResourceCount, 0);
+    expect(
+      device.debugDrainErrors('dispose'),
+      isNull,
+      reason:
+          'gl.delete* on the tracked handles should not raise an error; '
+          'INVALID_VALUE here would mean the wrong handle, or the same '
+          'handle twice, was deleted',
+    );
+  });
 
   test('disposing twice tells one loss and throws nothing', () async {
     // The contract since 1.0.0-rc.1, held on every backend by the
@@ -142,39 +139,36 @@ void main() {
   });
 
   group('one at a time', () {
-    test(
-      'a released texture stops being tracked, and the driver agrees',
-      () async {
-        // **`dispose` was the only release there was**, and a renderer does not
-        // dispose — it reallocates. A resize remakes six or seven full-screen
-        // targets and a change of `cubeResolution` remakes two atlases of 75 MB
-        // each, all of them replaced by assigning over a field. That is a free
-        // where the collector does the work and a leak here, growing for as long
-        // as the tab is open.
-        //
-        // Mutation: make `releaseTexture` a no-op. The count stays at one.
-        final device = await _makeDevice();
-        final texture = device.createTexture(
-          const RenderTargetDescriptor(
-            width: _width,
-            height: _height,
-            format: TextureFormat.r8g8b8a8UNormInt,
-          ),
-        );
-        expect(device.debugTrackedResourceCount, 1);
-        device.debugDrainErrors('setup');
+    test('a released texture stops being tracked, and the driver agrees', () async {
+      // **`dispose` was the only release there was**, and a renderer does not
+      // dispose — it reallocates. A resize remakes six or seven full-screen
+      // targets and a change of `cubeResolution` remakes two atlases of 75 MB
+      // each, all of them replaced by assigning over a field. That is a free
+      // where the collector does the work and a leak here, growing for as long
+      // as the tab is open.
+      //
+      // Mutation: make `releaseTexture` a no-op. The count stays at one.
+      final device = await _makeDevice();
+      final texture = device.createTexture(
+        const RenderTargetDescriptor(
+          width: _width,
+          height: _height,
+          format: TextureFormat.r8g8b8a8UNormInt,
+        ),
+      );
+      expect(device.debugTrackedResourceCount, 1);
+      device.debugDrainErrors('setup');
 
-        device.releaseTexture(texture);
+      device.releaseTexture(texture);
 
-        expect(device.debugTrackedResourceCount, 0);
-        expect(
-          device.debugDrainErrors('releaseTexture'),
-          isNull,
-          reason: 'INVALID_VALUE here would mean the wrong handle was deleted',
-        );
-        device.dispose();
-      },
-    );
+      expect(device.debugTrackedResourceCount, 0);
+      expect(
+        device.debugDrainErrors('releaseTexture'),
+        isNull,
+        reason: 'INVALID_VALUE here would mean the wrong handle was deleted',
+      );
+      device.dispose();
+    });
 
     test(
       'releasing the same one twice deletes nothing the second time',

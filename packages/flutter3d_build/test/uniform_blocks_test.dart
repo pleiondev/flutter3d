@@ -218,9 +218,8 @@ void main() {
       // set `rimColour` stops compiling somewhere else, or compiles against
       // a field the stage never had.
       final project = Directory('${scratch.path}/project')..createSync();
-      File(
-        '${project.path}/pubspec.yaml',
-      ).writeAsStringSync('name: blocks\ndependencies:\n  flutter3d: any\n');
+      File('${project.path}/pubspec.yaml')
+          .writeAsStringSync('name: blocks\ndependencies:\n  flutter3d: any\n');
       File('${project.path}/assets_src/rim_glow.f3dmat')
         ..parent.createSync(recursive: true)
         ..writeAsStringSync(rimGlow.readAsStringSync());
@@ -237,9 +236,8 @@ void main() {
 
       // The committed file names a member the stage does not have.
       generated.writeAsStringSync(dart.replaceAll("'rimColor'", "'rimColour'"));
-      File(
-        '${project.path}/assets_src/rim_glow.f3dmat',
-      ).writeAsStringSync('${rimGlow.readAsStringSync()}\n');
+      File('${project.path}/assets_src/rim_glow.f3dmat')
+          .writeAsStringSync('${rimGlow.readAsStringSync()}\n');
       expect(
         () => runMaterialBuild(project, compilers: compilers, engine: engine),
         throwsA(

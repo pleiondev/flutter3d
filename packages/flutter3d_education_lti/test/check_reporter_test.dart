@@ -83,9 +83,8 @@ final class _Platform {
 
 void main() {
   final pendulum = ExperimentDocument.parse(
-    File(
-      '../flutter3d_education/test/fixtures/v1/pendulum.f3d.experiment',
-    ).readAsStringSync(),
+    File('../flutter3d_education/test/fixtures/v1/pendulum.f3d.experiment')
+        .readAsStringSync(),
   );
   final question = pendulum.step('shorten')!.check!;
 

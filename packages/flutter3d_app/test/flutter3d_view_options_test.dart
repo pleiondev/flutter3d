@@ -218,9 +218,8 @@ void main() {
             device: FakeBackend(),
             presenter: _noPresenter,
           ),
-          view: const ViewSettings(
-            frames: FrameDemand.onRequest,
-          ).copyWith(camera: camera),
+          view: const ViewSettings(frames: FrameDemand.onRequest)
+              .copyWith(camera: camera),
           onCreated: (e) => engine = e,
         ),
       ),

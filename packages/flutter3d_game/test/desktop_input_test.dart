@@ -7,6 +7,7 @@
 library;
 
 import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter3d_game/flutter3d_game.dart';
 import 'package:flutter3d_pointer_lock/flutter3d_pointer_lock.dart';

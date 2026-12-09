@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
+
 import 'gpu_refusal.dart' show impellerRefusal;
 
 /// Maps the engine's [MinMagFilter] to its `package:flutter_gpu` equivalent.

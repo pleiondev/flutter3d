@@ -74,9 +74,8 @@ void main() {
       File('${scratch.path}/out/crate.png').readAsBytesSync(),
     );
     expect((still.width, still.height), (24, 16));
-    final turn = File(
-      '${scratch.path}/out/crate.turntable.png',
-    ).readAsBytesSync();
+    final turn = File('${scratch.path}/out/crate.turntable.png')
+        .readAsBytesSync();
     expect(latin1.decode(turn, allowInvalid: true), contains('acTL'));
     for (var i = 0; i < 6; i++) {
       expect(
@@ -93,9 +92,8 @@ void main() {
     () async {
       Directory('${scratch.path}/shop/chairs').createSync(recursive: true);
       File('${scratch.path}/shop/chairs/a.glb').writeAsBytesSync(crateGlb());
-      File(
-        '${scratch.path}/shop/b.obj',
-      ).writeAsStringSync('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n');
+      File('${scratch.path}/shop/b.obj')
+          .writeAsStringSync('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n');
       File('${scratch.path}/shop/notes.txt').writeAsStringSync('not a model');
       final ran = await run(<String>[
         'render',

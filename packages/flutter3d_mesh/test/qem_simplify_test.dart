@@ -108,20 +108,17 @@ MeshData _sphere({
 
 void main() {
   group("pro-lod-01's own acceptance", () {
-    test(
-      'a sphere simplified from 20k to 2k triangles stays within 1% of its radius',
-      () {
-        const radius = 2.0;
-        final sphere = _sphere(radius: radius, segments: 100, rings: 100);
-        expect(sphere.triangleCount, greaterThanOrEqualTo(19800));
+    test('a sphere simplified from 20k to 2k triangles stays within 1% of its radius', () {
+      const radius = 2.0;
+      final sphere = _sphere(radius: radius, segments: 100, rings: 100);
+      expect(sphere.triangleCount, greaterThanOrEqualTo(19800));
 
-        final simplified = simplifyMesh(sphere, targetTriangleCount: 2000);
-        expect(simplified.triangleCount, lessThanOrEqualTo(2000));
+      final simplified = simplifyMesh(sphere, targetTriangleCount: 2000);
+      expect(simplified.triangleCount, lessThanOrEqualTo(2000));
 
-        final hausdorff = _sampledHausdorffDistance(sphere, simplified);
-        expect(hausdorff, lessThan(radius * 0.01));
-      },
-    );
+      final hausdorff = _sampledHausdorffDistance(sphere, simplified);
+      expect(hausdorff, lessThan(radius * 0.01));
+    });
 
     test(
       'a 200k-triangle sphere simplified to 20k completes well under 3 seconds',
@@ -148,53 +145,50 @@ void main() {
     );
   });
 
-  group(
-    'a mesh with a shared apex, welded down to far fewer positions than slots',
-    () {
-      test(
-        'a capped cone reaches its exact target instead of collapsing past it',
-        () {
-          // A regression case: a capped cone's apex is one 3D point repeated once
-          // per side face (for a per-face UV/normal), and its base ring is
-          // repeated again as the cap's own rim — so welding coincident vertices
-          // (needed for `pro-lod-01`'s own seam fix) drops this mesh from 164
-          // vertex slots to 42 real positions, and 160 triangle slots to 80 real
-          // triangles, before a single collapse runs. A collapse budget computed
-          // from the raw *slot* counts instead of the true post-weld count asks
-          // for roughly twice the reduction the mesh actually needs, and for a
-          // small, thin double-fan topology like this one — every rim vertex
-          // shared between the side fan and the cap fan — running that far past
-          // what the shape can sensibly lose collapses it to almost nothing.
-          final cone = ConeShape(
-            radius: 1.0,
-            height: 3.0,
-            segments: 40,
-          ).build(layout: VertexLayout.positionOnly);
-          expect(cone.triangleCount, greaterThan(64));
+  group('a mesh with a shared apex, welded down to far fewer positions than slots', () {
+    test(
+      'a capped cone reaches its exact target instead of collapsing past it',
+      () {
+        // A regression case: a capped cone's apex is one 3D point repeated once
+        // per side face (for a per-face UV/normal), and its base ring is
+        // repeated again as the cap's own rim — so welding coincident vertices
+        // (needed for `pro-lod-01`'s own seam fix) drops this mesh from 164
+        // vertex slots to 42 real positions, and 160 triangle slots to 80 real
+        // triangles, before a single collapse runs. A collapse budget computed
+        // from the raw *slot* counts instead of the true post-weld count asks
+        // for roughly twice the reduction the mesh actually needs, and for a
+        // small, thin double-fan topology like this one — every rim vertex
+        // shared between the side fan and the cap fan — running that far past
+        // what the shape can sensibly lose collapses it to almost nothing.
+        final cone = ConeShape(
+          radius: 1.0,
+          height: 3.0,
+          segments: 40,
+        ).build(layout: VertexLayout.positionOnly);
+        expect(cone.triangleCount, greaterThan(64));
 
-          final simplified = simplifyMesh(cone, targetTriangleCount: 64);
-          expect(simplified.triangleCount, equals(64));
-          expect(simplified.vertexCount, greaterThan(3));
-        },
-      );
+        final simplified = simplifyMesh(cone, targetTriangleCount: 64);
+        expect(simplified.triangleCount, equals(64));
+        expect(simplified.vertexCount, greaterThan(3));
+      },
+    );
 
-      test(
-        'asking for more than the true post-weld triangle count is a no-op',
-        () {
-          final cone = ConeShape(
-            radius: 1.0,
-            height: 3.0,
-            segments: 40,
-          ).build(layout: VertexLayout.positionOnly);
-          // 150 is below the raw 160 slots but above the true ~80 alive
-          // triangles the weld leaves — this must not try to collapse further.
-          final simplified = simplifyMesh(cone, targetTriangleCount: 150);
-          expect(simplified.triangleCount, lessThan(150));
-          expect(simplified.triangleCount, greaterThan(0));
-        },
-      );
-    },
-  );
+    test(
+      'asking for more than the true post-weld triangle count is a no-op',
+      () {
+        final cone = ConeShape(
+          radius: 1.0,
+          height: 3.0,
+          segments: 40,
+        ).build(layout: VertexLayout.positionOnly);
+        // 150 is below the raw 160 slots but above the true ~80 alive
+        // triangles the weld leaves — this must not try to collapse further.
+        final simplified = simplifyMesh(cone, targetTriangleCount: 150);
+        expect(simplified.triangleCount, lessThan(150));
+        expect(simplified.triangleCount, greaterThan(0));
+      },
+    );
+  });
 
   group('no degeneration', () {
     test('every surviving triangle has real area and a finite normal', () {
@@ -259,25 +253,22 @@ void main() {
       expect(identical(alsoUnchanged, sphere), isTrue);
     });
 
-    test(
-      'onProgress is called with monotonically increasing counts, bounded by its own total',
-      () {
-        final sphere = _sphere(radius: 1.0, segments: 60, rings: 60);
-        final calls = <_Progress>[];
-        simplifyMesh(
-          sphere,
-          targetTriangleCount: 500,
-          onProgress: (progress) =>
-              calls.add(_Progress(progress.done, progress.total)),
-        );
+    test('onProgress is called with monotonically increasing counts, bounded by its own total', () {
+      final sphere = _sphere(radius: 1.0, segments: 60, rings: 60);
+      final calls = <_Progress>[];
+      simplifyMesh(
+        sphere,
+        targetTriangleCount: 500,
+        onProgress: (progress) =>
+            calls.add(_Progress(progress.done, progress.total)),
+      );
 
-        expect(calls, isNotEmpty);
-        for (var i = 1; i < calls.length; i++) {
-          expect(calls[i].done, greaterThan(calls[i - 1].done));
-        }
-        expect(calls.last.done, lessThanOrEqualTo(calls.last.total));
-      },
-    );
+      expect(calls, isNotEmpty);
+      for (var i = 1; i < calls.length; i++) {
+        expect(calls[i].done, greaterThan(calls[i - 1].done));
+      }
+      expect(calls.last.done, lessThanOrEqualTo(calls.last.total));
+    });
 
     test(
       'a cancel stops early with a valid, still-larger-than-target mesh',
@@ -310,53 +301,50 @@ void main() {
     // fixture that can tell a boundary-preserving collapse from an ordinary
     // one: a plain `simplifyMesh` run on this same disc has nothing to stop
     // the rim being eaten inward, and would fail every check below.
-    test(
-      "a disc's rim survives simplification without opening or being eaten toward the centre",
-      () {
-        const segments = 64;
-        const radius = 1.0;
-        final disc = DiscShape(
-          radius: radius,
-          segments: segments,
-        ).build(layout: VertexLayout.standard);
-        final originalBoundary = _boundaryEdges(disc);
-        // Roughly one boundary edge per rim wedge — a sanity check on the
-        // fixture itself, not on the algorithm under test. Not pinned exactly
-        // to `segments`: floating-point positions a few ULPs apart round to
-        // different keys at the fifth decimal near a handful of angles, which
-        // over- or under-counts by a few edges without meaning anything about
-        // the mesh's real topology.
-        expect(originalBoundary.length, closeTo(segments, segments * 0.1));
+    test("a disc's rim survives simplification without opening or being eaten toward the centre", () {
+      const segments = 64;
+      const radius = 1.0;
+      final disc = DiscShape(
+        radius: radius,
+        segments: segments,
+      ).build(layout: VertexLayout.standard);
+      final originalBoundary = _boundaryEdges(disc);
+      // Roughly one boundary edge per rim wedge — a sanity check on the
+      // fixture itself, not on the algorithm under test. Not pinned exactly
+      // to `segments`: floating-point positions a few ULPs apart round to
+      // different keys at the fifth decimal near a handful of angles, which
+      // over- or under-counts by a few edges without meaning anything about
+      // the mesh's real topology.
+      expect(originalBoundary.length, closeTo(segments, segments * 0.1));
 
-        final simplified = simplifyMeshWithAttributes(
-          disc,
-          targetTriangleCount: segments ~/ 2,
-        );
-        expect(simplified.triangleCount, lessThan(disc.triangleCount));
-        final simplifiedBoundary = _boundaryEdges(simplified);
-        expect(simplifiedBoundary, isNotEmpty);
+      final simplified = simplifyMeshWithAttributes(
+        disc,
+        targetTriangleCount: segments ~/ 2,
+      );
+      expect(simplified.triangleCount, lessThan(disc.triangleCount));
+      final simplifiedBoundary = _boundaryEdges(simplified);
+      expect(simplifiedBoundary, isNotEmpty);
 
-        // A generous tolerance against the rim's own chord length: this is
-        // "did it stay on the curve", not "did it stay exactly still".
-        final chordLength = 2 * math.pi * radius / segments;
-        final center = Vector3(0.0, 0.0, 0.0);
-        for (final edge in simplifiedBoundary) {
-          for (final p in <Vector3>[edge.a, edge.b]) {
-            expect(
-              _distanceToPolyline(p, originalBoundary),
-              lessThan(chordLength * 2),
-              reason: 'a boundary vertex drifted off the original rim',
-            );
-            expect(
-              (p - center).length,
-              greaterThan(radius * 0.5),
-              reason:
-                  'the shared centre point must never read as a boundary vertex',
-            );
-          }
+      // A generous tolerance against the rim's own chord length: this is
+      // "did it stay on the curve", not "did it stay exactly still".
+      final chordLength = 2 * math.pi * radius / segments;
+      final center = Vector3(0.0, 0.0, 0.0);
+      for (final edge in simplifiedBoundary) {
+        for (final p in <Vector3>[edge.a, edge.b]) {
+          expect(
+            _distanceToPolyline(p, originalBoundary),
+            lessThan(chordLength * 2),
+            reason: 'a boundary vertex drifted off the original rim',
+          );
+          expect(
+            (p - center).length,
+            greaterThan(radius * 0.5),
+            reason:
+                'the shared centre point must never read as a boundary vertex',
+          );
         }
-      },
-    );
+      }
+    });
 
     test(
       'a heavier boundary weight holds the rim closer than a lighter one',

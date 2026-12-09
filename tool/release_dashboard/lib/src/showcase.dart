@@ -49,9 +49,8 @@ ShowcaseSnapshot readShowcase(Directory root) {
         title: name.title,
         categories: categories,
         expected: section.rows,
-        pages: <int>[
-          for (final category in categories) _pagesIn(app, category),
-        ].fold(0, (int sum, int n) => sum + n),
+        pages: <int>[for (final category in categories) _pagesIn(app, category)]
+            .fold(0, (int sum, int n) => sum + n),
         catalogRows: <int>[
           for (final category in categories) _catalogRowsIn(app, category),
         ].fold(0, (int sum, int n) => sum + n),

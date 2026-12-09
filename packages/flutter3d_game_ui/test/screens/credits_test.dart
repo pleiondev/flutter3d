@@ -161,9 +161,8 @@ void main() {
       );
       // Mutation: compare only the licence — the author's line goes missing.
       expect(
-        const CreditLedger(<Credit>[
-          relicensed,
-        ]).disagreementsWith(LicenseRecord.parse(_sections)),
+        const CreditLedger(<Credit>[relicensed])
+            .disagreementsWith(LicenseRecord.parse(_sections)),
         <String>[
           'car.glb is credited as CC0 1.0; the record says CC BY 4.0',
           'car.glb is credited to Somebody Else; the record says Somebody',
@@ -183,9 +182,8 @@ void main() {
       // Mutation: compare against an empty string when the entry has no
       // licence — the key, recorded in prose only, disagrees with nothing.
       expect(
-        const CreditLedger(<Credit>[
-          key,
-        ]).disagreementsWith(LicenseRecord.parse(_sections)),
+        const CreditLedger(<Credit>[key])
+            .disagreementsWith(LicenseRecord.parse(_sections)),
         isEmpty,
       );
     });

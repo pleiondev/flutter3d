@@ -258,9 +258,9 @@ void main() {
       final history = freshHistory();
       expect(history.run(const AddMaterial(materialName: 'steel')), isNull);
 
-      final opened =
-          readProject(writeProject(history.project, history: history))
-              as ProjectOpened;
+      final opened = readProject(
+        writeProject(history.project, history: history),
+      ) as ProjectOpened;
       final reopened = ModelHistory.withSteps(opened.project, opened.history);
       expect(reopened.project.materials, hasLength(1));
 
@@ -286,9 +286,9 @@ void main() {
         ),
       ]);
 
-      final opened =
-          readProject(writeProject(history.project, history: history))
-              as ProjectOpened;
+      final opened = readProject(
+        writeProject(history.project, history: history),
+      ) as ProjectOpened;
       // Mutation: append history's image to the live image table. An older
       // reader holds that table to the manifest's count, and this one would
       // open a project with an image it does not have.

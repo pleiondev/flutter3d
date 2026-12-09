@@ -53,31 +53,29 @@ Vector3 _clipToDop(
   int count,
 ) {
   final toward = history - current;
-  final reach = Iterable<int>.generate(math.min(count, 16)).fold(1.0, (
-    double reach,
-    int a,
-  ) {
-    final axis4 = b.vec4(_block, 'clip_axes', Vector4.zero(), at: a);
-    final axis = Vector3(axis4.x, axis4.y, axis4.z);
-    final at = current.dot(axis);
-    final projected = [for (final c in around) c.dot(axis)];
-    final lowest = projected.reduce(math.min);
-    final highest = projected.reduce(math.max);
-    final mean = projected.fold(0.0, (double s, p) => s + p) / 9.0;
-    final sigma = math.sqrt(
-      math.max(
-        projected.fold(0.0, (double s, p) => s + p * p) / 9.0 - mean * mean,
-        0.0,
-      ),
-    );
-    final lo = math.min(math.max(lowest, mean - 1.25 * sigma), at);
-    final hi = math.max(math.min(highest, mean + 1.25 * sigma), at);
-    final along = toward.dot(axis);
-    final leave = along > 1e-8
-        ? (hi - at) / along
-        : (along < -1e-8 ? (lo - at) / along : 1.0);
-    return math.min(reach, leave);
-  });
+  final reach = Iterable<int>.generate(math.min(count, 16))
+      .fold(1.0, (double reach, int a) {
+        final axis4 = b.vec4(_block, 'clip_axes', Vector4.zero(), at: a);
+        final axis = Vector3(axis4.x, axis4.y, axis4.z);
+        final at = current.dot(axis);
+        final projected = [for (final c in around) c.dot(axis)];
+        final lowest = projected.reduce(math.min);
+        final highest = projected.reduce(math.max);
+        final mean = projected.fold(0.0, (double s, p) => s + p) / 9.0;
+        final sigma = math.sqrt(
+          math.max(
+            projected.fold(0.0, (double s, p) => s + p * p) / 9.0 - mean * mean,
+            0.0,
+          ),
+        );
+        final lo = math.min(math.max(lowest, mean - 1.25 * sigma), at);
+        final hi = math.max(math.min(highest, mean + 1.25 * sigma), at);
+        final along = toward.dot(axis);
+        final leave = along > 1e-8
+            ? (hi - at) / along
+            : (along < -1e-8 ? (lo - at) / along : 1.0);
+        return math.min(reach, leave);
+      });
   return current + toward * math.max(reach, 0.0);
 }
 

@@ -953,8 +953,7 @@ bool _sharpenOn(RenderSettings s) =>
     s.antiAlias.temporal.sharpen > 0.0 ||
     s.spatialUpscale.sharpen > 0.0;
 
-RenderSettings _eyeDomeOff(RenderSettings s) =>
-    s.copyWith(clearEyeDome: true);
+RenderSettings _eyeDomeOff(RenderSettings s) => s.copyWith(clearEyeDome: true);
 bool _eyeDomeOn(RenderSettings s) => (s.eyeDome?.strength ?? 0.0) > 0.0;
 
 RenderSettings _contrastOff(RenderSettings s) =>

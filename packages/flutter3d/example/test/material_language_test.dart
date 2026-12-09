@@ -25,9 +25,8 @@ void main() {
   ]) {
     test('the golden binds what $file reads', () {
       final program = parseMaterial(File(file).readAsStringSync());
-      final built = describeMaterial(
-        program,
-      ).lightingModel(label: program.name, shaderName: program.name);
+      final built = describeMaterial(program)
+          .lightingModel(label: program.name, shaderName: program.name);
 
       expect(written.shaderName, built.shaderName);
       expect(written.vertexShaderName, built.vertexShaderName);

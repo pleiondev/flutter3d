@@ -289,13 +289,14 @@ extension _GltfWriterMesh on GltfWriter {
       });
     }();
     final colors = switch (set.colors) {
-      final Float32List c =>
-        _lineAccessorCache[c] ??= _addAccessor(<String, Object?>{
+      final Float32List c => _lineAccessorCache[c] ??= _addAccessor(
+        <String, Object?>{
           'bufferView': _appendBufferView(c, target: 34962),
           'componentType': GltfComponentType.float.code,
           'type': GltfAccessorType.vec4.name,
           'count': c.length ~/ 4,
-        }),
+        },
+      ),
       null => null,
     };
     final indices = _lineAccessorCache[set.indices] ??= () {

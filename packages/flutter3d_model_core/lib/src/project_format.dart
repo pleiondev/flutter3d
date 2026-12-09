@@ -1942,12 +1942,14 @@ SceneLighting _readLighting(
   }
 
   ProjectLight? lightFrom(Object? entry) {
-    if (entry case {
-      'type': final String typeName,
-      'color': [final num r, final num g, final num b],
-      'intensity': final num intensity,
-      'transform': final List<Object?> transform,
-    } when transform.length == 16 && transform.every((v) => v is num)) {
+    if (entry
+        case {
+          'type': final String typeName,
+          'color': [final num r, final num g, final num b],
+          'intensity': final num intensity,
+          'transform': final List<Object?> transform,
+        }
+        when transform.length == 16 && transform.every((v) => v is num)) {
       final type = _fromWire(_lightTypeWire, typeName);
       if (type == null) return null;
       return ProjectLight(
@@ -2213,21 +2215,23 @@ Map<String, Object?>? _bindingJson(TextureBinding? binding) => binding == null
   final materials = <ProjectMaterial>[];
   for (var i = 0; i < json.length; i++) {
     final Object? entry = json[i];
-    if (entry case <String, Object?>{
-      'version': final int version,
-      'name': final String? name,
-      'baseColor': final List<Object?> baseColor,
-      'metallic': final num metallic,
-      'roughness': final num roughness,
-      'normalScale': final num normalScale,
-      'occlusionStrength': final num occlusionStrength,
-      'emissive': final List<Object?> emissive,
-      'emissiveStrength': final num emissiveStrength,
-      'alphaMode': final String alphaMode,
-      'alphaCutoff': final num alphaCutoff,
-      'doubleSided': final bool doubleSided,
-      'unlit': final bool unlit,
-    } when version > 0) {
+    if (entry
+        case <String, Object?>{
+          'version': final int version,
+          'name': final String? name,
+          'baseColor': final List<Object?> baseColor,
+          'metallic': final num metallic,
+          'roughness': final num roughness,
+          'normalScale': final num normalScale,
+          'occlusionStrength': final num occlusionStrength,
+          'emissive': final List<Object?> emissive,
+          'emissiveStrength': final num emissiveStrength,
+          'alphaMode': final String alphaMode,
+          'alphaCutoff': final num alphaCutoff,
+          'doubleSided': final bool doubleSided,
+          'unlit': final bool unlit,
+        }
+        when version > 0) {
       if (baseColor.length != 4 || baseColor.any((Object? v) => v is! num)) {
         return (
           const <ProjectMaterial>[],
@@ -2394,15 +2398,17 @@ TextureBinding? _bindingFrom(
   List<String> warnings,
   String context,
 ) {
-  if (json case <String, Object?>{
-    'imageIndex': final int imageIndex,
-    'texCoordSet': final int texCoordSet,
-    'magLinear': final bool magLinear,
-    'minLinear': final bool minLinear,
-    'useMipmaps': final bool useMipmaps,
-    'wrapS': final String wrapS,
-    'wrapT': final String wrapT,
-  } when imageIndex >= 0 && texCoordSet >= 0) {
+  if (json
+      case <String, Object?>{
+        'imageIndex': final int imageIndex,
+        'texCoordSet': final int texCoordSet,
+        'magLinear': final bool magLinear,
+        'minLinear': final bool minLinear,
+        'useMipmaps': final bool useMipmaps,
+        'wrapS': final String wrapS,
+        'wrapT': final String wrapT,
+      }
+      when imageIndex >= 0 && texCoordSet >= 0) {
     return TextureBinding(
       imageIndex: imageIndex,
       texCoordSet: texCoordSet,
@@ -3026,10 +3032,12 @@ VertexLayout? _layoutFrom(Object? json, Map<String, String> pool) {
   if (json is! List) return null;
   final attributes = <VertexAttribute>[];
   for (final Object? each in json) {
-    if (each case <String, Object?>{
-      'name': final String name,
-      'components': final int components,
-    } when components > 0) {
+    if (each
+        case <String, Object?>{
+          'name': final String name,
+          'components': final int components,
+        }
+        when components > 0) {
       attributes.add(VertexAttribute(_intern(name, pool), components));
       continue;
     }

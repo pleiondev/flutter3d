@@ -1129,9 +1129,8 @@ abstract final class GoldenStages {
   /// `splat-stochastic`' settings: temporal anti-aliasing on, to resolve the
   /// stochastic splats, and bloom off.
   static RenderSettings splatStochasticSettings(RenderSettings settings) =>
-      _temporal(
-        settings,
-      ).copyWith(bloom: settings.bloom.copyWith(enabled: false));
+      _temporal(settings)
+          .copyWith(bloom: settings.bloom.copyWith(enabled: false));
 
   // ------------------------------------------------------------------ C4
 

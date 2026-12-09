@@ -489,9 +489,8 @@ material Toon {
     test('binds as a lit model: the maps, the shadows, the light list', () {
       // Mutation: leave `usesLightList: lit` out of `describeMaterial` — the
       // stage gathers lights from a list nothing bound.
-      final model = describeMaterial(
-        parseMaterial(toon),
-      ).lightingModel(label: 'Toon', shaderName: 'Toon');
+      final model = describeMaterial(parseMaterial(toon))
+          .lightingModel(label: 'Toon', shaderName: 'Toon');
       expect(model.usesMaterialMaps, isTrue);
       expect(model.usesShadowMap, isTrue);
       expect(model.usesLightList, isTrue);

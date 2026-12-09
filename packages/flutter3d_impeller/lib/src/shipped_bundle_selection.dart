@@ -47,9 +47,8 @@ bool replacesShippedBundle(Directory project) {
   );
   if (!listed) return false;
   try {
-    return ShaderBundle.decode(
-          ByteData.sublistView(bundle.readAsBytesSync()),
-        ).section(ShaderBundle.impellerSection) !=
+    return ShaderBundle.decode(ByteData.sublistView(bundle.readAsBytesSync()))
+            .section(ShaderBundle.impellerSection) !=
         null;
   } on ShaderBundleException {
     return false;

@@ -176,9 +176,8 @@ void main() {
       expect(guides, isNotEmpty);
       final offenders = <String>[
         for (final guide in guides)
-          if (_codeLines(
-            guide.readAsStringSync(),
-          ).any((String line) => line.contains(current)))
+          if (_codeLines(guide.readAsStringSync())
+              .any((String line) => line.contains(current)))
             guide.path,
       ];
       expect(offenders, isEmpty, reason: 'write PluginApiVersion(1, 0)');

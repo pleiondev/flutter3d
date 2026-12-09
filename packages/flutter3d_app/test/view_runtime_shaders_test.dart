@@ -53,9 +53,8 @@ ByteData _headers() {
         file.path.substring(root.path.length + 1).replaceAll(r'\', '/'): file
             .readAsStringSync(),
   };
-  return Uint8List.fromList(
-    utf8.encode(jsonEncode(headers)),
-  ).buffer.asByteData();
+  return Uint8List.fromList(utf8.encode(jsonEncode(headers))).buffer
+      .asByteData();
 }
 
 /// Shows nothing: the test reads the renderer, not the screen.
@@ -252,9 +251,9 @@ void main() {
         BackendId.webgl,
         build: native.platformRuntimeShaders,
         assets: <String, ByteData>{
-          runtimeShaderHeadersAsset: Uint8List.fromList(
-            utf8.encode('[1, 2]'),
-          ).buffer.asByteData(),
+          runtimeShaderHeadersAsset: Uint8List.fromList(utf8.encode('[1, 2]'))
+              .buffer
+              .asByteData(),
         },
       );
       expect(garbled.warnings.single, contains(runtimeShaderHeadersAsset));

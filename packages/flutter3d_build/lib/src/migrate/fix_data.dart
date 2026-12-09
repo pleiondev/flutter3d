@@ -168,9 +168,8 @@ String _memberName(String line) {
 /// The `fix_data` kind of a top-level declaration [header].
 String topLevelKind(String header) {
   final bare = _bare(header);
-  if (RegExp(
-    r'^(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*class\s',
-  ).hasMatch(bare)) {
+  if (RegExp(r'^(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*class\s')
+      .hasMatch(bare)) {
     return 'class';
   }
   if (RegExp(r'^(?:base\s+)?mixin\s').hasMatch(bare)) return 'mixin';

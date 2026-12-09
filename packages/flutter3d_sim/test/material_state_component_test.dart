@@ -16,11 +16,9 @@ import 'package:test/test.dart';
 /// A state as a plugin left it: the engine's temperature and wetness, a
 /// plugin's charring, a ripeness in a unit nobody here has heard of, and a
 /// later version's spectrum and field.
-Map<String, Object?> _fixture() =>
-    jsonDecode(
-          File('test/fixtures/plugin_material_state.json').readAsStringSync(),
-        )
-        as Map<String, Object?>;
+Map<String, Object?> _fixture() => jsonDecode(
+  File('test/fixtures/plugin_material_state.json').readAsStringSync(),
+) as Map<String, Object?>;
 
 /// The tests that read [_fixture] from disk run where there is a disk; the
 /// browser run keeps the one that does not.

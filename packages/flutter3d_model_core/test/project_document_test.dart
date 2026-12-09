@@ -418,9 +418,8 @@ void main() {
 
     test('scale: 0.001 gives bounds 1000x smaller', () {
       final document = cubeAt(Vector3.zero());
-      final unscaled = toModelDocument(
-        fromModelDocument(document),
-      ).computeBounds();
+      final unscaled = toModelDocument(fromModelDocument(document))
+          .computeBounds();
       final scaled = toModelDocument(
         fromModelDocument(
           document,

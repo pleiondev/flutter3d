@@ -146,9 +146,8 @@ void main() {
     // overrides by id path, and the rewrite replays the run.
     Level read(int version) => Level.fromJson(
       jsonDecode(
-            File('test/fixtures/v$version/first.level.json').readAsStringSync(),
-          )
-          as Map<String, Object?>,
+        File('test/fixtures/v$version/first.level.json').readAsStringSync(),
+      ) as Map<String, Object?>,
     );
 
     final diff = diffLevel(read(2), read(3));

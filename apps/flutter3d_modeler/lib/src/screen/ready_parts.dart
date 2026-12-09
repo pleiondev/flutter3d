@@ -990,14 +990,12 @@ extension _ReadyParts on _ModelerScreenState {
                             child: IgnorePointer(
                               child: ViewportChip(
                                 retopoPair == null
-                                    ? AppLocalizations.of(
-                                        context,
-                                      ).retopoNeedsTwo
-                                    : AppLocalizations.of(
-                                        context,
-                                      ).retopoCorners(
-                                        _retopoDraw.corners.length,
-                                      ),
+                                    ? AppLocalizations.of(context)
+                                          .retopoNeedsTwo
+                                    : AppLocalizations.of(context)
+                                          .retopoCorners(
+                                            _retopoDraw.corners.length,
+                                          ),
                               ),
                             ),
                           ),
@@ -1014,9 +1012,8 @@ extension _ReadyParts on _ModelerScreenState {
                             // the card instead.
                             child: IgnorePointer(
                               child: ViewportChip(
-                                AppLocalizations.of(
-                                  context,
-                                ).uvSeamCount(uvReading.seams.length),
+                                AppLocalizations.of(context)
+                                    .uvSeamCount(uvReading.seams.length),
                               ),
                             ),
                           ),

@@ -289,15 +289,18 @@ void main() {
       expect(again.warnings, isEmpty);
     });
 
-    test('and that an unusual sampler is written long and a plain one short', () {
-      // Not a formatting preference: a file an artist edits by hand should show,
-      // in a diff, that only the path changed. Mutation: always write the object
-      // form — the second half fails.
-      final written = writeFmat(readFmat(_bytes(_steel)));
+    test(
+      'and that an unusual sampler is written long and a plain one short',
+      () {
+        // Not a formatting preference: a file an artist edits by hand should show,
+        // in a diff, that only the path changed. Mutation: always write the object
+        // form — the second half fails.
+        final written = writeFmat(readFmat(_bytes(_steel)));
 
-      expect(written, contains('"albedo": "steel.png"'));
-      expect(written, contains('"clampToEdge"'));
-    });
+        expect(written, contains('"albedo": "steel.png"'));
+        expect(written, contains('"clampToEdge"'));
+      },
+    );
 
     test('and never writes a bare integer for a value the reader treats as '
         'a double', () {

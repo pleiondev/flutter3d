@@ -240,9 +240,11 @@ void main() {
           transform: Matrix4.identity(),
         ),
       );
-      final baseCount = staged(
-        bare,
-      ).stage.sync!.nodeOf(1)!.mesh.source!.vertexCount;
+      final baseCount = staged(bare).stage.sync!
+          .nodeOf(1)!
+          .mesh
+          .source!
+          .vertexCount;
 
       final mirrored = bare.withObject(
         bare.objects.single.copyWith(
@@ -271,9 +273,11 @@ void main() {
           transform: Matrix4.identity(),
         ),
       );
-      final baseCount = staged(
-        bare,
-      ).stage.sync!.nodeOf(1)!.mesh.source!.vertexCount;
+      final baseCount = staged(bare).stage.sync!
+          .nodeOf(1)!
+          .mesh
+          .source!
+          .vertexCount;
 
       final arrayed = bare.withObject(
         bare.objects.single.copyWith(

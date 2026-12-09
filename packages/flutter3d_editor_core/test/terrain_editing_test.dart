@@ -295,9 +295,8 @@ void main() {
       }
       for (var y = 0; y < 17; y++) {
         for (var x = 0; x < 17; x++) {
-          final sum = <double>[
-            for (var l = 0; l < 4; l++) mask.weight(l, x, y),
-          ].reduce((double a, double b) => a + b);
+          final sum = <double>[for (var l = 0; l < 4; l++) mask.weight(l, x, y)]
+              .reduce((double a, double b) => a + b);
           expect(sum, closeTo(1.0, 1.5 / 255.0), reason: 'texel $x, $y');
         }
       }

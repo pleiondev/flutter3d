@@ -16,9 +16,8 @@ void main() {
     // Mutation: offer nothing for a device no registry opened, and a test's
     // own device refuses every step.
     final drawing = cpuComputeDevice();
-    final PlacedWork(:site, :loaded) = await FrameCompute.of(
-      drawing,
-    ).place('blur', (GraphicsDevice d) async => d.backendName);
+    final PlacedWork(:site, :loaded) = await FrameCompute.of(drawing)
+        .place('blur', (GraphicsDevice d) async => d.backendName);
     expect(site.device, same(drawing));
     expect(site.isOnFrameDevice, isTrue);
     expect(loaded, drawing.backendName);
@@ -38,9 +37,8 @@ void main() {
       );
       final drawing = FakeBackend();
       registry.adopt(drawing);
-      final PlacedWork(:site, :loaded) = await FrameCompute.of(
-        drawing,
-      ).place('blur', (GraphicsDevice d) async => true);
+      final PlacedWork(:site, :loaded) = await FrameCompute.of(drawing)
+          .place('blur', (GraphicsDevice d) async => true);
       expect(site.device, same(sidecar));
       expect(site.isOnFrameDevice, isFalse);
       expect(computePlacementOf(site), ComputePlacement.sidecar);
@@ -49,9 +47,8 @@ void main() {
         return FakeBackend();
       });
       final opened = await registry.open(width: 4, height: 4);
-      final PlacedWork(site: onOpened) = await FrameCompute.of(
-        opened,
-      ).place('blur', (GraphicsDevice d) async => true);
+      final PlacedWork(site: onOpened) = await FrameCompute.of(opened)
+          .place('blur', (GraphicsDevice d) async => true);
       expect(onOpened.device, same(sidecar));
     },
   );

@@ -12,8 +12,10 @@ import 'dart:io';
 /// A subprocess call, factored out so a test can hand [WindowCapture] a fake
 /// one and inspect what it was asked to run instead of actually shelling
 /// out to `swift` and `screencapture`.
-typedef ProcessRunner =
-    Future<ProcessResult> Function(String executable, List<String> arguments);
+typedef ProcessRunner = Future<ProcessResult> Function(
+  String executable,
+  List<String> arguments,
+);
 
 /// Finds this app's on-screen window id and asks `screencapture` to save it.
 ///

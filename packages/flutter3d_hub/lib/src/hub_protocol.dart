@@ -20,9 +20,8 @@ final class HubProtocolVersion {
 
   /// The version [text] spells (`1.0`), or null when it spells none.
   static HubProtocolVersion? tryParse(String text) {
-    final match = RegExp(
-      r'^([1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$',
-    ).firstMatch(text);
+    final match = RegExp(r'^([1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$')
+        .firstMatch(text);
     if (match == null) return null;
     return HubProtocolVersion(
       int.parse(match.group(1)!),

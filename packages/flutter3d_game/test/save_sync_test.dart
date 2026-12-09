@@ -127,9 +127,9 @@ void main() async {
       await old.ready;
       expect(old.hasConsent, isTrue);
       await old.consent();
-      final written =
-          jsonDecode(storage.documents[SaveSync.stateName]!)
-              as Map<String, Object?>;
+      final written = jsonDecode(
+        storage.documents[SaveSync.stateName]!,
+      ) as Map<String, Object?>;
       // Mutation: write the state without the envelope, or drop `region`.
       expect(written['format'], 'f3d.cloudSaves');
       expect(written['region'], 'eu');

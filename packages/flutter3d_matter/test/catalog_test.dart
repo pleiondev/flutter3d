@@ -50,9 +50,9 @@ void main() {
   });
 
   test('the catalogue is the verified data, value by value', () {
-    final verified =
-        jsonDecode(File('tool/data/catalog.verified.json').readAsStringSync())
-            as Map<String, Object?>;
+    final verified = jsonDecode(
+      File('tool/data/catalog.verified.json').readAsStringSync(),
+    ) as Map<String, Object?>;
     final materials = verified['materials']! as Map<String, Object?>;
     expect(materials.keys, unorderedEquals(Materials.all.map((m) => m.id)));
     for (final material in Materials.all) {
@@ -94,9 +94,9 @@ void main() {
   });
 
   test('a verified value names what verified it', () {
-    final verified =
-        jsonDecode(File('tool/data/catalog.verified.json').readAsStringSync())
-            as Map<String, Object?>;
+    final verified = jsonDecode(
+      File('tool/data/catalog.verified.json').readAsStringSync(),
+    ) as Map<String, Object?>;
     // Mutation: leave the verification unapplied, and a value is still
     // "recalled", its source a memory rather than a page.
     var recalled = 0;
@@ -157,9 +157,10 @@ void main() {
       final source = friction?.source;
       if (source == null || !source.contains('the median')) continue;
       medians++;
-      final named = RegExp(
-        r'f3d\.\w+',
-      ).allMatches(source).map((m) => m[0]!).toList();
+      final named = RegExp(r'f3d\.\w+')
+          .allMatches(source)
+          .map((m) => m[0]!)
+          .toList();
       expect(named, isNotEmpty, reason: material.id);
       // Mutation: let an estimate made earlier in the loop into a later
       // one's median, and a neighbour named here is an estimate itself.
@@ -277,9 +278,8 @@ void main() {
   test('the version-2 fixture reads, laws and all', () {
     final read = PhysicalMaterial.fromJson(
       jsonDecode(
-            File('test/fixtures/v2/water.material.json').readAsStringSync(),
-          )
-          as Map<String, Object?>,
+        File('test/fixtures/v2/water.material.json').readAsStringSync(),
+      ) as Map<String, Object?>,
     );
     expect(read.id, 'f3d.water');
     expect(read.fluid!.viscosity, isA<TableLaw>());

@@ -145,15 +145,18 @@ typedef RenderCheckDevice = FutureOr<GraphicsDevice> Function();
 /// The stages a plugin ships for [device], beside the device's own: a
 /// library loaded from the plugin's bundle, or null when the device already
 /// answers them.
-typedef RenderCheckMaterials =
-    FutureOr<ShaderLibrary?> Function(GraphicsDevice device);
+typedef RenderCheckMaterials = FutureOr<ShaderLibrary?> Function(
+  GraphicsDevice device,
+);
 
 /// The registries an application hands the plugin beside the renderer's
 /// own, made for each fresh [renderer] on [device]: the runtime shaders a
 /// data plugin's materials and render steps are compiled through, a
 /// subsystem's registry a plugin asks its host for.
-typedef RenderCheckRegistries =
-    List<PluginRegistry> Function(Renderer renderer, GraphicsDevice device);
+typedef RenderCheckRegistries = List<PluginRegistry> Function(
+  Renderer renderer,
+  GraphicsDevice device,
+);
 
 /// One renderer with the plugin installed into it on a fresh device.
 final class _Stage {
@@ -262,12 +265,8 @@ final class _Stage {
     width: 1,
     height: 1,
     format: TextureFormat.r8g8b8a8UNormInt,
-    pixels: Uint8List.fromList(<int>[
-      value,
-      value,
-      value,
-      255,
-    ]).buffer.asByteData(),
+    pixels: Uint8List.fromList(<int>[value, value, value, 255]).buffer
+        .asByteData(),
   );
 }
 

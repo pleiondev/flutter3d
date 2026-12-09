@@ -72,9 +72,8 @@ void main() {
     // its depth.
     expect(parseMaterial(_ripples).workgroupSize, const WorkgroupSize(8, 4, 1));
     expect(
-      parseMaterial(
-        _ripples.replaceAll('workgroup 8 4;', 'workgroup 4 4 4;'),
-      ).workgroupSize,
+      parseMaterial(_ripples.replaceAll('workgroup 8 4;', 'workgroup 4 4 4;'))
+          .workgroupSize,
       const WorkgroupSize(4, 4, 4),
     );
     expect(

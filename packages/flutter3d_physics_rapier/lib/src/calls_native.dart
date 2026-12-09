@@ -79,9 +79,10 @@ Float64List readF64s(int address, int count) =>
     Float64List.fromList(_d(address).asTypedList(count));
 
 /// [bytes] written from [address] on.
-void writeBytes(int address, Uint8List bytes) => Pointer<Uint8>.fromAddress(
-  address,
-).asTypedList(bytes.length).setAll(0, bytes);
+void writeBytes(int address, Uint8List bytes) =>
+    Pointer<Uint8>.fromAddress(address)
+        .asTypedList(bytes.length)
+        .setAll(0, bytes);
 
 /// A copy of the [count] bytes at [address].
 Uint8List readBytes(int address, int count) =>
