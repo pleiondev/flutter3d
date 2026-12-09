@@ -11,14 +11,17 @@
 #            Metal, iOS
 #
 # **When.** `fast` runs on every push and is the check a merge request waits
-# for. The rest is the pipeline, after it: `check` on the heads of main,
-# 1.0.0 and the integration branch, `release` and `watch` on main and 1.0.0
-# only. The integration branch moves many times a day, and the whole of
-# `release` is hours on one Linux machine; `check` is the part that says
-# whether the tree is sound, and that is the question worth asking of every
-# merge into it. A stage that does not apply says "skipped" in the forge
-# rather than passing. The integration branch is named here, so a new one
-# replaces the old in this list the day it is cut (R3 for rc.3).
+# for. The rest is the pipeline, after it: `test` and `benchmarks` on the
+# heads of main, 1.0.0 and the integration branch, `test-platforms` and
+# `watch` on main and 1.0.0 only. The integration branch moves many times a
+# day, and the whole of `test-platforms` is hours on one Linux machine;
+# `test` is the part that says whether the tree is sound, and that is the
+# question worth asking of every merge into it. A stage that does not apply
+# says "skipped" in the forge rather than passing. None of them publishes
+# anything: `test-platforms` is every platform's build and the
+# applications' goldens, which only a release needs to be sure of.
+# The integration branch is named here, so a new one replaces the old in
+# this list the day it is cut (R3 for rc.3).
 #
 # **The night.** The forge has no schedule, so the nightly is a pipeline run
 # that tool/nightly.sh starts on this Mac at 03:00, after its own local run,
@@ -54,7 +57,7 @@ jobs:
     screenshots: [packages/flutter3d_webgpu/test/goldens/*.actual.png]
   # The wgpu golden set drawn by Mesa's lavapipe, against references a Mac's
   # GPU recorded through the same WGSL on Metal. By hand and holding nothing
-  # until a run says the two rasterisers agree; then it joins `check` beside
+  # until a run says the two rasterisers agree; then it joins `test` beside
   # goldens-cpu.
   goldens-wgpu:
     os: [linux]
@@ -70,25 +73,10 @@ jobs:
   # carrying `required` or `when` makes the whole file unreadable, so no
   # pipeline starts at all. test/refchain_ci_yml_test.dart holds the rule.
   # They are by hand here, beside the browser golden sets, until a run says
-  # they can hold something and join `check`.
+  # they can hold something and join `test`.
   #
-  # The `benchmark` tag, out of the `full-*` jobs: some of it holds
-  # wall-clock thresholds, and the Linux runner takes one job at a time.
-  # Those thresholds are the product's acceptance numbers on the reference
-  # machine, and this runner is two and a half to three times slower (4K at
-  # 2x supersampling took 494 s against 180), so here the job records the
-  # numbers; the reference machine's run is what holds them.
-  benchmarks:
-    os: [linux]
-    required: false
-    when: manual
-    timeout: 90
-    env: { FLUTTER3D_BENCH_OUT: build/bench }
-    steps: [tool/refchain_ci.sh benchmarks]
-    artifacts: [build/bench/*.txt]
-    expire_days: 90
   # The wgpu drawing device's Linux tier, on Mesa's lavapipe. Not yet known
-  # to pass there; when a run says it does, it joins `check` and SUPPORT's
+  # to pass there; when a run says it does, it joins `test` and SUPPORT's
   # Linux row can drop its "to verify".
   wgpu-lavapipe:
     os: [linux]
@@ -110,7 +98,7 @@ jobs:
   # SwiftShader) and through Vulkan (SwiftShader), and Windows through ANGLE
   # on WARP. Neither has passed yet (the first local run took both emulator
   # modes down inside a check), so they are by hand and hold nothing until a
-  # run says they do, then join `release`; the device logs and the verdicts
+  # run says they do, then join `test-platforms`; the device logs and the verdicts
   # come back as artifacts either way.
   android-emulator:
     os: [macos]
@@ -134,7 +122,7 @@ pipeline:
     - name: fast
       jobs: [fast]
 
-    - name: check
+    - name: test
       when: { branch: [main, 1.0.0, R3] }
       jobs:
         # tool/ci.sh --no-benchmarks, in the parts its header lists. The
@@ -190,7 +178,7 @@ pipeline:
           timeout: 30
           steps: [tool/refchain_ci.sh hook-matrix]
 
-    - name: release
+    - name: test-platforms
       when: { branch: [main, 1.0.0] }
       jobs:
         goldens-modeler:
@@ -245,7 +233,7 @@ pipeline:
           timeout: 90
           steps: [tool/refchain_ci.sh ios]
 
-    # Frame pacing through Impeller on the Mac, after everything else: a
+    # Frame pacing through Impeller on the Mac, after the builds: a
     # shared desk machine's timings are evidence, not a gate, so nothing
     # waits on this stage and a red one says so in the inbox.
     - name: watch
@@ -256,6 +244,27 @@ pipeline:
           timeout: 60
           steps: [tool/refchain_ci.sh pacing]
           artifacts: [doc/pacing/macos-ci.md]
+          expire_days: 90
+
+    # The `benchmark` tag, out of the `full-*` jobs: some of it holds
+    # wall-clock thresholds, so it runs once everything else in the run is
+    # done. Those thresholds are the product's acceptance numbers on the
+    # reference machine, and this runner is two and a half to three times
+    # slower (4K at 2x supersampling took 494 s against 180), so here the
+    # job records the numbers and holds nothing; the reference machine's
+    # run is what holds them. Holding nothing is why it is the last stage:
+    # a job of a stage cannot be `required: false` (the forge refuses the
+    # whole file, and then nothing runs at all), and a red stage skips the
+    # ones after it, so anywhere earlier it would hold them.
+    - name: benchmarks
+      when: { branch: [main, 1.0.0, R3] }
+      jobs:
+        benchmarks:
+          os: [linux]
+          timeout: 90
+          env: { FLUTTER3D_BENCH_OUT: build/bench }
+          steps: [tool/refchain_ci.sh benchmarks]
+          artifacts: [build/bench/*.txt]
           expire_days: 90
 
   post:
