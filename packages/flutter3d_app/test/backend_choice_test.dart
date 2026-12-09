@@ -21,8 +21,9 @@
 @TestOn('vm')
 library;
 
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show TargetPlatform, debugPrint;
 import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_app/src/backend_native.dart' show platformDevicesOn;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -65,6 +66,40 @@ void main() {
           : isEmpty,
     );
     device.dispose();
+  });
+
+  group('the order the backends are tried in', () {
+    // Mutation: register wgpu before Impeller on Windows too (the rc.3
+    // order), and the first expectation fails; register it after Impeller
+    // on Linux, and the second does.
+    test('on Windows: wgpu, then Impeller, then the software rasteriser', () {
+      expect(platformDevicesOn(TargetPlatform.windows).backendIds, <BackendId>[
+        BackendId.wgpu,
+        BackendId.impeller,
+        BackendId.cpu,
+      ]);
+    });
+
+    test('on Linux: Impeller, then wgpu, then the software rasteriser', () {
+      expect(platformDevicesOn(TargetPlatform.linux).backendIds, <BackendId>[
+        BackendId.impeller,
+        BackendId.wgpu,
+        BackendId.cpu,
+      ]);
+    });
+
+    test('elsewhere: Impeller, then the software rasteriser', () {
+      for (final platform in <TargetPlatform>[
+        TargetPlatform.macOS,
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      ]) {
+        expect(platformDevicesOn(platform).backendIds, <BackendId>[
+          BackendId.impeller,
+          BackendId.cpu,
+        ], reason: '$platform');
+      }
+    });
   });
 
   test('and says whether it draws at a size the caller chose', () {

@@ -12,6 +12,8 @@ library;
 
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
@@ -51,8 +53,19 @@ const bool presentsInOneWidget = false;
 /// Windows, where Flutter GPU is off or young — since 1.0.0-rc.3.
 bool get wgpuDrawsHere => Platform.isLinux || Platform.isWindows;
 
-/// A registry holding this platform's backends: Impeller, preferred, and the
-/// software rasteriser as the fallback, each with its presenter.
+/// The platform [platformDevices] picks the order for: the one this process
+/// runs on, read from `dart:io` so a test's
+/// `debugDefaultTargetPlatformOverride` does not move a real backend.
+TargetPlatform get _hostPlatform => Platform.isWindows
+    ? TargetPlatform.windows
+    : Platform.isLinux
+    ? TargetPlatform.linux
+    : defaultTargetPlatform;
+
+/// A registry holding this platform's backends, each with its presenter:
+/// Impeller, preferred, and the software rasteriser as the fallback; on
+/// Linux the wgpu drawing device between them, and on Windows wgpu first,
+/// then Impeller, then the software rasteriser (since 1.0.0-rc.4).
 ///
 /// **A new registry each call**, which an engine owns — a `Flutter3dView`
 /// makes one, two engines in one isolate make two — so nothing one adds is
@@ -60,13 +73,23 @@ bool get wgpuDrawsHere => Platform.isLinux || Platform.isWindows;
 /// the call; there is no registry for the whole process to add to, since
 /// 1.0 (`defaultDevices` was one). A test that wants a fake in front of the
 /// real backends adds it to a registry of its own and hands that over.
-DeviceRegistry<FramePresenter> platformDevices() {
+DeviceRegistry<FramePresenter> platformDevices() =>
+    platformDevicesOn(_hostPlatform);
+
+/// [platformDevices] as [platform] would order it, for a test that checks
+/// the Windows and Linux orders on a machine that is neither. Registering
+/// opens nothing, so the registry is real; opening the wgpu device from it
+/// still needs wgpu-native.
+@visibleForTesting
+DeviceRegistry<FramePresenter> platformDevicesOn(TargetPlatform platform) {
   final registry = DeviceRegistry<FramePresenter>();
   // Since 1.0.0-rc.3, on the desktops where Flutter GPU is off or young:
-  // wgpu-native on Vulkan (Linux) or Direct3D 12 (Windows), tried after
-  // Impeller and before the software rasteriser, its frame shown by copy.
-  // Added first so Impeller, added after it, is tried before it.
-  if (wgpuDrawsHere) {
+  // wgpu-native on Vulkan (Linux) or Direct3D 12 (Windows), its frame shown
+  // by copy. The last backend added is tried first. On Linux it is added
+  // before Impeller, so Impeller is tried before it; on Windows, since
+  // 1.0.0-rc.4, after Impeller, so it is tried first: wgpu is the path the
+  // engine stands behind there (SUPPORT.md, "Windows").
+  void addWgpu() {
     registerWgpuDrawingBackend(registry, stages: () => wgpuEngineStages);
     // Told by its extension: the device's class is the package's own.
     registry.addPresenterWhere(
@@ -79,7 +102,10 @@ DeviceRegistry<FramePresenter> platformDevices() {
       }) => WgpuFrame(device: device, frame: frame, fit: fit, quality: quality),
     );
   }
+
+  if (platform == TargetPlatform.linux) addWgpu();
   registerGpuBackend(registry);
+  if (platform == TargetPlatform.windows) addWgpu();
   // `P8`: a bundle built from a `.f3dmat` draws here with no Dart of its own.
   registerCpuBackend(registry, materialCompiler: materialLanguageCompiler);
   // The one presenter this file adds directly: `CpuFrame` moved here from

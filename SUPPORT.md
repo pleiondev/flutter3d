@@ -152,8 +152,8 @@ What sits behind each level:
   **On Windows, wgpu-native is the path the engine stands behind, and
   Impeller comes second.** Neither Direct3D 11 nor Direct3D 12 is promised
   by name: wgpu picks the API on a given machine, and Flutter picks it under
-  Impeller. That is the order of support. It is not yet the order
-  `flutter3d_app` tries them in, which still puts Impeller first.
+  Impeller. Since 1.0.0-rc.4 that is also the order `flutter3d_app` tries
+  them in there: wgpu, then Impeller, then the CPU.
 - **Linux.** Every test suite in the repository runs here, and the `render`
   job draws every golden scene through the CPU backend under Xvfb. The
   embedder keeps Flutter GPU off unless the engine is given
@@ -166,7 +166,8 @@ What sits behind each level:
 - **Linux and Windows, wgpu-native (since 1.0.0-rc.3).** `flutter3d_wgpu`
   also draws: the engine's WGSL on Vulkan, Direct3D 12 or Metal, presented
   by copy into a Flutter image, with no runner code. `flutter3d_app` offers
-  it on Linux and Windows after Impeller and before the CPU. The whole
+  it on Linux after Impeller and before the CPU, and on Windows first,
+  before Impeller (since 1.0.0-rc.4; it was second there in rc.3). The whole
   conformance suite passes on it on Metal here, with four samples and
   indirect draws, and its golden set (all 124 scenes, recorded on Metal;
   the grass stages' blocks past the device's dynamic-offset limit are bound

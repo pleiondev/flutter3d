@@ -4,6 +4,10 @@
   Flutter; it was 3.47.0, and the Dart floor is the 3.14.0 that Flutter 3.50
   comes with; it was 3.12.0. A project on an older Flutter moves to 3.50 to
   take this release.
+- **On Windows `platformDevices` tries wgpu first**, then Impeller, then
+  the software rasteriser; rc.3 tried Impeller first. wgpu-native is the
+  path the engine stands behind on Windows (SUPPORT.md). Linux keeps
+  Impeller, then wgpu, then the software rasteriser.
 
 ## 1.0.0-rc.3
 
