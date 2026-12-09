@@ -597,6 +597,85 @@ jobs:
           path: build/wgpu-frames/dx12
           if-no-files-found: ignore
 
+  # **The wgpu drawing device on Vulkan, the Linux tier** — the forge's
+  # `wgpu-lavapipe` and `goldens-wgpu` (`.refchain/ci.yml`, stage `test`),
+  # with its budgets: the same `tool/refchain_ci.sh` kinds, the same timeouts,
+  # the frames kept as long. Mesa's lavapipe is the software Vulkan device, so
+  # no GPU is wanted; what is wanted is Mesa 26 or later, because 25.0.7
+  # returns the wrong texel for an anisotropic read with no derivatives and
+  # the script stops on anything older before it builds a thing.
+  #
+  # **Mesa from a container, not from a PPA.** The runner's Ubuntu ships an
+  # older Mesa. kisak-mesa follows the newest stable release on its own
+  # schedule and oibaf is a snapshot of Mesa's main branch, so either would
+  # give lavapipe a version nobody here has measured. Debian trixie with
+  # sid's `mesa-vulkan-drivers` is what `tool/wgpu_vulkan_docker.sh --mesa=sid`
+  # runs, where the contract suite passed whole and the lavapipe budgets in
+  # `flutter3d_app/test/wgpu_parity_test.dart` were taken (Mesa 26.2.8,
+  # 2026-12-09): the one environment whose answer is already known.
+  #
+  # No flutter-action: the script clones the SDK `.mise.toml` pins into
+  # `.ci/target`, as on the forge's runner. wgpu-native comes from the build
+  # hook's pinned release, as in `wgpu-warp`; naga is built once with cargo and
+  # cached under its version the same way, and only the golden run needs it,
+  # for the example's WGSL section.
+  lavapipe:
+    name: ${{ matrix.kind }}
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: wgpu-lavapipe
+            timeout: 60
+          - kind: goldens-wgpu
+            timeout: 150
+    env:
+      CARGO_HOME: /usr/local/cargo
+      RUSTUP_HOME: /usr/local/rustup
+    steps:
+      # Before the checkout, so that it is a git clone rather than a tarball.
+      # What `tool/refchain_ci.sh` asks the machine for on these two kinds;
+      # Mesa last, from sid, over a trixie that is otherwise trixie's.
+      - name: packages, and Mesa from sid
+        run: |
+          set -eu
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git curl ca-certificates \
+            unzip xz-utils zip python3 gcc clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-14-dev lld xvfb xauth libvulkan1 procps
+          echo 'deb http://deb.debian.org/debian sid main' > /etc/apt/sources.list.d/sid.list
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends -t sid mesa-vulkan-drivers
+          dpkg-query -W mesa-vulkan-drivers
+
+      - uses: actions/checkout@v7
+
+      - if: matrix.kind == 'goldens-wgpu'
+        id: naga
+        uses: actions/cache@v6
+        with:
+          path: .ci/target/tools/naga-30.0.1
+          key: naga-30.0.1-debian
+      - if: matrix.kind == 'goldens-wgpu' && steps.naga.outputs.cache-hit != 'true'
+        name: rust, for naga
+        run: |
+          curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+
+      - run: tool/refchain_ci.sh ${{ matrix.kind }}
+
+      - if: always() && matrix.kind == 'goldens-wgpu'
+        uses: actions/upload-artifact@v7
+        with:
+          name: wgpu-frames-vulkan
+          path: build/wgpu-frames/vulkan
+          retention-days: 90
+          if-no-files-found: ignore
+
   godot:
     runs-on: ubuntu-latest
     timeout-minutes: 20

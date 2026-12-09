@@ -167,8 +167,9 @@ Once the forge's jobs are green, these GitHub Actions jobs ask nothing the
 forge does not:
 
 - `ci.yml`: `check`, `flat-dart`, `floor`, `render`, `render-apps`,
-  `desktop`, `physics-native-windows`, `wgpu-warp`, `godot`, `macos`,
-  `pacing`, `android` (the debug half), `build-plan` and `build`
+  `desktop`, `physics-native-windows`, `wgpu-warp`, `lavapipe` (both
+  `wgpu-lavapipe` and `goldens-wgpu`), `godot`, `macos`, `pacing`,
+  `android` (the debug half), `build-plan` and `build`
 - `fast_suites.yml`, as `floor` calls it
 - `tape_parity.yml` on main (not on tags: the forge's stages here run on
   branches)

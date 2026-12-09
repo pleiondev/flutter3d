@@ -30,6 +30,10 @@
 #   * The wgpu sidecar on Direct3D 12. Its compute checks need Windows, so
 #     .github/workflows/ci.yml's `wgpu-warp` job runs them on `windows-latest`
 #     through WARP, the software Direct3D 12 adapter, with no GPU.
+#   * The wgpu drawing device on Vulkan. Its contract suite and golden set
+#     want Mesa 26's lavapipe, which a developer's machine rarely has, so
+#     .github/workflows/ci.yml's `lavapipe` job runs tool/refchain_ci.sh's
+#     `wgpu-lavapipe` and `goldens-wgpu` in a Debian container that has it.
 #   * Builds of every application. .github/workflows/ci.yml's `build` job
 #     builds what tool/build_apps.sh --matrix prints, one runner a cell.
 #   * The Android and iOS builds. They are compiled, but not by this script:
