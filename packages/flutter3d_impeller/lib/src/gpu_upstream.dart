@@ -146,8 +146,9 @@ final class FlutterGpuReach {
             '$flutterGpuComputePr adds it, from Flutter '
             '$flutterGpuComputeFlutter and on no stable yet. On such a '
             'Flutter, set hooks: user_defines: flutter3d_impeller: '
-            '$impellerComputeDefine: true and build again. Splats sort on the '
-            'CPU here'
+            '$impellerComputeDefine: true (and the same under the '
+            'application\'s own name where flutter3d_build\'s hook writes '
+            'the bundle) and build again. Splats sort on the CPU here'
       : !computePass
       ? 'this flutter_gpu context runs no compute (supportsCompute is '
             'false): Impeller computes on Metal and Vulkan, and its OpenGL ES '
@@ -159,8 +160,9 @@ final class FlutterGpuReach {
             '($flutterGpuComputePr), and the engine\'s bundle was built '
             'without its compute stages: set hooks: user_defines: '
             'flutter3d_impeller: $impellerComputeDefine: true in the '
-            'application\'s pubspec and build again. Splats sort on the CPU '
-            'here';
+            'application\'s pubspec (and the same under the application\'s '
+            'own name where flutter3d_build\'s hook writes the bundle) and '
+            'build again. Splats sort on the CPU here';
 
   /// Why the backend refuses a 2D texture array, as [computeRefusal] does.
   String get textureArraysRefusal => textureArrays

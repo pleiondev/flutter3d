@@ -57,6 +57,27 @@ void main() {
     );
   });
 
+  test('impellerCompute is a bool or absent, and nothing else', () {
+    // Mutation: read anything but true as false, and `impellerCompute: yes`
+    // builds without compute and says nothing.
+    expect(impellerComputeDefine(null), isFalse);
+    expect(impellerComputeDefine(false), isFalse);
+    expect(impellerComputeDefine(true), isTrue);
+    for (final Object wrong in <Object>['true', 'yes', 1]) {
+      expect(
+        () => impellerComputeDefine(wrong),
+        throwsA(
+          isA<FormatException>().having(
+            (FormatException e) => e.message,
+            'message',
+            allOf(contains('$wrong'), contains('impellerCompute: true')),
+          ),
+        ),
+        reason: '$wrong',
+      );
+    }
+  });
+
   test('a key the hook does not read is a warning naming it', () {
     // Mutation: read only the keys asked for, and `fullShader: true` is a
     // setting nobody is told changes nothing.

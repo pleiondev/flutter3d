@@ -590,7 +590,15 @@ hooks:
   user_defines:
     flutter3d_impeller:
       impellerCompute: true
+    my_game:            # the application's own name, for flutter3d_build's hook
+      impellerCompute: true
 ```
+
+The first key is for the bundle `flutter3d_impeller` ships; the second
+for a project whose engine bundle is written by `flutter3d_build`'s hook
+(`flutter3d_generated/shaders/`), which the device loads instead of the
+shipped one. Both hooks compile the stages only on a Flutter with the
+pass and read anything but a bool as a build error.
 
 The Impeller device lists `DeviceFeature.compute` when all three of these
 hold, and refuses every compute call with
@@ -600,8 +608,9 @@ hold, and refuses every compute call with
   (flutter/flutter#193805: Flutter beta from 3.51.0-0.1.pre, no stable yet);
 - the context runs compute: Metal or Vulkan. Impeller's OpenGL ES backend
   has no compute, and is refused by name;
-- the engine's bundle carries its compute stages. `flutter3d_impeller`'s
-  hook compiles them in with the define and only on a Flutter with the
+- the engine's bundle carries its compute stages. The hook that writes it
+  (`flutter3d_impeller`'s, or `flutter3d_build`'s for a project bundle)
+  compiles them in with the define and only on a Flutter with the
   pass, so the same pubspec builds on stable, where the define is ignored
   with a line in the build log.
 
@@ -614,10 +623,7 @@ sidecar or the CPU. A compute pass binds storage buffers, uniform blocks and
 sampled textures; storage textures, indirect dispatch and timestamp writes
 are refused, as flutter_gpu's pass has none of them. Reading a buffer a
 compute pass wrote goes through a copy into a texture, since a
-`DeviceBuffer` has no read. The define is read only by
-`flutter3d_impeller`'s own hook, so a project whose engine bundle is
-written by `flutter3d_build`'s hook (`flutter3d_generated/`) does not
-get the compute stages from it yet. Checked: the compute conformance checks
+`DeviceBuffer` has no read. Checked: the compute conformance checks
 and the GPU splat sort against the CPU's on Metal on a Mac with Flutter
 3.51.0-0.3.pre; Vulkan is not run yet.
 

@@ -775,9 +775,13 @@ Future<void> _buildAssets(
   _warnUnreadUserDefines(projectRoot, input.packageName);
   final TextureFamily? requested;
   final List<DeviceClass>? requestedClasses;
+  final bool impellerCompute;
   try {
     requested = texturesDefine(input.userDefines['textures']);
     requestedClasses = deviceClassesDefine(input.userDefines['deviceClasses']);
+    impellerCompute = impellerComputeDefine(
+      input.userDefines['impellerCompute'],
+    );
   } on FormatException catch (error, stackTrace) {
     Error.throwWithStackTrace(BuildError(message: error.message), stackTrace);
   }
@@ -810,6 +814,11 @@ Future<void> _buildAssets(
       ? ShaderBuildTarget.native
       : ShaderBuildTarget.any;
 
+  // **Compute on Impeller — 1.0.0-rc.4.** `impellerCompute: true` compiles
+  // the engine's compute stages into the project's bundle, as
+  // flutter3d_impeller's own hook does into the bundle it ships, but only
+  // where the SDK's flutter_gpu has the compute pass (Flutter beta from
+  // 3.51); elsewhere the log says why and the bundle is built without them.
   final BuildStepsReport report;
   try {
     report = await runBuildSteps(
@@ -818,6 +827,7 @@ Future<void> _buildAssets(
       textures: textures,
       deviceClasses: deviceClasses,
       fullShaders: fullShaders,
+      impellerCompute: impellerCompute,
       shaderTarget: shaderTarget,
       decoders: decoders,
     );

@@ -58,6 +58,16 @@
 /// (`acme.hair`) is the stage `acme__hair` one of those materials compiled
 /// to, and a need no installed package compiles is refused, naming who
 /// declared it.
+///
+/// **The engine's compute stages, with `impellerCompute: true`** (since
+/// 1.0.0-rc.4). Each kernel of `engineKernels` is translated to GLSL
+/// (`ComputeKernel.toGlsl`) and compiled by `impellerc` beside the drawing
+/// stages into the Impeller section, as `flutter3d_impeller`'s own hook does
+/// into the bundle it ships, but only where the SDK's flutter_gpu has the
+/// compute pass (flutter/flutter#193805, Flutter beta from 3.51). The
+/// project's bundle replaces the shipped one on the device, so without this
+/// a project on that beta loaded a bundle with no compute stages and the
+/// device refused compute.
 library;
 
 import 'dart:convert';
@@ -80,6 +90,7 @@ import 'package:flutter3d_shaders/backend.dart'
 import 'package:flutter3d_shaders/compile.dart';
 import 'package:flutter3d_shaders/flutter3d_shaders.dart'
     show EngineBundleStamp, ShaderStageNeed;
+import 'package:flutter3d_shaders/kernel.dart' show engineKernels;
 
 import 'backend_compilers.dart';
 import 'layout.dart';
@@ -127,6 +138,7 @@ final class ShaderBuildReport {
     this.full = false,
     this.materials = const <String>[],
     this.dependencies = const <String>[],
+    this.computeStages = const <String>[],
   });
 
   /// Whether the application loads the engine's bundle at all: false for a
@@ -159,6 +171,11 @@ final class ShaderBuildReport {
   /// The files the bundles were made from, for the hook to declare.
   final List<String> dependencies;
 
+  /// The engine's compute stages the bundle carries for Impeller: every one
+  /// of `engineKernels` with `impellerCompute: true` on a Flutter whose
+  /// flutter_gpu has the compute pass, and none otherwise. Since 1.0.0-rc.4.
+  final List<String> computeStages;
+
   /// The line a build log prints.
   String get summary => !ran
       ? 'no GPU backend among the dependencies, so no shader bundle'
@@ -169,6 +186,7 @@ final class ShaderBuildReport {
                 : needs.isEmpty
                 ? ''
                 : ' for ${needs.join(', ')}'}'
+            '${computeStages.isEmpty ? '' : ', ${computeStages.length} compute stage${computeStages.length == 1 ? '' : 's'}'}'
             '${materials.isEmpty ? '' : ', ${materials.length} plugin material${materials.length == 1 ? '' : 's'}'}';
 }
 
@@ -313,6 +331,12 @@ Iterable<String> _modelNeeds(AssetLayout layout) sync* {
 /// engine's bundle; and it is asked for its section of every plugin
 /// material, as the engine's are.
 ///
+/// [compute] adds the engine's compute stages to the Impeller section, the
+/// `impellerCompute` user define, where the Flutter SDK at [flutterRoot]
+/// (the one running the build when not given) has flutter_gpu's compute
+/// pass; elsewhere the log says why and the bundle is
+/// built without them.
+///
 /// Throws [MaterialBuildException] when a stage or a material does not
 /// compile, or a registered compiler refuses one, having replaced nothing.
 ShaderBuildReport runShaderBuild(
@@ -325,6 +349,8 @@ ShaderBuildReport runShaderBuild(
   ShaderSet? engine,
   String? engineRevision,
   MaterialCompilerRegistry? registry,
+  bool compute = false,
+  String? flutterRoot,
 }) {
   final compilerRegistry =
       registry ?? compilers?.registry ?? discoveredCompilers(plugins);
@@ -398,6 +424,27 @@ ShaderBuildReport runShaderBuild(
   final cache = _readCache(cachePath);
 
   final engineHash = _hashOf(shaders.sources);
+  // **The compute stages**, Impeller's alone: the web sections compile
+  // kernels at run time from their own source, and a backend from outside
+  // is handed the drawing stages it always was.
+  final computePass =
+      impeller &&
+      compute &&
+      _sdkHasComputePass(
+        flutterRoot ?? flutterSdkRootFrom(Platform.resolvedExecutable),
+      );
+  if (impeller && compute && !computePass) {
+    sink.writeln(
+      'flutter3d_build: impellerCompute is set, and this Flutter\'s '
+      'flutter_gpu has no compute pass (flutter/flutter#193805; Flutter beta '
+      'from 3.51), so the bundle is built without its compute stages and '
+      'the device refuses compute by name',
+    );
+  }
+  final computeGlsl = <String, String>{
+    if (computePass)
+      for (final kernel in engineKernels.values) kernel.name: kernel.toGlsl(),
+  };
   final webGpu = engineBackends && target.webGpu;
   final wgsl = webGpu ? tools.wgsl : null;
   if (webGpu && wgsl == null) {
@@ -419,6 +466,10 @@ ShaderBuildReport runShaderBuild(
     for (final compiler in outside)
       '${compiler.backend}:${compiler.bundleSection}',
     ...stages,
+    // The kernels are Dart compiled into the hook, not files it reads, so
+    // their GLSL is in the stamp: a kernel edited is a bundle rewritten.
+    if (computeGlsl.isNotEmpty)
+      'compute:${_hashOf(computeGlsl)}:${computeGlsl.keys.join(',')}',
   ].join(' ');
 
   // **The browser's sections each in a file of their own** (since
@@ -446,15 +497,26 @@ ShaderBuildReport runShaderBuild(
       engine: revision,
       needs: needs,
       full: everything,
-      stages: stages.length,
+      stages: stages.length + computeGlsl.length,
     );
     final bundleStages = <ShaderBundleStage>[
       for (final name in stages)
         ShaderBundleStage(name, fragment: shaders.stages[name]!.fragment),
     ];
-    void write(File file, Map<String, ByteData> sections) {
+    // The compute stages are listed only in the bundle that holds
+    // Impeller's section; the browser's files carry the drawing stages.
+    final withCompute = <ShaderBundleStage>[
+      ...bundleStages,
+      for (final name in computeGlsl.keys)
+        ShaderBundleStage(name, kind: ShaderStageKind.compute),
+    ];
+    void write(
+      File file,
+      Map<String, ByteData> sections, {
+      List<ShaderBundleStage>? listed,
+    }) {
       final bytes = engineStamp
-          .bundle(stages: bundleStages, sections: sections)
+          .bundle(stages: listed ?? bundleStages, sections: sections)
           .encode();
       file.writeAsBytesSync(
         bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
@@ -468,6 +530,7 @@ ShaderBuildReport runShaderBuild(
           shaders,
           tools,
           Directory('${projectRoot.path}/.dart_tool/flutter3d_build/shaders'),
+          compute: computeGlsl,
         ),
       for (final compiler in outside)
         compiler.bundleSection: _outside(compiler, stages, shaders),
@@ -484,7 +547,7 @@ ShaderBuildReport runShaderBuild(
       if (previous.existsSync()) previous.deleteSync();
       out.renameSync(previous.path);
     }
-    write(out, bundle);
+    write(out, bundle, listed: withCompute);
     for (final MapEntry(key: section, value: file) in webFiles.entries) {
       write(file, <String, ByteData>{section: web[section]!});
     }
@@ -534,6 +597,7 @@ ShaderBuildReport runShaderBuild(
     needs: needs,
     full: everything,
     materials: materials.names,
+    computeStages: computeGlsl.keys.toList(),
     dependencies: <String>[
       for (final file in shaders.sources.keys) '${shaders.root}/$file',
       '${shaders.root}/flutter3d.shaderbundle.json',
@@ -583,20 +647,31 @@ ByteData _outside(
   }
 }
 
-/// `impellerc`'s bundle of [stages].
+/// `impellerc`'s bundle of [stages], and of the compute stages [compute]
+/// holds the GLSL of by name, written into [scratch] for it to read.
 ByteData _impeller(
   List<String> stages,
   ShaderSet shaders,
   MaterialCompilers tools,
-  Directory scratch,
-) {
+  Directory scratch, {
+  Map<String, String> compute = const <String, String>{},
+}) {
   scratch.createSync(recursive: true);
   final out = File('${scratch.path}/flutter3d.shaderbundle');
+  final kernels = Directory('${scratch.path}/compute');
+  if (compute.isNotEmpty) kernels.createSync(recursive: true);
   final manifest = <String, Object>{
     for (final name in stages)
       name: <String, String>{
         'type': shaders.stages[name]!.fragment ? 'fragment' : 'vertex',
         'file': '${shaders.root}/${shaders.stages[name]!.file}',
+      },
+    for (final MapEntry(key: name, value: glsl) in compute.entries)
+      name: <String, String>{
+        'type': 'compute',
+        'file': (File(
+          '${kernels.absolute.path}/$name.comp',
+        )..writeAsStringSync(glsl)).path,
       },
   };
   final ProcessResult result;
@@ -627,6 +702,15 @@ ByteData _impeller(
   out.deleteSync();
   return bytes.buffer.asByteData();
 }
+
+/// Whether the Flutter SDK at [sdkRoot] carries flutter_gpu's compute pass
+/// (flutter/flutter#193805): its `ComputePass` source is in the SDK's copy
+/// of the package. The check `flutter3d_impeller`'s hook makes, ported
+/// rather than shared, as [flutterSdkRootFrom] is: that package names
+/// Flutter, and a hook cannot resolve one that does.
+bool _sdkHasComputePass(String sdkRoot) =>
+    File('$sdkRoot/bin/cache/pkg/flutter_gpu/lib/src/compute_pass.dart')
+        .existsSync();
 
 /// The WebGL2 sources of [stages], translated as the WebGL backend's own
 /// table is.

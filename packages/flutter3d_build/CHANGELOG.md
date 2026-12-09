@@ -1,5 +1,20 @@
 ## 1.0.0-rc.4
 
+- **The hook compiles the engine's compute stages for Impeller, with
+  `impellerCompute: true`** under the project's own name in its
+  `hooks: user_defines:`. The project's bundle replaces the one
+  `flutter3d_impeller` ships, so a project on Flutter beta loaded one with
+  no compute stages and the device refused compute whatever that package's
+  define said. Each kernel of `engineKernels` is translated to GLSL and
+  compiled by `impellerc` into the Impeller section, listed as a compute
+  stage of `flutter3d.f3dshaders` (the browser's files keep the drawing
+  stages), only where the SDK's flutter_gpu has the compute pass
+  (flutter/flutter#193805, beta from 3.51); elsewhere the log says why and
+  the bundle is built without them. A value that is not a bool fails the
+  build. Additions: `runShaderBuild`'s `compute` and `flutterRoot`,
+  `ShaderBuildReport.computeStages`, `BuildStepContext.impellerCompute`
+  and `runBuildSteps`' `impellerCompute`; the build contract snapshot
+  gains the define.
 - **Breaking: the plugin author's server and `init` say the version they
   are.** `pluginAuthorMcpVersion` is `'1.0.0-rc.4'` and
   `flutter3dBuildVersionConstraint` is `'^1.0.0-rc.4'`, the pubspec's,

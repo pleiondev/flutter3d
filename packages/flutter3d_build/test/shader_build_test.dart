@@ -103,6 +103,8 @@ done
     ShaderBuildTarget target = ShaderBuildTarget.any,
     WgslStageCompiler? wgsl,
     MaterialCompilerRegistry? registry,
+    bool compute = false,
+    String? flutterRoot,
   }) => runShaderBuild(
     project,
     plugins: plugins,
@@ -120,6 +122,8 @@ done
     engine: engine,
     engineRevision: 'abc123',
     registry: registry,
+    compute: compute,
+    flutterRoot: flutterRoot,
   );
 
   void manifest(String text) =>
@@ -171,6 +175,90 @@ done
     expect(stamp.full, isFalse);
     expect(stamp.stages, report.stages.length);
     expect(log.text, contains('of ${engine.stages.length} stages'));
+  });
+
+  /// A Flutter SDK root whose flutter_gpu has the compute pass when [pass].
+  String sdkRoot({required bool pass}) {
+    final sdk = Directory('${project.path}/flutter')..createSync();
+    if (pass) {
+      File('${sdk.path}/bin/cache/pkg/flutter_gpu/lib/src/compute_pass.dart')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('part of flutter_gpu;');
+    }
+    return sdk.path;
+  }
+
+  test('impellerCompute on a Flutter with the compute pass puts the engine\'s '
+      'kernels into Impeller\'s bundle as compute stages', () {
+    // Mutation: drop `compute:` on the way from the hook, and a project on
+    // Flutter beta loads a bundle with no compute stages: its own replaces
+    // the one flutter3d_impeller ships, and the device refuses compute.
+    final flutter = sdkRoot(pass: true);
+    final report = build(compute: true, flutterRoot: flutter, wgsl: _stubWgsl);
+    expect(report.computeStages.toSet(), computeShaders.toSet());
+    expect(log.text, contains('${computeShaders.length} compute stages'));
+
+    final manifest = asked();
+    for (final name in computeShaders) {
+      final entry = manifest[name]! as Map<String, Object?>;
+      expect(entry['type'], 'compute', reason: name);
+      final glsl = File(entry['file']! as String).readAsStringSync();
+      expect(glsl, contains('void main()'), reason: name);
+    }
+
+    final written = bundle();
+    final kinds = <String, ShaderStageKind>{
+      for (final stage in written.stages) stage.name: stage.kind,
+    };
+    for (final name in computeShaders) {
+      expect(kinds[name], ShaderStageKind.compute, reason: name);
+    }
+    for (final name in report.stages) {
+      expect(kinds[name], isNot(ShaderStageKind.compute), reason: name);
+    }
+    expect(
+      EngineBundleStamp.decode(written.section(EngineBundleStamp.section))!
+          .stages,
+      report.stages.length + computeShaders.length,
+    );
+    // The browser's files carry the drawing stages alone: their kernels
+    // come from source at run time.
+    for (final section in const <String>[
+      ShaderBundle.webglSection,
+      ShaderBundle.webgpuSection,
+    ]) {
+      expect(sectionBundle(section)!.names.toList(), report.stages);
+    }
+
+    // The define taken away rewrites the bundle without them.
+    final without = build(flutterRoot: flutter, wgsl: _stubWgsl);
+    expect(without.written, isTrue);
+    expect(without.computeStages, isEmpty);
+    expect(bundle().names, isNot(contains(computeShaders.first)));
+    expect(asked().keys, isNot(contains(computeShaders.first)));
+  });
+
+  test('impellerCompute on a Flutter without the compute pass builds '
+      'without the stages and says why', () {
+    // Mutation: answer yes for any SDK, and a stable build hands impellerc
+    // stages its flutter_gpu cannot run.
+    final report = build(compute: true, flutterRoot: sdkRoot(pass: false));
+    expect(report.computeStages, isEmpty);
+    expect(log.text, contains('no compute pass'));
+    expect(asked().keys, isNot(contains(computeShaders.first)));
+    expect(bundle().names, isNot(contains(computeShaders.first)));
+  });
+
+  test('impellerCompute writes no compute stage for a web build, which has no '
+      'Impeller section', () {
+    final report = build(
+      compute: true,
+      flutterRoot: sdkRoot(pass: true),
+      target: ShaderBuildTarget.web,
+    );
+    expect(report.computeStages, isEmpty);
+    expect(bundle().names, isNot(contains(computeShaders.first)));
+    expect(log.text, isNot(contains('compute')));
   });
 
   test('a native build carries Impeller\'s section and not the web\'s', () {
