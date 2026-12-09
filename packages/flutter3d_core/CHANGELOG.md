@@ -10,6 +10,13 @@
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
   with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
   release.
+- **`FramePacing` compares by value**: equal when the frames in flight,
+  `holdWhenBehind` and `stallThreshold` are, and the `policy` is the same
+  object, so a view's settings holding a pacing built at run time equal the
+  same settings built again. Its documentation now says that the wgpu
+  drawing device, like the software rasteriser and WebGL, finishes each
+  frame before the next begins and so never holds one; frame pacing is
+  tested on the software rasteriser and on wgpu.
 
 ## 1.0.0-rc.3
 

@@ -30,7 +30,10 @@ import 'render_hooks.dart';
 /// begins, and counting it would hold every frame at one for ever.
 ///
 /// A synchronous backend — the software rasteriser, WebGL — reports each
-/// frame complete as it is submitted, and never holds.
+/// frame complete as it is submitted, and never holds. So does the wgpu
+/// drawing device, which waits for its queue to be idle when the frame is
+/// submitted: there the CPU waits for the GPU instead of running ahead, and
+/// [framesInFlight] changes nothing.
 final class FramePacing {
   /// Pacing with three frames in flight, holding a frame when the GPU is
   /// behind and reporting builds over 8 ms.
@@ -85,6 +88,27 @@ final class FramePacing {
     holdWhenBehind: holdWhenBehind ?? this.holdWhenBehind,
     stallThreshold: stallThreshold ?? this.stallThreshold,
     policy: clearPolicy ? null : policy ?? this.policy,
+  );
+
+  /// **Equal when every field is**, the [policy] by identity — since
+  /// 1.0.0-rc.4. A view's settings carry a pacing (`ViewSettings.pacing`)
+  /// and compare by value, and a pacing built at run time rather than as a
+  /// constant was unequal to itself rebuilt.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FramePacing &&
+          other.framesInFlight == framesInFlight &&
+          other.holdWhenBehind == holdWhenBehind &&
+          other.stallThreshold == stallThreshold &&
+          identical(other.policy, policy);
+
+  @override
+  int get hashCode => Object.hash(
+    framesInFlight,
+    holdWhenBehind,
+    stallThreshold,
+    policy == null ? null : identityHashCode(policy),
   );
 }
 
