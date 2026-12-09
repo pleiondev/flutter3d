@@ -261,7 +261,8 @@ are built only when a project asks for them; a hook never picks them by
 itself.
 
 **Compute on Impeller.** `flutter_gpu` on the supported Flutter stable has
-no compute pass; flutter3d computes on the wgpu sidecar there. Upstream
+no compute pass; flutter3d computes on the wgpu sidecar there on the
+desktops, and on the CPU on Android and iOS (the table below). Upstream
 merged one (flutter/flutter#193805, 2026-10-26), and it is on Flutter beta
 from 3.51.0-0.1.pre. Since 1.0.0-rc.4 a build on such a beta computes on
 Impeller behind a flag, the user define `impellerCompute` (see "Flutter
@@ -271,6 +272,37 @@ out of `features`, and a compute call is refused with
 `UnsupportedCapabilityException` naming the missing pass. Our own proposal
 ([docs/upstream/flutter_gpu_compute_pass.md](docs/upstream/flutter_gpu_compute_pass.md))
 is superseded and will not be filed.
+
+**Where compute runs (since 1.0.0-rc.4).** A frame's compute goes to the
+first of three places that takes its kernels: the device that draws, where
+it has compute shaders; the wgpu sidecar beside it, on the desktops; the
+CPU executor, the kernels translated to Dart, everywhere. The application's
+`platformDevices()` registers the sidecar and the CPU executor; nothing
+above the hardware layer chooses.
+
+| Backend | Compute runs | Checked |
+|---|---|---|
+| WebGPU (browser) | directly, on the device (WGSL) | headless Chrome on a Mac |
+| wgpu drawing device (Linux, Windows) | directly, on the device (WGSL) | on Metal on a Mac |
+| Software rasteriser | directly, on itself, in Dart | VM |
+| Impeller, Flutter stable, macOS, Windows, Linux | on the wgpu sidecar (Metal, Direct3D 12, Vulkan); on the CPU where wgpu will not start | `--enable-impeller` on Metal on a Mac; Windows and Linux by code |
+| Impeller, Flutter beta with `impellerCompute` (Metal, Vulkan) | the engine's own stages directly on Impeller; kernels loaded at run time beside it, as on stable | the engine's stages on Metal, Flutter 3.51.0-0.3.pre |
+| Impeller, Flutter stable, Android and iOS | on the CPU, in Dart | by code, with a stand-in device |
+| Impeller on OpenGL ES (Android) | on the CPU, in Dart: OpenGL ES has no compute, on beta too | by code |
+| WebGL2 (browser) | on the CPU, in Dart; no sidecar in a browser | headless Chrome on a Mac |
+
+The conformance kernels (a prefix sum, a particle step, skinning, a blur and
+a uniform block with a shared tile) give the same bytes on every row,
+held by `flutter3d_app/test/compute_matrix_test.dart` and
+`compute_matrix_web_test.dart`, which also run them on every other
+executor the frame has. Kernels that divide or use `sqrt`, `sin`, `cos` or
+`pow` stay within `kernelTolerances` instead. Where a frame's compute went
+is in `BackendChoice.of(device)`: `computeExecutors`, in the order they are
+tried, `computePassedOver` for a sidecar that would not start, and
+`describe()` for a bug report; a step whose kernels one device refused is
+a `ComputeFallback` on `FrameCompute.fallbacks`. A browser build that runs
+no compute, or only on WebGPU, can leave the CPU executor out with
+`--dart-define=FLUTTER3D_CPU_COMPUTE=false`.
 
 **Hub references** (`hub:<uuid>@<n>`, `HubAssetSource`) are for examples
 and prototypes; an application in production vendors its models with
