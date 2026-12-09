@@ -12,11 +12,12 @@
  *
  * Contacts are each part's against the other shape — or against each of its
  * parts — through the narrow phase every other shape goes through, and
- * joined into the one manifold a pair of bodies has, along the deepest
- * part's normal: a mesh's triangles are joined the same way. A part whose
- * normal turns more than eighteen degrees from that one waits for the next
- * step, which is what a compound wedged between two faces of one body gives
- * up.
+ * joined, as a mesh's triangles are, into at most two manifolds
+ * (f3d_join_points): the deepest point's normal with the points that agree
+ * with it to eighteen degrees, and the deepest of the rest's normal with the
+ * points that agree with that, so a compound wedged between two faces of one
+ * body is held by both. A point that agrees with neither waits for the next
+ * step.
  */
 #include "f3d_internal.h"
 

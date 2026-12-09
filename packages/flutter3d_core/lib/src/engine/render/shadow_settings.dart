@@ -494,8 +494,8 @@ final class ShadowSettings {
   ///
   /// **Zero is the 3×3 kernel this renderer has always had**, and that is
   /// what every recorded golden holds. Above zero the directional map is
-  /// sampled with five taps on a disc whose radius comes from how far the
-  /// occluder is from what it shadows: a box on the floor keeps a hard edge
+  /// sampled on a disc whose radius comes from how far the occluder is from
+  /// what it shadows: a box on the floor keeps a hard edge
   /// where it touches and its shadow spreads as it climbs a wall. A fixed
   /// kernel cannot be both, and the ROADMAP promised the first one for long
   /// enough that it was worth measuring rather than promising again.
@@ -503,8 +503,10 @@ final class ShadowSettings {
   /// The counterpart of [pointLightRadius], and off for the same honest
   /// reason: it costs a second set of taps — a search for what is blocking,
   /// before the filter — so it is a real expense rather than free realism.
-  /// Unlike the point version it is cheaper than what it replaces, since the
-  /// filter itself drops from nine taps to five; the search is what it adds.
+  /// Sixteen taps search and sixteen filter (below) where the kernel it
+  /// replaces takes nine; a fragment the search finds nothing in front of is
+  /// lit after the sixteen of the search, with no filter at all. It was five
+  /// fixed taps for both until the disc was turned per pixel.
   ///
   /// **The light's apparent radius, in radians**, since 0.8 (`S3`). The
   /// sun's is about 0.0047. The penumbra a caster leaves is twice its tangent

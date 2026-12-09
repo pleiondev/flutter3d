@@ -58,8 +58,10 @@ A blank cell is a backend that cannot exist there: Impeller is not in the
 browser, and the browser APIs are not on a native platform.
 
 **The backends are packages.** Impeller is `flutter3d_impeller`, WebGL2 is
-`flutter3d_webgl`, WebGPU is `flutter3d_webgpu` and the software rasteriser is
-`flutter3d_cpu`. The engine names none of them (a structure rule holds that),
+`flutter3d_webgl`, WebGPU is `flutter3d_webgpu`, the software rasteriser is
+`flutter3d_cpu`, and wgpu-native is `flutter3d_wgpu`, which holds the compute
+sidecar and, since 1.0.0-rc.3, `WgpuDrawing`, the device that draws (below,
+under Linux and Windows). The engine names none of them (a structure rule holds that),
 and `flutter3d_conformance` runs one suite against each.
 
 What sits behind each level:
@@ -81,7 +83,8 @@ What sits behind each level:
   `flutter3d_impeller/tool/conformance.sh` 72 passed, 0 failed, 49
   declined (the 121 checks; the declines are what flutter_gpu does not
   have, such as compute, multiview and array layers), and the Impeller
-  golden set 124 of 124 scenes with 0 differing pixels.
+  golden set as it stood that day, 124 of 124 scenes with 0 differing pixels.
+  It holds 130 scenes now, and that run predates the last six.
 - **iOS, Metal.** CI builds four demos with `flutter build ios --no-codesign`.
   They run clean in the simulator; no physical device has run them. The
   release IPA of `flutter3d_app/example` is 12.1 MiB against a 25 MB
@@ -183,7 +186,7 @@ What sits behind each level:
   it on Linux after Impeller and before the CPU, and on Windows first,
   before Impeller (since 1.0.0-rc.4; it was second there in rc.3). The whole
   conformance suite passes on it on Metal here, with four samples and
-  indirect draws, and its golden set (all 124 scenes, recorded on Metal;
+  indirect draws, and its golden set (all 130 scenes, recorded on Metal;
   the grass stages' blocks past the device's dynamic-offset limit are bound
   statically) holds against Impeller's. On Vulkan it has run on Mesa's
   lavapipe only, in a Linux arm64 container on a Mac on 2026-12-09

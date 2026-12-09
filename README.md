@@ -136,7 +136,7 @@ tools are listed in the
 | [`packages/flutter3d_webgl`](packages/flutter3d_webgl) | The web backend, over WebGL2. What an ordinary browser build draws through |
 | [`packages/flutter3d_webgpu`](packages/flutter3d_webgpu) | The second web backend, over WebGPU. The only one whose shaders are not the same text the others read: its WGSL is translated from the same GLSL through `glslangValidator` and `naga`. A browser build tries it first and falls back to WebGL2; `--dart-define=FLUTTER3D_WEBGPU=false` builds WebGL2 alone. [README](packages/flutter3d_webgpu/README.md) |
 | [`packages/flutter3d_cpu`](packages/flutter3d_cpu) | A software rasteriser, built for testing rather than teaching. It gives a second, independent set of reference images and lets the renderer be tested in CI with no GPU |
-| [`packages/flutter3d_wgpu`](packages/flutter3d_wgpu) | The compute sidecar: a device that computes and draws nothing, over wgpu-native through `dart:ffi`, so a frame's compute step runs on a GPU when the drawing device has no compute |
+| [`packages/flutter3d_wgpu`](packages/flutter3d_wgpu) | wgpu-native through `dart:ffi`, as two devices: the compute sidecar, which computes and draws nothing, so a frame's compute step runs on a GPU when the drawing device has no compute; and `WgpuDrawing` (since 1.0.0-rc.3), which draws the engine's WGSL on Vulkan, Direct3D 12 or Metal and shows its frame by copy in a Flutter image. `flutter3d_app` tries it first on Windows and after Impeller on Linux. [README](packages/flutter3d_wgpu/README.md) |
 | [`packages/flutter3d_window`](packages/flutter3d_window) | A scene in a window of its own, in plain Dart: GLFW through `dart:ffi` for the window, its keys, mouse and gamepads, and the wgpu device drawing into it. `runWindowed` runs the renderer, the fixed-step loop and the input until the window closes; `dart run` starts it, no Flutter. macOS so far. [README](packages/flutter3d_window/README.md) |
 | [`packages/flutter3d_testing`](packages/flutter3d_testing) | Pixel regression tests for a game built on this engine, with no GPU: draw a frame through the software backend and hold it to a reference image. Nothing else on this platform can do it without a real device |
 | [`packages/flutter3d_conformance`](packages/flutter3d_conformance) | The contract every backend must pass, as runnable checks rather than a document |
@@ -359,7 +359,7 @@ binary has not got, and binding a slot a compiled shader does not have takes
 the frame down. The message names nothing that leads back to the file that was
 edited.
 
-So `dart run tool/structure.dart` checks it: one of its 180 rules compares
+So `dart run tool/structure.dart` checks it: one of its 182 rules compares
 the bundle against the sources it was built from and says which of them are
 newer. The rule skips when there is no bundle at all, which is every fresh
 checkout and every CI run. `impellerc` is not there to build one, and a rule
@@ -373,8 +373,8 @@ machine.
 
 ## Skills for whatever is writing the code
 
-Every package here ships agent skills: what its API is for, the mistakes it has
-already paid for, and the boundaries a scan holds it to. A project that depends
+30 of the 65 published packages ship agent skills: what each one's API is for,
+the mistakes it has already paid for, and the boundaries a scan holds it to. A project that depends
 on any of them installs the ones it wants:
 
 ```bash

@@ -19,9 +19,8 @@ place.
 | `moveBy cannot be read from those arguments` | The argument shape is wrong | Read the schema `tools/list` gave for that tool |
 | `… was written by tool/make_templates.py` | A generated document | `save` to another path |
 | `nothing to undo` / `nothing to redo` | The stack is at one end | Nothing; this is information |
-| `this server cannot draw` | `screenshot` | Read the level with `list` and `validate` |
 
-## The four that are decisions and will not be fixed
+## The three that are decisions and will not be fixed
 
 **It will not overwrite a generated document.** A file with `generatedBy` in it
 belongs to the tool that wrote it, and CI re-runs every one of those generators
@@ -29,18 +28,10 @@ and diffs the result. A save that succeeded would look like work saved right up
 until the next run threw it away. Saving elsewhere is allowed and the copy claims
 itself.
 
-**It will not draw.** `screenshot` is offered and refuses with its reason, which
-is a fact about this repository rather than an unfinished feature: every backend
-here reaches a `GraphicsDevice` whose finished frame is a Flutter widget, so a
-process that can render a level is a Flutter process — and `dart run`, which is
-how this server starts, cannot resolve a package that depends on the Flutter SDK.
-The tool exists rather than being absent so that the reason is an answer; an
-agent that finds no such tool concludes the server is incomplete and goes looking
-for another way.
-
-To look at a level, open it in `apps/flutter3d_editor`. To find out whether it is
-*correct*, `validate` is what this process has instead, and it is the better
-question anyway.
+`view.screenshot` draws the level in software, untextured, through
+`flutter3d_cpu`, so it needs no GPU and no Flutter SDK; the textured picture is
+`apps/flutter3d_editor`'s. To find out whether a level is *correct*, `validate`
+is the better question than any picture.
 
 **It will not open a second document.** One level per process, given on the
 command line. An editor that could swap the document underneath itself would be

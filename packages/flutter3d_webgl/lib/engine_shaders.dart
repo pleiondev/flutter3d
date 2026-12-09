@@ -6854,7 +6854,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -6967,7 +6967,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -9528,7 +9528,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -9641,7 +9641,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -12192,7 +12192,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -12305,7 +12305,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -14870,7 +14870,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -14983,7 +14983,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -18105,7 +18105,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -18218,7 +18218,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -21785,7 +21785,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -21898,7 +21898,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -24834,7 +24834,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -24947,7 +24947,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -28414,7 +28414,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -28527,7 +28527,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -33088,7 +33088,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -33201,7 +33201,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -37772,7 +37772,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -37885,7 +37885,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -42447,7 +42447,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -42560,7 +42560,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -47093,7 +47093,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -47206,7 +47206,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -50647,7 +50647,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -50760,7 +50760,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -53332,7 +53332,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -53445,7 +53445,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -56881,7 +56881,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -56994,7 +56994,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -60475,7 +60475,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -60588,7 +60588,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -65146,7 +65146,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -65259,7 +65259,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -69792,7 +69792,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -69905,7 +69905,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -73348,7 +73348,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -73461,7 +73461,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -76031,7 +76031,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -76144,7 +76144,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -79582,7 +79582,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -79695,7 +79695,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -83164,7 +83164,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -83277,7 +83277,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -87836,7 +87836,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -87949,7 +87949,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -92484,7 +92484,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -92597,7 +92597,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -96041,7 +96041,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -96154,7 +96154,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -98726,7 +98726,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -98839,7 +98839,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -102278,7 +102278,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -102391,7 +102391,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -105861,7 +105861,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -105974,7 +105974,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -110534,7 +110534,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -110647,7 +110647,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -115183,7 +115183,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -115296,7 +115296,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -137107,7 +137107,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -137220,7 +137220,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -140410,7 +140410,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -140523,7 +140523,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -143558,7 +143558,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -143671,7 +143671,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -147392,7 +147392,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -147505,7 +147505,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -151218,7 +151218,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -151331,7 +151331,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -155030,7 +155030,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -155143,7 +155143,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -158844,7 +158844,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -158957,7 +158957,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -162663,7 +162663,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -162776,7 +162776,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -166487,7 +166487,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -166600,7 +166600,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -170361,7 +170361,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -170474,7 +170474,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -174224,7 +174224,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -174337,7 +174337,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //
@@ -178053,7 +178053,7 @@ uniform sampler2D point_shadow_static_texture;
 
 /// How many lights may have a row of the atlas. Six tiles across each.
 // Rows of the cube atlas: six faces across, this many lights down. Must
-// match `Renderer.kShadowedLights`, which is where the reasoning lives, and
+// match `Renderer.shadowedLights`, which is where the reasoning lives, and
 // `shadowSlots` in the software backend's transcription of this file.
 const int kShadowSlots = 6;
 
@@ -178166,7 +178166,7 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
-  // drawn into the row the shader would call three, because the viewport
+  // drawn into the row the shader would call five, because the viewport
   // rectangle is flipped to land it — and the picture inside that tile, which
   // was drawn through a projection built for the other origin.
   //

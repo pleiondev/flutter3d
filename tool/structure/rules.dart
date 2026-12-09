@@ -296,6 +296,11 @@ List<Rule> get allRules => <Rule>[
     run: _noWorldOutsideSimulation,
   ),
   (name: 'every skill is named for its package', run: _skillNames),
+  (name: 'the README counts the packages that ship skills', run: _skillCount),
+  (
+    name: 'flutter3d_wgpu is described with the device that draws',
+    run: _wgpuDescribedAsItIs,
+  ),
   (
     name: 'a package that says it runs on the web reaches no dart:io there',
     run: _webPackagesReachNoIo,
@@ -4420,6 +4425,9 @@ List<Finding> _goldenSceneCount() {
       // the seventy-ninth landed: it was the one page that says it and that
       // nothing here read.
       'README.md',
+      // SUPPORT.md kept the count its golden sets had in October, in two
+      // places nothing here read.
+      'SUPPORT.md',
     ])
       File('${repositoryRoot.path}/$where'),
     ..._prosePages(),
@@ -6268,6 +6276,130 @@ List<Finding> _skillNames() {
           ),
         );
       }
+    }
+  }
+  return found;
+}
+
+/// How many packages the README says ship agent skills, against how many do.
+///
+/// **"Every package here ships agent skills" was the sentence**, on a day 30
+/// of 65 published packages had a `skills/` directory: a reader who took it at
+/// its word looked in the other 35 for skills that were never there. So the
+/// README says both numbers, and this counts them: the published packages (no
+/// `publish_to: none`) whose `skills/` holds a directory with a `SKILL.md`,
+/// against every published package.
+///
+/// Mutation: write "Every package here ships agent skills" back, or move
+/// either number, and this names README.md.
+List<Finding> _skillCount() {
+  bool unpublished(Directory package) => RegExp(
+    r'''^publish_to:\s*['"]?none['"]?\s*$''',
+    multiLine: true,
+  ).hasMatch(File('${package.path}/pubspec.yaml').readAsStringSync());
+  bool shipsSkills(Directory package) {
+    final skills = Directory('${package.path}/skills');
+    return skills.existsSync() &&
+        skills.listSync().whereType<Directory>().any(
+          (Directory d) => File('${d.path}/SKILL.md').existsSync(),
+        );
+  }
+
+  final published = packages.values.where((p) => !unpublished(p)).toList();
+  final shipping = published.where(shipsSkills).length;
+  const path = 'README.md';
+  final file = File('${repositoryRoot.path}/$path');
+  if (!file.existsSync()) {
+    return <Finding>[const Finding(path, 'is not there')];
+  }
+  final match = _countPhrasing(
+    '# of the # published packages ship agent skills',
+  ).firstMatch(file.readAsStringSync());
+  if (match == null) {
+    return <Finding>[
+      const Finding(
+        path,
+        'no longer says how many packages ship agent skills, so nothing '
+        'here can tell whether it is right',
+      ),
+    ];
+  }
+  return <Finding>[
+    for (final (said, actual, what) in <(String, int, String)>[
+      (match.group(1)!, shipping, 'ship skills'),
+      (match.group(2)!, published.length, 'are published'),
+    ])
+      if (int.tryParse(said) == null)
+        _spelledOut(path, _oneLine(match.group(0)!), said)
+      else if (said != '$actual')
+        Finding(path, 'says $said where $actual packages $what'),
+  ];
+}
+
+/// What the documents call `flutter3d_wgpu`, against what it holds.
+///
+/// **The package has drawn since 1.0.0-rc.3, and five places said it drew
+/// nothing.** Its own README's first line, the README's table of packages, the
+/// site's package page, AGENTS.md and ARCHITECTURE.md §7 each described the
+/// compute sidecar alone, while SUPPORT.md described the drawing device beside
+/// it, so whichever page a reader opened gave half the package. "Draws
+/// nothing" is still true of the sidecar; what was wrong is a description of
+/// the package that stopped there.
+///
+/// So while the package's library declares `WgpuDrawing`, the passage in each
+/// of those places that describes the package names it.
+///
+/// Mutation: put "The compute sidecar: a device that computes and draws
+/// nothing" back as the README's row for the package, and this names
+/// README.md.
+List<Finding> _wgpuDescribedAsItIs() {
+  final package = packages['flutter3d_wgpu'];
+  if (package == null) return const <Finding>[];
+  final library = File('${package.path}/lib/flutter3d_wgpu.dart');
+  if (!library.existsSync() ||
+      !library.readAsStringSync().contains('final class WgpuDrawing')) {
+    return const <Finding>[];
+  }
+  // Each place, whether its passages are lines (a table row) or paragraphs,
+  // and what marks the passage that describes the package: the first one
+  // matching is held to it.
+  final places = <(String, bool, RegExp)>[
+    ('packages/flutter3d_wgpu/README.md', false, RegExp('wgpu-native')),
+    ('README.md', true, RegExp(r'^\| \[`packages/flutter3d_wgpu`\]')),
+    ('AGENTS.md', true, RegExp(r'^\|.*(`_wgpu`|flutter3d_wgpu)')),
+    (
+      'site/content/reference/packages.md',
+      false,
+      RegExp(r'^### `flutter3d_wgpu`'),
+    ),
+    ('ARCHITECTURE.md', false, RegExp(r'implement it[\s\S]*`flutter3d_wgpu`')),
+  ];
+  final found = <Finding>[];
+  for (final (path, byLine, marks) in places) {
+    final file = File('${repositoryRoot.path}/$path');
+    if (!file.existsSync()) {
+      found.add(Finding(path, 'is not there'));
+      continue;
+    }
+    final text = file.readAsStringSync();
+    final passages = byLine ? text.split('\n') : text.split(RegExp(r'\n\s*\n'));
+    final passage = passages.where(marks.hasMatch).firstOrNull;
+    if (passage == null) {
+      found.add(
+        Finding(
+          path,
+          'no longer describes flutter3d_wgpu where this rule looks, so '
+          'nothing here can tell whether it is right',
+        ),
+      );
+    } else if (!passage.contains('WgpuDrawing')) {
+      found.add(
+        Finding(
+          path,
+          'describes flutter3d_wgpu without WgpuDrawing, the device in it '
+          'that draws (since 1.0.0-rc.3): "${_oneLine(passage).trim()}"',
+        ),
+      );
     }
   }
   return found;
