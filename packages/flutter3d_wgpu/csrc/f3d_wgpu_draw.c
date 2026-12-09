@@ -32,15 +32,6 @@
   "a pass draws; build with the multiview user define"
 #endif
 
-struct F3dWgpuImage {
-  F3dWgpu *gpu;
-  WGPUTexture texture;
-  uint32_t format;
-  uint32_t width;
-  uint32_t height;
-  uint32_t depth_or_layers;
-};
-
 /* What a layout entry is, so a bind group knows what each resource is. */
 enum {
   KIND_UNIFORM = 0,

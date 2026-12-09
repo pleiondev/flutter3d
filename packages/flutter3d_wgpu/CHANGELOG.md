@@ -1,5 +1,19 @@
 ## 1.0.0-rc.3
 
+- **The drawing device shows its frames in a window of its own.**
+  `WgpuDrawing.createSurface` makes a `WgpuSurface` over a window's native
+  handle (`WgpuWindowHandle`: a `CAMetalLayer`, an Xlib window, a Wayland
+  surface or an HWND), configured to the window's size;
+  `WgpuSurface.present` samples a frame the device drew onto the surface's
+  texture and presents it, so a frame of another size, the one in flight
+  during a resize, is stretched rather than refused, and the surface's
+  format is the display's whatever the frame's is. A hidden window, a slow
+  display or an outdated surface shows nothing that time, and the surface
+  configures itself again. Answered through any wrapper as
+  `WgpuAdapterExtension.createSurface`; the sidecar and any other device
+  refuse with a `DeviceUnavailableException` that says why. The C surface
+  is ABI 8 (`f3d_wgpu_surface_*`, `csrc/f3d_wgpu_surface.c`). Only the
+  Metal layer has been drawn into so far: `flutter3d_window` on macOS.
 - **The multiview build draws both eyes in one pass on a GPU.** Its first
   run on Metal found the device granted multiview with a view count of
   nought, as wgpu leaves a limit not asked for at its default: every

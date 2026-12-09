@@ -34,11 +34,16 @@ import 'src/sidecar_native.dart'
     if (dart.library.js_interop) 'src/sidecar_web.dart';
 import 'src/wgpu_adapter.dart';
 import 'src/wgpu_adapter_extension.dart';
+import 'src/wgpu_surface.dart';
 
 export 'src/wgpu_adapter.dart';
 
 /// What a wgpu device offers beyond the HAL, through any wrapper.
 export 'src/wgpu_adapter_extension.dart';
+
+/// A window's native handle, and the surface the drawing device shows its
+/// frames in.
+export 'src/wgpu_surface.dart';
 
 /// How a multiview pass with view transforms places each view: the vertex
 /// stage wrapped, public for the test that holds every engine stage to it.
@@ -143,6 +148,37 @@ abstract final class WgpuDrawing {
   /// (`DeviceRegistry.addPresenterWhere`).
   static bool draws(GraphicsDevice device) =>
       device.extension<WgpuAdapterExtension>()?.draws ?? false;
+
+  /// A surface over [window] that [device]'s frames are shown in,
+  /// configured to [width] by [height] pixels — since 1.0.0-rc.4: how a
+  /// program with a window of its own, and no Flutter, shows what the
+  /// device drew. Answered through any wrapper.
+  ///
+  /// Throws [DeviceUnavailableException] saying why for a device that is
+  /// not the wgpu drawing device, and where wgpu makes no surface for
+  /// [window].
+  static WgpuSurface createSurface(
+    GraphicsDevice device,
+    WgpuWindowHandle window, {
+    required int width,
+    required int height,
+    bool usesVsync = true,
+  }) {
+    final extension = device.extension<WgpuAdapterExtension>();
+    if (extension == null) {
+      throw DeviceUnavailableException(
+        '${device.backendName} is not the wgpu drawing device, and only '
+        'that one shows frames in a window of its own',
+        backend: device.backendName,
+      );
+    }
+    return extension.createSurface(
+      window,
+      width: width,
+      height: height,
+      usesVsync: usesVsync,
+    );
+  }
 }
 
 /// Adds the wgpu drawing device to [registry] under [BackendId.wgpu],

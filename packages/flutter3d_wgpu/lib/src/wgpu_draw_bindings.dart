@@ -662,3 +662,58 @@ external void f3d_wgpu_render_multi_draw_indirect(
   Pointer<F3dWgpuBuffer> countBuffer,
   int countOffset,
 );
+
+/// The C `F3dWgpuSurface`: a window's drawable — ABI 8.
+final class F3dWgpuSurface extends Opaque {}
+
+/// `F3D_WGPU_WINDOW_METAL_LAYER`: the window is a `CAMetalLayer *`.
+const int wgpuWindowMetalLayer = 1;
+
+/// `F3D_WGPU_WINDOW_XLIB`: a `Display *` and an X `Window`.
+const int wgpuWindowXlib = 2;
+
+/// `F3D_WGPU_WINDOW_WAYLAND`: a `wl_display *` and a `wl_surface *`.
+const int wgpuWindowWayland = 3;
+
+/// `F3D_WGPU_WINDOW_WIN32`: an `HINSTANCE` and an `HWND`.
+const int wgpuWindowWin32 = 4;
+
+/// A surface over a window of [kind], a `wgpuWindow*`; `nullptr`, with the
+/// reason kept for `f3d_wgpu_take_error`, where wgpu makes none.
+@Native<
+  Pointer<F3dWgpuSurface> Function(
+    Pointer<F3dWgpu>,
+    Uint32,
+    Pointer<Void>,
+    Uint64,
+  )
+>()
+external Pointer<F3dWgpuSurface> f3d_wgpu_surface_create(
+  Pointer<F3dWgpu> gpu,
+  int kind,
+  Pointer<Void> display,
+  int window,
+);
+
+/// Configures [surface] to [width] by [height] pixels; the
+/// `WGPUTextureFormat` chosen, or nought with the reason kept.
+@Native<Uint32 Function(Pointer<F3dWgpuSurface>, Uint32, Uint32, Int32)>()
+external int f3d_wgpu_surface_configure(
+  Pointer<F3dWgpuSurface> surface,
+  int width,
+  int height,
+  int vsync,
+);
+
+/// Draws [image] onto the surface's next texture and presents it: one when
+/// shown, nought when the surface had no texture to give this time, minus
+/// one with the reason kept.
+@Native<Int32 Function(Pointer<F3dWgpuSurface>, Pointer<F3dWgpuImage>)>()
+external int f3d_wgpu_surface_present(
+  Pointer<F3dWgpuSurface> surface,
+  Pointer<F3dWgpuImage> image,
+);
+
+/// Lets go of [surface]; `nullptr` is ignored.
+@Native<Void Function(Pointer<F3dWgpuSurface>)>()
+external void f3d_wgpu_surface_release(Pointer<F3dWgpuSurface> surface);

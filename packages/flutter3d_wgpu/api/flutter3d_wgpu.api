@@ -5,10 +5,11 @@
 library package:flutter3d_wgpu/flutter3d_wgpu.dart
 
 final class WgpuAdapterExtension extends DeviceExtension
-  @internal const WgpuAdapterExtension(WgpuAdapterInfo Function() this._adapter, NativeHandle? Function(TextureHandle texture) this._metalTextureOf, {required this.draws})
+  @internal const WgpuAdapterExtension(WgpuAdapterInfo Function() this._adapter, NativeHandle? Function(TextureHandle texture) this._metalTextureOf, {required this.draws, WgpuSurface Function(WgpuWindowHandle window, {required int width, required int height, required bool usesVsync})? surfaceOf})
   NativeHandle? metalTextureOf(TextureHandle texture)
   String get name
   WgpuAdapterInfo get adapter
+  WgpuSurface createSurface(WgpuWindowHandle window, {required int width, required int height, bool usesVsync = true})
   final bool draws
 
 final class WgpuAdapterInfo
@@ -34,13 +35,48 @@ final class WgpuBackend
 abstract final class WgpuDrawing
   static Future<GraphicsDevice> open({required DeviceRequest request, required WebGpuSectionStages stages, WgpuBackend? backend, bool fallbackAdapter = false})
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device)
+  static WgpuSurface createSurface(GraphicsDevice device, WgpuWindowHandle window, {required int width, required int height, bool usesVsync = true})
   static bool draws(GraphicsDevice device)
+
+final class WgpuMetalLayer extends WgpuWindowHandle
+  const WgpuMetalLayer(this.layer)
+  final int layer
 
 abstract final class WgpuSidecar
   static Future<GraphicsDevice> open({WgpuBackend? backend, bool fallbackAdapter = false, DeviceRequest? request})
   static NativeHandle? metalTextureOf(GraphicsDevice device, TextureHandle texture)
   static String? adapterName(GraphicsDevice device)
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device)
+
+abstract interface class WgpuSurface
+  bool get usesVsync
+  bool present(TextureHandle frame)
+  int get height
+  int get width
+  void dispose()
+  void resize(int width, int height)
+
+final class WgpuWaylandSurface extends WgpuWindowHandle
+  const WgpuWaylandSurface({required this.display, required this.surface})
+  final int display
+  final int surface
+
+final class WgpuWin32Window extends WgpuWindowHandle
+  const WgpuWin32Window({required this.hinstance, required this.hwnd})
+  final int hinstance
+  final int hwnd
+
+abstract final class WgpuWindowHandle
+  const WgpuWindowHandle()
+  const factory WgpuWindowHandle.metalLayer(int layer)
+  const factory WgpuWindowHandle.wayland({required int display, required int surface})
+  const factory WgpuWindowHandle.win32({required int hinstance, required int hwnd})
+  const factory WgpuWindowHandle.xlib({required int display, required int window})
+
+final class WgpuXlibWindow extends WgpuWindowHandle
+  const WgpuXlibWindow({required this.display, required this.window})
+  final int display
+  final int window
 
 final class WgslViewsException extends Flutter3dFormatException
   String toString()

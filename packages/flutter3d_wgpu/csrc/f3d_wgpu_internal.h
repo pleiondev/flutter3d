@@ -67,6 +67,16 @@ struct F3dWgpuTexture {
   uint32_t texel;
 };
 
+/* An image of the drawing half; the surfaces draw one onto a window. */
+struct F3dWgpuImage {
+  F3dWgpu *gpu;
+  WGPUTexture texture;
+  uint32_t format;
+  uint32_t width;
+  uint32_t height;
+  uint32_t depth_or_layers;
+};
+
 struct F3dWgpuQuerySet {
   F3dWgpu *gpu;
   WGPUQuerySet set;

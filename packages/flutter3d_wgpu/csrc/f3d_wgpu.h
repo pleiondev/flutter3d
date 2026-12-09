@@ -34,8 +34,10 @@ extern "C" {
  * pipeline's words). 7: images of a kernel in float formats (a format in
  * a kind's upper bits, f3d_wgpu_texture_create_as), dispatches over the
  * drawing half's views (f3d_wgpu_pass_dispatch_views), query sets and the
- * passes that write timestamps into them, and multi-draw-indirect. */
-#define F3D_WGPU_ABI_VERSION 7
+ * passes that write timestamps into them, and multi-draw-indirect. 8: a
+ * surface over a window's native handle, configured and presented
+ * (f3d_wgpu_surface_*), the last section of this file. */
+#define F3D_WGPU_ABI_VERSION 8
 
 typedef struct F3dWgpu F3dWgpu;
 typedef struct F3dWgpuBuffer F3dWgpuBuffer;
@@ -429,6 +431,50 @@ F3D_WGPU_EXPORT void f3d_wgpu_encoder_copy_image_to_buffer(
 /* Submits what was recorded and frees the encoder; 1 when nothing in it
  * failed validation, the reason kept for f3d_wgpu_take_error otherwise. */
 F3D_WGPU_EXPORT int f3d_wgpu_encoder_submit(F3dWgpuEncoder *encoder);
+
+/* ------------------------------------------------------------------------
+ * Surfaces (ABI 8): a window's drawable, made from the handle its
+ * windowing system gives, configured to a size and presented a frame at a
+ * time.
+ * ---------------------------------------------------------------------- */
+
+typedef struct F3dWgpuSurface F3dWgpuSurface;
+
+/* What a window's native handle is, and what f3d_wgpu_surface_create's
+ * [display] and [window] are for each. */
+enum {
+  F3D_WGPU_WINDOW_METAL_LAYER = 1, /* window: a CAMetalLayer *; display unused */
+  F3D_WGPU_WINDOW_XLIB = 2,        /* display: a Display *; window: an X Window */
+  F3D_WGPU_WINDOW_WAYLAND = 3,     /* display: a wl_display *; window: a wl_surface * */
+  F3D_WGPU_WINDOW_WIN32 = 4,       /* display: the HINSTANCE; window: the HWND */
+};
+
+/* A surface over a window of [kind], an F3D_WGPU_WINDOW_*, on [gpu]'s
+ * instance; NULL, with the reason kept for f3d_wgpu_take_error, when wgpu
+ * cannot make one there (a kind this platform's wgpu-native was built
+ * without, a handle it refuses). */
+F3D_WGPU_EXPORT F3dWgpuSurface *f3d_wgpu_surface_create(F3dWgpu *gpu, uint32_t kind,
+                                                        void *display, uint64_t window);
+
+/* Configures [surface] to [width] × [height] pixels, waiting for the
+ * display's refresh when [vsync] is set and presenting as soon as it can
+ * otherwise (mailbox, then immediate, where the surface has them). Called
+ * again after the window was resized. Returns the WGPUTextureFormat the
+ * surface's textures are in, a format without sRGB encoding where there is
+ * one, so the bytes a frame holds are the bytes shown; nought, with the
+ * reason kept for f3d_wgpu_take_error, when it cannot be configured. */
+F3D_WGPU_EXPORT uint32_t f3d_wgpu_surface_configure(F3dWgpuSurface *surface, uint32_t width,
+                                                    uint32_t height, int vsync);
+
+/* Draws level nought, layer nought of [image], a colour image any filtering
+ * sampler reads, stretched over the surface's next texture, and presents
+ * it. 1 when it was presented; 0 when the surface had no texture to give
+ * this time (the window hidden, the display slow, or the surface outdated,
+ * which the next present configures again at the size it had); -1, with
+ * the reason kept for f3d_wgpu_take_error, when the draw failed. */
+F3D_WGPU_EXPORT int f3d_wgpu_surface_present(F3dWgpuSurface *surface, F3dWgpuImage *image);
+
+F3D_WGPU_EXPORT void f3d_wgpu_surface_release(F3dWgpuSurface *surface);
 
 #ifdef __cplusplus
 }

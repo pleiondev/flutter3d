@@ -1,5 +1,5 @@
-// Compiles the sidecar's C surface in `csrc/` (compute, and drawing since
-// 1.0.0-rc.3) into the code asset
+// Compiles the sidecar's C surface in `csrc/` (compute, drawing since
+// 1.0.0-rc.3, and a window's surface since 1.0.0-rc.4) into the code asset
 // `lib/src/wgpu_bindings.dart` binds, with wgpu-native linked in.
 //
 // wgpu-native is the pinned release `tool/hook/wgpu_native.dart` fetches,
@@ -54,7 +54,11 @@ void main(List<String> args) async {
     await CBuilder.library(
       name: 'f3d_wgpu',
       assetName: 'src/wgpu_bindings.dart',
-      sources: const <String>['csrc/f3d_wgpu.c', 'csrc/f3d_wgpu_draw.c'],
+      sources: const <String>[
+        'csrc/f3d_wgpu.c',
+        'csrc/f3d_wgpu_draw.c',
+        'csrc/f3d_wgpu_surface.c',
+      ],
       includes: <String>['csrc', '${linked.path}/include'],
       defines: <String, String?>{
         if (multiview != null) 'F3D_WGPU_MULTIVIEW': '1',

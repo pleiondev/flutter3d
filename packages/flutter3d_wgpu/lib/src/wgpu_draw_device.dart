@@ -71,6 +71,7 @@ import 'wgpu_formats.dart';
 import 'wgpu_kernels.dart';
 import 'wgpu_open.dart';
 import 'wgpu_static_bindings.dart';
+import 'wgpu_surface.dart';
 import 'wgsl_material_blocks.dart';
 import 'wgsl_multiview.dart';
 
@@ -300,7 +301,12 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
 
   @override
   late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
-    WgpuAdapterExtension(() => adapterInfo, _metalTextureOf, draws: true),
+    WgpuAdapterExtension(
+      () => adapterInfo,
+      _metalTextureOf,
+      draws: true,
+      surfaceOf: createSurface,
+    ),
     if (_passedOver.isNotEmpty) AdaptersPassedOver(_passedOver),
   ];
 
@@ -2182,9 +2188,75 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
 
   // ------------------------------------------------------------------ end
 
+  // ------------------------------------------------------------- surfaces
+
+  final Set<_WgpuSurface> _surfaces = <_WgpuSurface>{};
+
+  /// A surface over [window] that this device's frames are presented to,
+  /// configured to [width] by [height] pixels — since 1.0.0-rc.4. Reached
+  /// through any wrapper as `WgpuAdapterExtension.createSurface`.
+  ///
+  /// Throws [DeviceUnavailableException] saying why when wgpu makes no
+  /// surface for [window], and a [DeviceResourceException] when it cannot
+  /// be configured to that size.
+  WgpuSurface createSurface(
+    WgpuWindowHandle window, {
+    required int width,
+    required int height,
+    bool usesVsync = true,
+  }) {
+    final (kind, display, handle) = switch (window) {
+      WgpuMetalLayer(:final layer) => (d.wgpuWindowMetalLayer, 0, layer),
+      WgpuXlibWindow(:final display, :final window) => (
+        d.wgpuWindowXlib,
+        display,
+        window,
+      ),
+      WgpuWaylandSurface(:final display, :final surface) => (
+        d.wgpuWindowWayland,
+        display,
+        surface,
+      ),
+      WgpuWin32Window(:final hinstance, :final hwnd) => (
+        d.wgpuWindowWin32,
+        hinstance,
+        hwnd,
+      ),
+      _ => throw DeviceUnavailableException(
+        'wgpu cannot show frames in a window of kind '
+        '${window.runtimeType}: this build knows none',
+        backend: wgpuDrawingBackendName,
+      ),
+    };
+    final pointer = d.f3d_wgpu_surface_create(
+      _live,
+      kind,
+      Pointer<Void>.fromAddress(display),
+      handle,
+    );
+    if (pointer == nullptr) {
+      throw DeviceUnavailableException(
+        'wgpu cannot show frames in this window: ${_takeError()}',
+        backend: wgpuDrawingBackendName,
+      );
+    }
+    final surface = _WgpuSurface(this, pointer, usesVsync: usesVsync);
+    _surfaces.add(surface);
+    try {
+      surface.resize(width, height);
+    } on Object {
+      surface.dispose();
+      rethrow;
+    }
+    return surface;
+  }
+
   @override
   void dispose() {
     if (_gpu == nullptr) return;
+    for (final surface in _surfaces.toList()) {
+      surface.dispose();
+    }
     _dropBindGroups();
     for (final sampler in _samplers.values) {
       d.f3d_wgpu_sampler_release(sampler);
@@ -2217,6 +2289,93 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
       ),
     );
     unawaited(_lost.close());
+  }
+}
+
+/// A window's drawable on [WgpuDevice]: see [WgpuSurface].
+final class _WgpuSurface implements WgpuSurface {
+  _WgpuSurface(this._device, this._pointer, {required this.usesVsync});
+
+  final WgpuDevice _device;
+  Pointer<d.F3dWgpuSurface> _pointer;
+
+  @override
+  final bool usesVsync;
+
+  @override
+  int width = 0;
+
+  @override
+  int height = 0;
+
+  /// Set until the surface is first configured.
+  bool _stale = true;
+
+  Pointer<d.F3dWgpuSurface> get _live {
+    if (_pointer == nullptr) {
+      throw StateError('the wgpu surface was disposed');
+    }
+    return _pointer;
+  }
+
+  @override
+  void resize(int width, int height) {
+    if (width < 1 || height < 1) {
+      throw ArgumentError.value(
+        '${width}x$height',
+        'size',
+        'a surface is at least a pixel a side',
+      );
+    }
+    if (!_stale && width == this.width && height == this.height) return;
+    final format = d.f3d_wgpu_surface_configure(
+      _live,
+      width,
+      height,
+      usesVsync ? 1 : 0,
+    );
+    if (format == 0) {
+      throw _device._refuseResource('configureSurface', _device._takeError());
+    }
+    this.width = width;
+    this.height = height;
+    _stale = false;
+  }
+
+  @override
+  bool present(TextureHandle frame) {
+    final surface = _live;
+    final image = frame.backend;
+    if (image is! _Image || !_device._images.contains(image)) {
+      throw ArgumentError.value(
+        frame,
+        'frame',
+        'is not a texture of the device this surface shows',
+      );
+    }
+    if (!frame.usage.contains(TextureUsage.sampled) ||
+        frame.sampleCount != 1 ||
+        image.isDepth) {
+      throw ArgumentError.value(
+        frame,
+        'frame',
+        'is drawn onto the window by sampling it: a single-sample colour '
+            'texture made with TextureUsage.sampled',
+      );
+    }
+    final shown = d.f3d_wgpu_surface_present(surface, image.pointer);
+    if (shown < 0) {
+      throw _device._refuseResource('present', _device._takeError());
+    }
+    return shown == 1;
+  }
+
+  @override
+  void dispose() {
+    if (_pointer == nullptr) return;
+    d.f3d_wgpu_surface_release(_pointer);
+    _pointer = nullptr;
+    _device._surfaces.remove(this);
   }
 }
 
