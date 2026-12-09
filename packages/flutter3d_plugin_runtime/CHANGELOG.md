@@ -1,8 +1,11 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
   this release.
+
+## 1.0.0-rc.3
+
 - **The engine's data-plugin sections keep their 1.0 names.**
   `DataSections.engineSectionNames` freezes the eleven bare names, and a
   section the engine adds later is `f3d.<name>` (`enginePrefix`), so it

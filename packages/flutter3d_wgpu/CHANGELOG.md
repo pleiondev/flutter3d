@@ -1,4 +1,4 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **The drawing device has what wgpu has (1.0.0-rc.4).** Occlusion
   queries (`createQuerySet(QueryType.occlusion)`, `beginOcclusionQuery`),
@@ -30,6 +30,9 @@
   refuse with a `DeviceUnavailableException` that says why. The C surface
   is ABI 8 (`f3d_wgpu_surface_*`, `csrc/f3d_wgpu_surface.c`). Only the
   Metal layer has been drawn into so far: `flutter3d_window` on macOS.
+
+## 1.0.0-rc.3
+
 - **The multiview build draws both eyes in one pass on a GPU.** Its first
   run on Metal found the device granted multiview with a view count of
   nought, as wgpu leaves a limit not asked for at its default: every

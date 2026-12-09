@@ -1,3 +1,9 @@
+## 1.0.0-rc.4
+
+- **The migration diagnostics carry the 1.0.0-rc.4 table.**
+  `game-CloudFetch-open` and `game-CloudPut-open` point a `switch` over
+  `flutter3d_game`'s `CloudFetch` or `CloudPut` at the wildcard it now needs.
+
 ## 1.0.0-rc.3
 
 **Two rules no longer crash the analysis server.** `flutter3d_migrate`

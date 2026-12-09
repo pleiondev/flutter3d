@@ -1,10 +1,13 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **Breaking: `TextureType.values` grows by `texture2DArray`**,
   flutter_gpu's value from Flutter 3.50, at the end of the list; every type
   before keeps its name, and a handle still says an array with
   `TextureDimension.d2Array`. The set is open, so a switch over it already
   has a default; a copy of the list adds it.
+
+## 1.0.0-rc.3
+
 - **Breaking: `DeviceFeature.values` grows by three features.**
   `fragmentDepth`, `bindingSets` and `multiviewMultisample` join the end
   of the list, and every feature before keeps its name. The set is open,

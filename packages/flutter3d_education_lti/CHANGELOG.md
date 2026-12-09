@@ -1,3 +1,8 @@
+## 1.0.0-rc.4
+
+**Nothing in this package changed since 1.0.0-rc.3.** This version
+goes up with the rest of the engine.
+
 ## 1.0.0-rc.3
 
 - **A lesson's answers reach the gradebook in one line.**

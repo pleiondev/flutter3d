@@ -1,4 +1,4 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **A stage of the WebGPU section names its storage (1.0.0-rc.4).**
   `WebGpuStage.storage` lists `WebGpuStorage` bindings — a storage buffer
@@ -16,6 +16,9 @@
   window of its own has no Flutter to resolve. `flutter3d_webgpu`'s
   generator writes it here now, byte for byte the table it wrote there, and
   `flutter3d_webgpu/engine_shaders.dart` exports it under the same name.
+
+## 1.0.0-rc.3
+
 - **`SampleLight` reads a point light's radius**, from the cone a point has
   no use for: the specular direction is the sphere's point nearest the
   mirror, and `LightSample.spread` says how far the lobe widens, which

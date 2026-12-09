@@ -1,3 +1,8 @@
+## 1.0.0-rc.4
+
+**Nothing in this package changed since 1.0.0-rc.3.** This version
+goes up with the rest of the engine.
+
 ## 1.0.0-rc.3
 
 - **The hot reload says what the game's assets refused.** After a reload

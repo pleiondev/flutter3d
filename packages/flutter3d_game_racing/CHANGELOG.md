@@ -1,8 +1,11 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
   this release.
+
+## 1.0.0-rc.3
+
 - **`VehicleInput.applyHand` and `brakeToStop`**: a car whose driver has gone
   brakes to a stop the same way on every machine.
 

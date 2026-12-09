@@ -1,8 +1,11 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
   this release.
+
+## 1.0.0-rc.3
+
 - **A picture cut into panes wears its frames.** `PaneFrames` draws over
   the picture the line between panes, an edge round the active one and
   each pane's name in its corner, tappable through `onLabelTap`. The panes

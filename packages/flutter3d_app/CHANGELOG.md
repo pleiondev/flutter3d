@@ -1,8 +1,11 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
   this release.
+
+## 1.0.0-rc.3
+
 - **A level's colliders are one setting away.** A level loaded with a
   renderer (`LevelLoader.load(renderer:)`, `build(renderer:)`) attaches a
   `CollisionOverlay` to it, which draws the colliders and the last step's

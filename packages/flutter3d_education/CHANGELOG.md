@@ -1,8 +1,11 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
   this release.
+
+## 1.0.0-rc.3
+
 - **A lesson asks its questions and remembers the answers.**
   `CheckSession` holds the `check` questions of an experiment
   (`forExperiment`) or a lesson level (`forLesson`) as one student answers

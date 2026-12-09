@@ -1,8 +1,11 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
   this release.
+
+## 1.0.0-rc.3
+
 - **A pad can rumble.** `Gamepad.rumble(PadRumble(strong:, weak:,
   duration:))` runs the controller's two motors, or stops them for
   `PadRumble.stop`, and answers whether the platform took it: Android

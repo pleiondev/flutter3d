@@ -1,17 +1,19 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
   this release.
-**Since 1.0.0-rc.2 only the way this package is numbered moved;** its
-API is as it was.
-
 - **Numbered after Flame from 1.0.0.** This package goes out as a candidate
   with the engine up to 1.0.0; after it its major follows Flame's (Flame 2.0
   brings 2.0.0 of it, the engine stays) and its minor and patch follow its
   own changes. It asks for its flutter3d siblings with a caret on their
-  major (`^1.0.0-rc.3`) instead of within their minor, so every 1.x of the
+  major (`^1.0.0-rc.4`) instead of within their minor, so every 1.x of the
   engine resolves under it. README, "Versions", says what is promised.
+
+## 1.0.0-rc.3
+
+**Nothing in this package changed since 1.0.0-rc.2.** This version
+goes up with the rest of the engine.
 
 ## 1.0.0-rc.2
 

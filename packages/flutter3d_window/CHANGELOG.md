@@ -1,4 +1,4 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **A scene in a window of its own, in plain Dart.** `runWindowed` opens a
   window, the wgpu drawing device, the renderer, a fixed-step `EngineLoop`

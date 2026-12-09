@@ -1,9 +1,12 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **A material that declares a block or a texture its stages never read
   builds again.** Flutter 3.50, the floor, skips binding a resource the
   Metal compile dropped (flutter/flutter#190040), so `compileMaterial` no
   longer compiles each stage once more for Metal to refuse one.
+
+## 1.0.0-rc.3
+
 - **A material that declares a block or a texture its stages never read
   fails its build.** Flutter 3.47 crashes inside the Metal driver when
   flutter_gpu binds a resource the compiler dropped

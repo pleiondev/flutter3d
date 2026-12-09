@@ -1,4 +1,4 @@
-## 1.0.0-rc.3
+## 1.0.0-rc.4
 
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
@@ -10,6 +10,9 @@
   importing `engine_shaders.dart` compiles and runs unchanged, and every
   stage in it is the same; what moved is the declaring library, which a
   tool reading declarations sees.
+
+## 1.0.0-rc.3
+
 - **The engine table carries `EyeDome` and `Point`**, regenerated from
   the bundle.
 - **Breaking: `WebGpuSectionStages` and `decodeWebGpuSection` are
