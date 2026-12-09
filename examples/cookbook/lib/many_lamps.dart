@@ -1,9 +1,9 @@
-// An example's frame code, not a fixed step.
-// ignore_for_file: flutter3d_lints/step_uses_portable_math
-
 /// Sixty lamps, eight lights: every lamp glows, and the eight nearest the
 /// camera light the room, moved to new lamps as the camera moves.
 library;
+
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
 
 import 'dart:math' as math;
 
