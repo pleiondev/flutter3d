@@ -146,4 +146,94 @@ void main() {
     window.handleGamepads(<GamepadState>[_pad(rightX: 1.0)], 0.5);
     expect(input.lookDelta.x, closeTo(window.stickLook * 0.5, 1e-9));
   });
+
+  test('the standard layout is GLFW\'s, index for index', () {
+    // Mutation: renumber a button or an axis, and a pad's A reads as
+    // another button, or its triggers as a stick. GLFW 3.4's glfw3.h,
+    // GLFW_GAMEPAD_BUTTON_* and GLFW_GAMEPAD_AXIS_*.
+    expect(<int>[
+      WindowGamepadButton.a,
+      WindowGamepadButton.b,
+      WindowGamepadButton.x,
+      WindowGamepadButton.y,
+      WindowGamepadButton.leftBumper,
+      WindowGamepadButton.rightBumper,
+      WindowGamepadButton.back,
+      WindowGamepadButton.start,
+      WindowGamepadButton.guide,
+      WindowGamepadButton.leftThumb,
+      WindowGamepadButton.rightThumb,
+      WindowGamepadButton.dpadUp,
+      WindowGamepadButton.dpadRight,
+      WindowGamepadButton.dpadDown,
+      WindowGamepadButton.dpadLeft,
+    ], List<int>.generate(15, (i) => i));
+    expect(<int>[
+      WindowGamepadAxis.leftX,
+      WindowGamepadAxis.leftY,
+      WindowGamepadAxis.rightX,
+      WindowGamepadAxis.rightY,
+      WindowGamepadAxis.leftTrigger,
+      WindowGamepadAxis.rightTrigger,
+    ], List<int>.generate(6, (i) => i));
+  });
+
+  test('triggers, the d-pad and unbound buttons do nothing by default', () {
+    // Mutation: read a trigger as a stick, or bind every button, and a
+    // pad at rest with its triggers pulled walks or jumps.
+    final pad = GamepadState(
+      slot: 0,
+      axes: const <double>[0.0, 0.0, 0.0, 0.0, 1.0, 1.0],
+      buttons: <bool>[
+        for (var b = 0; b < 15; b++)
+          b != WindowGamepadButton.a &&
+              b != WindowGamepadButton.x &&
+              b != WindowGamepadButton.leftThumb,
+      ],
+    );
+    window.handleGamepads(<GamepadState>[pad], 0.016);
+    expect(input.moveAxis.length, 0.0);
+    expect(input.lookDelta.length, 0.0);
+    expect(input.heldNow, isEmpty);
+  });
+
+  test('a pad\'s buttons bind as a game asks, in place of the defaults', () {
+    // Mutation: merge the game's buttons into the defaults, or ignore
+    // them, and a game cannot move jump off A.
+    final bound = WindowInput(
+      input,
+      gamepadButtons: const <int, GameAction>{
+        WindowGamepadButton.rightBumper: GameAction.sprint,
+      },
+    );
+    bound.handleGamepads(<GamepadState>[
+      _pad(down: <int>{WindowGamepadButton.a, WindowGamepadButton.rightBumper}),
+    ], 0.016);
+    expect(input.held(GameAction.sprint), isTrue);
+    expect(input.held(GameAction.jump), isFalse);
+  });
+
+  test('the first pad off rest walks, and a second does not add to it', () {
+    // Mutation: sum the pads, or let the last one win, and two pads
+    // connected walk at twice the speed or the idle one stops the walker.
+    window.handleGamepads(<GamepadState>[
+      _pad(),
+      _pad(slot: 1, leftX: 1.0),
+      _pad(slot: 2, leftX: -1.0),
+    ], 0.016);
+    expect(input.moveAxis.x, closeTo(1.0, 1e-9));
+    expect(input.moveAxis.y, 0.0);
+  });
+
+  test('a button past the pad\'s own is not down', () {
+    // Mutation: index the list unchecked, and a pad reporting fewer
+    // buttons throws in the middle of a frame.
+    final pad = GamepadState(
+      slot: 0,
+      axes: const <double>[0.0, 0.0, 0.0, 0.0, -1.0, -1.0],
+      buttons: const <bool>[true],
+    );
+    expect(pad.isDown(WindowGamepadButton.a), isTrue);
+    expect(pad.isDown(WindowGamepadButton.dpadLeft), isFalse);
+  });
 }

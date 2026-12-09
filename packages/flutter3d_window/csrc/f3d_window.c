@@ -22,6 +22,7 @@
 #include <objc/runtime.h>
 #include <pthread.h>
 #include <signal.h>
+#include <time.h>
 #endif
 
 /* Events a window keeps between polls; past it the newest are dropped,
@@ -34,6 +35,8 @@ struct F3dWindow {
   uint32_t head;
   uint32_t count;
   void *layer;
+  /* Polls left in which a window not yet seen is brought forward again. */
+  int raising;
 };
 
 static char last_error[512];
@@ -56,11 +59,20 @@ static void say(char *out, uint32_t capacity, const char *what) {
  * The main thread, on macOS.
  *
  * The Dart VM's main thread waits on a condition while the main isolate
- * runs on a pool thread. A signal sent to it runs the handler below there:
- * the handler takes jobs from a one-slot mailbox until it is told to stop,
- * then returns, and the wait it interrupted carries on as if it had woken
- * spuriously. Nothing it waits for is held while it runs: a thread waiting
- * on a condition has let go of its mutex.
+ * runs on a pool thread (Dart_RunLoop, under dart run, dart test and a
+ * compiled executable alike). A SIGUSR2 sent to it runs the handler below
+ * there: the handler takes jobs from a one-slot mailbox until it is told to
+ * stop, then returns, and the wait it interrupted carries on as if it had
+ * woken spuriously. Nothing it waits for is held while it runs: a thread
+ * waiting on a condition has let go of its mutex, and the handler blocks
+ * every signal, SIGUSR2 too, until it returns.
+ *
+ * The handler is SIGUSR2's only while the main thread is borrowed. A
+ * SIGUSR2 sent to the process meanwhile lands on another thread, as the
+ * main one blocks it: it is passed to the handler there was before, and
+ * dropped where there was none, rather than ending the process as the
+ * default would. A main thread that does not answer in a few seconds is
+ * not waiting where it can be borrowed: the start is refused, saying so.
  * ------------------------------------------------------------------- */
 
 typedef void (*Job)(void *);
@@ -69,6 +81,9 @@ typedef void (*Job)(void *);
 extern void *objc_autoreleasePoolPush(void);
 extern void objc_autoreleasePoolPop(void *pool);
 
+/* How long the main thread has to answer the signal. */
+#define ANSWER_SECONDS 5
+
 static pthread_mutex_t mailbox = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t changed = PTHREAD_COND_INITIALIZER;
 static Job pending;
@@ -76,20 +91,34 @@ static void *pending_arguments;
 static int job_done;
 static int stop;
 static int serving;
-static int served_on_main;
-/* Set by the handler once it knows which thread it is on. */
+/* Set by the handler once it runs on the main thread. */
 static int answered;
 static int borrowed;
+/* Whether serve is SIGUSR2's handler, and the one it took over from. */
+static int installed;
 static struct sigaction previous_handler;
 
-static void serve(int signal_number) {
-  (void)signal_number;
+/* A SIGUSR2 that is not the borrowing's, to the handler before serve. */
+static void pass_on(int signal_number, siginfo_t *info, void *context) {
+  if (previous_handler.sa_flags & SA_SIGINFO) {
+    if (previous_handler.sa_sigaction != NULL) {
+      previous_handler.sa_sigaction(signal_number, info, context);
+    }
+  } else if (previous_handler.sa_handler != SIG_DFL && previous_handler.sa_handler != SIG_IGN) {
+    previous_handler.sa_handler(signal_number);
+  }
+}
+
+static void serve(int signal_number, siginfo_t *info, void *context) {
+  if (!pthread_main_np()) {
+    pass_on(signal_number, info, context);
+    return;
+  }
   pthread_mutex_lock(&mailbox);
-  served_on_main = pthread_main_np();
   serving = 1;
   answered = 1;
   pthread_cond_broadcast(&changed);
-  while (served_on_main && !stop) {
+  while (!stop) {
     if (pending == NULL) {
       pthread_cond_wait(&changed, &mailbox);
       continue;
@@ -125,6 +154,12 @@ static pthread_t main_thread(void) {
   return first;
 }
 
+static void uninstall(void) {
+  if (!installed) return;
+  sigaction(SIGUSR2, &previous_handler, NULL);
+  installed = 0;
+}
+
 static int borrow_main(char *error, uint32_t capacity) {
   if (borrowed) return 1;
   if (pthread_main_np()) {
@@ -136,33 +171,46 @@ static int borrow_main(char *error, uint32_t capacity) {
     snprintf(error, capacity, "the process's main thread could not be found");
     return 0;
   }
-  struct sigaction handler;
-  memset(&handler, 0, sizeof handler);
-  handler.sa_handler = serve;
-  sigfillset(&handler.sa_mask);
-  if (sigaction(SIGUSR2, &handler, &previous_handler) != 0) {
-    snprintf(error, capacity, "the main thread's signal could not be handled");
-    return 0;
+  if (!installed) {
+    struct sigaction handler;
+    memset(&handler, 0, sizeof handler);
+    handler.sa_sigaction = serve;
+    handler.sa_flags = SA_SIGINFO;
+    sigfillset(&handler.sa_mask);
+    if (sigaction(SIGUSR2, &handler, &previous_handler) != 0) {
+      snprintf(error, capacity, "the main thread's signal could not be handled");
+      return 0;
+    }
+    installed = 1;
   }
   pthread_mutex_lock(&mailbox);
   stop = 0;
   answered = 0;
-  served_on_main = 0;
   pthread_mutex_unlock(&mailbox);
   if (pthread_kill(target, SIGUSR2) != 0) {
-    sigaction(SIGUSR2, &previous_handler, NULL);
+    uninstall();
     snprintf(error, capacity, "the main thread could not be signalled");
     return 0;
   }
+  struct timespec deadline;
+  clock_gettime(CLOCK_REALTIME, &deadline);
+  deadline.tv_sec += ANSWER_SECONDS;
   pthread_mutex_lock(&mailbox);
-  while (!answered) pthread_cond_wait(&changed, &mailbox);
-  const int ok = served_on_main;
+  int waited = 0;
+  while (!answered && waited == 0) waited = pthread_cond_timedwait(&changed, &mailbox, &deadline);
+  const int ok = answered;
+  /* A signal still pending when it lands finds the borrowing over. */
+  if (!ok) stop = 1;
   pthread_mutex_unlock(&mailbox);
   if (!ok) {
-    sigaction(SIGUSR2, &previous_handler, NULL);
+    /* Left installed: the signal may yet land, and the default would end
+     * the process. */
     snprintf(error, capacity,
-             "the thread signalled was not the main thread, which AppKit "
-             "needs for a window");
+             "the main thread did not answer in %d s: AppKit makes windows "
+             "on it alone, and this program's is not waiting where the "
+             "library can borrow it (it blocks SIGUSR2, or is not the "
+             "Dart VM's)",
+             ANSWER_SECONDS);
     return 0;
   }
   borrowed = 1;
@@ -181,7 +229,7 @@ static void give_back_main(void) {
   pthread_cond_broadcast(&changed);
   while (serving) pthread_cond_wait(&changed, &mailbox);
   pthread_mutex_unlock(&mailbox);
-  sigaction(SIGUSR2, &previous_handler, NULL);
+  uninstall();
 }
 
 static void on_main(Job job, void *arguments) {
@@ -219,6 +267,68 @@ static double send_returning_double(id target, const char *selector) {
   return ((double (*)(id, SEL))objc_msgSend)(target, sel_registerName(selector));
 }
 
+static unsigned long send_returning_unsigned(id target, const char *selector) {
+  return ((unsigned long (*)(id, SEL))objc_msgSend)(target, sel_registerName(selector));
+}
+
+static BOOL responds_to(id target, const char *selector) {
+  return ((BOOL (*)(id, SEL, SEL))objc_msgSend)(target, sel_registerName("respondsToSelector:"),
+                                                sel_registerName(selector));
+}
+
+/* Brings a new window up where it is seen. A program started from a
+ * terminal is the terminal's child, not an application the user opened:
+ * GLFW makes it a regular one and glfwFocusWindow asks AppKit to activate
+ * it, but since macOS 14 activation is cooperative and the terminal, which
+ * is active, never yields, so the ask is ignored and the window opens
+ * behind the terminal's — wholly covered, and so never given a drawable.
+ * orderFrontRegardless puts it above every other application's windows
+ * whether or not the activation took, and settle_forward keeps it there
+ * past the activation; the window then draws, and where the activation
+ * was refused a click makes it key. */
+static void bring_forward(GLFWwindow *glfw) {
+  id window = glfwGetCocoaWindow(glfw);
+  if (window == NULL) return;
+  id app = send((id)objc_getClass("NSApplication"), "sharedApplication");
+  if (app != NULL) {
+    if (responds_to(app, "activate")) {
+      send(app, "activate");
+    } else {
+      send_bool(app, "activateIgnoringOtherApps:", YES);
+    }
+  }
+  send_id(window, "makeKeyAndOrderFront:", NULL);
+  send(window, "orderFrontRegardless");
+}
+
+/* NSWindowOcclusionStateVisible: some of the window is on screen. */
+#define OCCLUSION_VISIBLE (1UL << 1)
+
+static int on_screen(GLFWwindow *glfw) {
+  id window = glfwGetCocoaWindow(glfw);
+  if (window == NULL) return 1;
+  return (send_returning_unsigned(window, "occlusionState") & OCCLUSION_VISIBLE) != 0;
+}
+
+/* The activation, when the system grants it, lands at a later turn of the
+ * event loop and orders the application's windows as they were before the
+ * window was brought forward, so behind the terminal again. Until the
+ * window has been seen once, every poll after the activation brings it
+ * forward again; a window seen, or the polls run out, is left where the
+ * user puts it. */
+static void settle_forward(F3dWindow *w) {
+  if (w->raising == 0) return;
+  w->raising--;
+  if (on_screen(w->glfw)) {
+    w->raising = 0;
+    return;
+  }
+  id app = send((id)objc_getClass("NSApplication"), "sharedApplication");
+  if (app == NULL || !((BOOL (*)(id, SEL))objc_msgSend)(app, sel_registerName("isActive"))) return;
+  id window = glfwGetCocoaWindow(w->glfw);
+  if (window != NULL) send(window, "orderFrontRegardless");
+}
+
 /* Backs the window's view with a CAMetalLayer, at the window's scale. */
 static void *metal_layer_for(GLFWwindow *glfw) {
   id window = glfwGetCocoaWindow(glfw);
@@ -250,6 +360,12 @@ static int borrow_main(char *error, uint32_t capacity) {
 static void give_back_main(void) {}
 static void on_main(Job job, void *arguments) { job(arguments); }
 static void rescale_layer(F3dWindow *w) { (void)w; }
+static void bring_forward(GLFWwindow *glfw) { (void)glfw; }
+static void settle_forward(F3dWindow *w) { (void)w; }
+static int on_screen(GLFWwindow *glfw) {
+  (void)glfw;
+  return 1;
+}
 #endif
 
 /* ------------------------------------------------------------ the queue */
@@ -389,6 +505,8 @@ static void create_job(void *p) {
   w->layer = metal_layer_for(glfw);
 #endif
   glfwFocusWindow(glfw);
+  bring_forward(glfw);
+  w->raising = 120;
   c->made = w;
 }
 
@@ -415,13 +533,13 @@ void f3d_window_destroy(F3dWindow *window) {
   if (window != NULL) on_main(destroy_job, window);
 }
 
-static void poll_job(void *unused) {
-  (void)unused;
+static void poll_job(void *p) {
   glfwPollEvents();
+  settle_forward((F3dWindow *)p);
 }
 
 uint32_t f3d_window_poll(F3dWindow *w, F3dWindowEvent *out, uint32_t capacity) {
-  on_main(poll_job, NULL);
+  on_main(poll_job, w);
   uint32_t n = 0;
   while (n < capacity && w->count > 0) {
     out[n++] = w->queue[w->head];
@@ -507,6 +625,35 @@ static void capture_job(void *p) {
 void f3d_window_set_cursor_captured(F3dWindow *window, int captured) {
   Flag f = {window, captured};
   on_main(capture_job, &f);
+}
+
+static void visible_job(void *p) {
+  Flag *f = (Flag *)p;
+  GLFWwindow *glfw = f->window->glfw;
+  f->value = glfwGetWindowAttrib(glfw, GLFW_VISIBLE) && !glfwGetWindowAttrib(glfw, GLFW_ICONIFIED) &&
+             on_screen(glfw);
+}
+
+int f3d_window_is_visible(F3dWindow *window) {
+  Flag f = {window, 1};
+  on_main(visible_job, &f);
+  return f.value;
+}
+
+typedef struct {
+  F3dWindow *window;
+  int32_t width;
+  int32_t height;
+} Resize;
+
+static void resize_job(void *p) {
+  Resize *r = (Resize *)p;
+  glfwSetWindowSize(r->window->glfw, r->width, r->height);
+}
+
+void f3d_window_set_size(F3dWindow *window, int32_t width, int32_t height) {
+  Resize r = {window, width, height};
+  on_main(resize_job, &r);
 }
 
 typedef struct {

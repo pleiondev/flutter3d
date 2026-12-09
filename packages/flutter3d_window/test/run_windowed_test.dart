@@ -45,6 +45,12 @@ final class _Window extends NativeWindow {
   int get framebufferHeight => 48;
 
   @override
+  bool get isVisible => true;
+
+  @override
+  void resize(int width, int height) {}
+
+  @override
   bool get isCloseRequested => false;
 
   @override

@@ -25,12 +25,14 @@ abstract base class NativeWindow
   abstract WgpuWindowHandle get handle
   abstract bool get isCloseRequested
   abstract bool get isCursorCaptured
+  abstract bool get isVisible
   abstract int get framebufferHeight
   abstract int get framebufferWidth
   abstract set isCursorCaptured(bool captured)
   abstract set title(String title)
   abstract void dispose()
   abstract void requestClose()
+  abstract void resize(int width, int height)
 
 final class WindowCloseEvent extends WindowEvent
   const WindowCloseEvent()

@@ -22,6 +22,18 @@
   the cursor is captured, a gamepad's left stick moves past a rescaled dead
   zone and its right stick turns the look by the frame's time. Losing
   focus lets go of what the window pressed, and only that.
+- **The window comes to the front and draws while it is seen.** A window
+  opened from a terminal is ordered above the other applications' windows,
+  again once the activation lands, so `--on-top` is no longer needed to
+  see it; while it is wholly covered or minimised (`NativeWindow.isVisible`)
+  the loop steps without drawing instead of waiting on the surface.
+  `NativeWindow.resize` resizes it as dragging its corner would.
+- **The borrowed main thread holds against a stray signal.** A SIGUSR2
+  sent to the process while a window is open is passed to the handler
+  before or dropped, instead of stopping the main thread serving; a main
+  thread that does not answer in five seconds is a refusal, not a hang.
+  Why the thread is borrowed, and what was weighed against it, is in the
+  README.
 - **No window, no GPU: a refusal that says why.** A build without GLFW (any
   target but macOS so far), a platform whose windowing will not start, or
   a window with no surface throws `WindowUnavailableException`; a machine

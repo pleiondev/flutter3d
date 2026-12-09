@@ -31,7 +31,7 @@ extern "C" {
 #endif
 
 /* Bumped whenever a signature here changes. */
-#define F3D_WINDOW_ABI_VERSION 1
+#define F3D_WINDOW_ABI_VERSION 2
 
 typedef struct F3dWindow F3dWindow;
 
@@ -92,7 +92,8 @@ enum {
 };
 
 /* A window of [width] × [height] screen coordinates titled [title], with no
- * client API (the GPU draws into its layer), shown and focused, with
+ * client API (the GPU draws into its layer), shown, brought in front of
+ * every other application's windows and focused where the system lets it, with
  * [flags], an F3D_WINDOW_* set; NULL with the reason in [error]. On macOS
  * its view is backed by a CAMetalLayer. */
 F3D_WINDOW_EXPORT F3dWindow *f3d_window_create(int32_t width, int32_t height, const char *title,
@@ -120,6 +121,16 @@ F3D_WINDOW_EXPORT void f3d_window_set_should_close(F3dWindow *window, int value)
 F3D_WINDOW_EXPORT void f3d_window_set_cursor_captured(F3dWindow *window, int captured);
 
 F3D_WINDOW_EXPORT void f3d_window_set_title(F3dWindow *window, const char *title);
+
+/* 1 when some of the window is on screen: shown, not minimised, and on
+ * macOS not wholly covered by other windows (its occlusion state), which is
+ * when the system gives its layer drawables; 0 otherwise. */
+F3D_WINDOW_EXPORT int f3d_window_is_visible(F3dWindow *window);
+
+/* Resizes the window's content area to [width] × [height] screen
+ * coordinates; the framebuffer's new size arrives as an
+ * F3D_WINDOW_EVENT_RESIZE at the next poll. */
+F3D_WINDOW_EXPORT void f3d_window_set_size(F3dWindow *window, int32_t width, int32_t height);
 
 /* The native handle a GPU surface is made over: an F3D_WINDOW_NATIVE_*,
  * with [display] and [handle] as f3d_wgpu.h's F3D_WGPU_WINDOW_* describe

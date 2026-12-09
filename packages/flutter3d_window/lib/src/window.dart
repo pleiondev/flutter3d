@@ -51,10 +51,10 @@ final class WindowSettings {
   final int height;
 
   /// Whether the window stays above every window that does not, focused or
-  /// not. A window wholly covered by others is not drawn at all (the
-  /// system says it is occluded), and a program started from a terminal is
-  /// not brought to the front on macOS, so one that must be seen — a demo,
-  /// a script taking its picture — asks for this.
+  /// not. A new window is brought in front of the others anyway; this keeps
+  /// it there when another is raised over it, as a window wholly covered
+  /// is not drawn (see [NativeWindow.isVisible]) — for a script that takes
+  /// the window's picture while the user works on.
   final bool isAlwaysOnTop;
 
   @override
@@ -113,6 +113,18 @@ abstract base class NativeWindow {
 
   /// The framebuffer's height in pixels.
   int get framebufferHeight;
+
+  /// Whether some of the window is on screen: shown, not minimised, and
+  /// not wholly covered by other windows. The system gives a window that
+  /// is not nothing to draw into, so the loop skips drawing while this is
+  /// false and goes on stepping.
+  bool get isVisible;
+
+  /// Resizes the window's content area to [width] by [height] screen
+  /// coordinates, as the user dragging its corner would: the
+  /// framebuffer's new size arrives as a [WindowResizeEvent] at the next
+  /// [poll].
+  void resize(int width, int height);
 
   /// Whether the user, or [requestClose], asked it to close.
   bool get isCloseRequested;

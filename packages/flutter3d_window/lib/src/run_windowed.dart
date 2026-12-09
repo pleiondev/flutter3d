@@ -200,7 +200,10 @@ Future<void> runWindowed({
       app.loop.frame(seconds);
       final frameWidth = shown.framebufferWidth;
       final frameHeight = shown.framebufferHeight;
-      if (frameWidth > 0 && frameHeight > 0) {
+      // A window wholly covered, or minimised, is given nothing to draw
+      // into: asking for it anyway would wait on the surface each frame.
+      final drawn = frameWidth > 0 && frameHeight > 0 && shown.isVisible;
+      if (drawn) {
         final frame = drawer.render(
           width: frameWidth,
           height: frameHeight,
@@ -211,11 +214,9 @@ Future<void> runWindowed({
         if (screen.present(frame.frame)) app._framesShown++;
       }
       // The rest of the program's work — timers, streams, futures — runs
-      // between frames; a minimised window waits here rather than spinning.
+      // between frames; a window not drawn waits here rather than spinning.
       await Future<void>.delayed(
-        frameWidth > 0 && frameHeight > 0
-            ? Duration.zero
-            : const Duration(milliseconds: 50),
+        drawn ? Duration.zero : const Duration(milliseconds: 50),
       );
     }
   } finally {

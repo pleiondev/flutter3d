@@ -7,8 +7,11 @@
 /// quit. A gamepad's sticks walk and look. The window's title counts the
 /// frames shown each second.
 ///
-/// `--seconds N` closes it after N seconds and `--on-top` keeps it above
-/// the other windows: how a script takes its picture.
+/// `--seconds N` closes it after N seconds and says on stdout how many
+/// frames were shown; `--resize WxH` resizes the window to W by H a second
+/// in, as dragging its corner would, and says how many were shown after;
+/// `--on-top` keeps it above the other windows once it is up: how a script
+/// takes its picture while the user works on.
 library;
 
 import 'dart:io';
@@ -41,6 +44,13 @@ Future<void> main(List<String> arguments) async {
   final seconds = at >= 0 && at + 1 < arguments.length
       ? double.tryParse(arguments[at + 1])
       : null;
+  final sized = arguments.indexOf('--resize');
+  final resizeTo = sized >= 0 && sized + 1 < arguments.length
+      ? switch (arguments[sized + 1].split('x').map(int.tryParse).toList()) {
+          [final int width, final int height] => (width, height),
+          _ => null,
+        }
+      : null;
   try {
     await runWindowed(
       window: WindowSettings(
@@ -51,7 +61,7 @@ Future<void> main(List<String> arguments) async {
         ...WindowInput.defaultKeys,
         WindowKey.of('C'): _sink,
       },
-      setup: (app) => _setUp(app, closeAfter: seconds),
+      setup: (app) => _setUp(app, closeAfter: seconds, resizeTo: resizeTo),
     );
   } on WindowUnavailableException catch (refused) {
     stderr.writeln('no window: ${refused.message}');
@@ -59,7 +69,7 @@ Future<void> main(List<String> arguments) async {
   }
 }
 
-void _setUp(WindowedApp app, {double? closeAfter}) {
+void _setUp(WindowedApp app, {double? closeAfter, (int, int)? resizeTo}) {
   final device = app.device;
   final floor = MeshNode(
     DeviceMesh.upload(
@@ -140,10 +150,30 @@ void _setUp(WindowedApp app, {double? closeAfter}) {
   var shown = 0;
   var clock = 0.0;
   var elapsed = 0.0;
+  int? shownAtResize;
   app.loop.addSystem('demo.title', LoopPhase.ui, (context) {
     clock += context.dt;
     elapsed += context.dt;
-    if (closeAfter != null && elapsed >= closeAfter) app.quit();
+    if (resizeTo case (final width, final height)
+        when shownAtResize == null && elapsed >= 1.0) {
+      shownAtResize = app.framesShown;
+      app.window.resize(width, height);
+    }
+    if (closeAfter != null &&
+        elapsed >= closeAfter &&
+        !app.window.isCloseRequested) {
+      final window = app.window;
+      final resized = switch (shownAtResize) {
+        final int at => ', ${app.framesShown - at} of them after the resize',
+        null => '',
+      };
+      stdout.writeln(
+        '${app.framesShown} frames shown in ${elapsed.toStringAsFixed(1)} s'
+        '$resized; framebuffer '
+        '${window.framebufferWidth}x${window.framebufferHeight}',
+      );
+      app.quit();
+    }
     if (clock < 1.0) return;
     app.window.title =
         'flutter3d — wgpu, no Flutter — ${app.framesShown - shown} fps';
