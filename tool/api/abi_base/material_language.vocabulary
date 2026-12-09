@@ -1,4 +1,4 @@
-# Recorded from v1.0.0-rc.3 (20683e103645) by `dart run api_snapshot:abi_base`.
+# Recorded from v1.0.0-rc.4 (f42e344c8651) by `dart run api_snapshot:abi_base`.
 # A language's vocabulary, one fact a line, each ending in the version
 # it arrived in; "<language> version <N>" is the newest this build
 # reads. Generated; a line new since the base recorded at the tag
