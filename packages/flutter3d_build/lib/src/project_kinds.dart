@@ -94,6 +94,8 @@ String sceneTest(String name) =>
 ///     flutter test
 library;
 
+// Material stays here while Flutter 3.47, which has no material_ui, is supported.
+// ignore: deprecated_member_use
 import '${_flutter}material.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
@@ -149,6 +151,8 @@ ${dependencyLine('flutter3d_app')}
 /// and the wheel itself, the sun, and a `Model3D`.
 library;
 
+// Material stays here while Flutter 3.47, which has no material_ui, is supported.
+// ignore: deprecated_member_use
 import '${_flutter}material.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
@@ -346,6 +350,8 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart' show KeyboardEvents;
 import 'package:flame/game.dart';
 import 'package:flame_flutter3d/flame_flutter3d.dart';
+// Material stays here while Flutter 3.47, which has no material_ui, is supported.
+// ignore: deprecated_member_use
 import '${_flutter}material.dart';
 import '${_flutter}services.dart';
 import 'package:flutter3d/flutter3d.dart';

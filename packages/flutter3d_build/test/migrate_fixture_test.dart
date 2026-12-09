@@ -13,6 +13,7 @@ library;
 import 'dart:io';
 
 import 'package:test/test.dart';
+import 'package:yaml/yaml.dart';
 
 import '../tool/corpus_errors.dart' show answeredByTodo;
 
@@ -56,9 +57,17 @@ void main() {
         final relative = file.path.substring(expected.path.length + 1);
         final got = File('${project.path}/$relative');
         expect(got.existsSync(), isTrue, reason: relative);
+        // A pubspec is held to what it says and not its order: where an
+        // added dependency lands is `dart fix`'s choice, and the SDK's
+        // changed it (3.47 appends, 3.50 leaves it to `migrate`, which puts
+        // it under the header). What is in it is the migration's.
         expect(
-          got.readAsStringSync(),
-          file.readAsStringSync(),
+          relative.endsWith('pubspec.yaml')
+              ? _entries(got.readAsStringSync())
+              : got.readAsStringSync(),
+          relative.endsWith('pubspec.yaml')
+              ? _entries(file.readAsStringSync())
+              : file.readAsStringSync(),
           reason: '$relative is not what the migration should leave',
         );
       }
@@ -129,3 +138,6 @@ String _overrides(Directory repo) {
   }
   return out.toString();
 }
+
+/// What [pubspec] holds, as YAML: each section's entries in any order.
+Object? _entries(String pubspec) => loadYaml(pubspec);

@@ -1,4 +1,4 @@
-// An example's frame code, not a fixed step.
+// A backend's texel arithmetic, not a fixed step.
 // ignore_for_file: flutter3d_lints/step_uses_portable_math
 
 import 'dart:math' as math;
