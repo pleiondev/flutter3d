@@ -29,10 +29,9 @@ void main() {
   }
 
   test('a program that hangs is killed and named, in its time', () async {
-    // Mutation: run it with Process.runSync again, and this test waits the
-    // whole minute of the script's sleep and then fails on the clock.
+    // Mutation: run it with Process.runSync again, and this test waits on
+    // the script's minute of sleep and fails on its own ten-second timeout.
     final hangs = script('hangs', 'sleep 60');
-    final watch = Stopwatch()..start();
     await expectLater(
       runExternalTool(
         hangs,
@@ -48,8 +47,7 @@ void main() {
         ),
       ),
     );
-    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
-  });
+  }, timeout: const Timeout(Duration(seconds: 10)));
 
   test('a program that fails says its code and its error', () async {
     final fails = script('fails', 'echo broken >&2; exit 3');

@@ -305,6 +305,13 @@ const Map<String, double> _budgets = <String, double>{
   'feature-edges': 0.01,
 };
 
+/// Scenes this set holds a picture of that Impeller does not yet: the cut
+/// caps and the eye-dome shading, recorded here and on WebGL at the merge
+/// (the sibling's `_provisional`). Nothing to compare them with until the
+/// Impeller set has them; then each leaves this set for [_budgets] at its
+/// measured share, and the check below says so.
+const Set<String> _provisional = <String>{'section-caps', 'eye-dome'};
+
 /// Scenes this set holds no picture of, and why the picture was refused.
 ///
 /// **This is not the sibling's `_provisional`, and the difference is the whole
@@ -374,7 +381,7 @@ void main() {
         .map((n) => n.substring(0, n.length - 4))
         .toSet();
     expect(
-      recorded.difference(_budgets.keys.toSet()),
+      recorded.difference(_budgets.keys.toSet()).difference(_provisional),
       isEmpty,
       reason:
           'recorded by golden_web.sh --backend=webgpu --update and not '
@@ -385,6 +392,20 @@ void main() {
       isEmpty,
       reason: 'a budget for a scene this backend has no reference for',
     );
+  });
+
+  test('a provisional scene waits for nothing but Impeller', () {
+    // Mutation: leave a name here after Impeller records it, and the scene
+    // is never compared.
+    for (final name in _provisional) {
+      expect(
+        File('${theirs.path}/$name.png').existsSync(),
+        isFalse,
+        reason:
+            'Impeller now has $name, so it is compared: take it out of '
+            '_provisional and give it a measured budget',
+      );
+    }
   });
 
   test('a refused scene has a reason and no picture', () {
