@@ -11,7 +11,7 @@ library;
 import 'dart:ffi';
 
 /// `F3D_WINDOW_ABI_VERSION` this file was written against.
-const int windowAbiVersion = 1;
+const int windowAbiVersion = 2;
 
 /// `F3D_WINDOW_EVENT_KEY`.
 const int eventKey = 1;
@@ -172,6 +172,18 @@ external void f3d_window_set_cursor_captured(
 external void f3d_window_set_title(
   Pointer<F3dWindow> window,
   Pointer<Uint8> title,
+);
+
+/// One when some of [window] is on screen.
+@Native<Int32 Function(Pointer<F3dWindow>)>()
+external int f3d_window_is_visible(Pointer<F3dWindow> window);
+
+/// Resizes [window]'s content area, in screen coordinates.
+@Native<Void Function(Pointer<F3dWindow>, Int32, Int32)>()
+external void f3d_window_set_size(
+  Pointer<F3dWindow> window,
+  int width,
+  int height,
 );
 
 /// The native handle's kind, with [display] and [handle].

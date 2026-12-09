@@ -234,6 +234,13 @@ final class _GlfwWindow extends NativeWindow {
   }
 
   @override
+  bool get isVisible => c.f3d_window_is_visible(_live) != 0;
+
+  @override
+  void resize(int width, int height) =>
+      c.f3d_window_set_size(_live, width, height);
+
+  @override
   bool get isCloseRequested => c.f3d_window_should_close(_live) != 0;
 
   @override
