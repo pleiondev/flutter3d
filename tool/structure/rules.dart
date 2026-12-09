@@ -297,6 +297,10 @@ List<Rule> get allRules => <Rule>[
   ),
   (name: 'every skill is named for its package', run: _skillNames),
   (
+    name: 'flutter3d_wgpu is described with the device that draws',
+    run: _wgpuDescribedAsItIs,
+  ),
+  (
     name: 'a package that says it runs on the web reaches no dart:io there',
     run: _webPackagesReachNoIo,
   ),
@@ -6268,6 +6272,75 @@ List<Finding> _skillNames() {
           ),
         );
       }
+    }
+  }
+  return found;
+}
+
+/// What the documents call `flutter3d_wgpu`, against what it holds.
+///
+/// **The package has drawn since 1.0.0-rc.3, and five places said it drew
+/// nothing.** Its own README's first line, the README's table of packages, the
+/// site's package page, AGENTS.md and ARCHITECTURE.md §7 each described the
+/// compute sidecar alone, while SUPPORT.md described the drawing device beside
+/// it, so whichever page a reader opened gave half the package. "Draws
+/// nothing" is still true of the sidecar; what was wrong is a description of
+/// the package that stopped there.
+///
+/// So while the package's library declares `WgpuDrawing`, the passage in each
+/// of those places that describes the package names it.
+///
+/// Mutation: put "The compute sidecar: a device that computes and draws
+/// nothing" back as the README's row for the package, and this names
+/// README.md.
+List<Finding> _wgpuDescribedAsItIs() {
+  final package = packages['flutter3d_wgpu'];
+  if (package == null) return const <Finding>[];
+  final library = File('${package.path}/lib/flutter3d_wgpu.dart');
+  if (!library.existsSync() ||
+      !library.readAsStringSync().contains('final class WgpuDrawing')) {
+    return const <Finding>[];
+  }
+  // Each place, whether its passages are lines (a table row) or paragraphs,
+  // and what marks the passage that describes the package: the first one
+  // matching is held to it.
+  final places = <(String, bool, RegExp)>[
+    ('packages/flutter3d_wgpu/README.md', false, RegExp('wgpu-native')),
+    ('README.md', true, RegExp(r'^\| \[`packages/flutter3d_wgpu`\]')),
+    ('AGENTS.md', true, RegExp(r'^\|.*(`_wgpu`|flutter3d_wgpu)')),
+    (
+      'site/content/reference/packages.md',
+      false,
+      RegExp(r'^### `flutter3d_wgpu`'),
+    ),
+    ('ARCHITECTURE.md', false, RegExp(r'implement it[\s\S]*`flutter3d_wgpu`')),
+  ];
+  final found = <Finding>[];
+  for (final (path, byLine, marks) in places) {
+    final file = File('${repositoryRoot.path}/$path');
+    if (!file.existsSync()) {
+      found.add(Finding(path, 'is not there'));
+      continue;
+    }
+    final text = file.readAsStringSync();
+    final passages = byLine ? text.split('\n') : text.split(RegExp(r'\n\s*\n'));
+    final passage = passages.where(marks.hasMatch).firstOrNull;
+    if (passage == null) {
+      found.add(
+        Finding(
+          path,
+          'no longer describes flutter3d_wgpu where this rule looks, so '
+          'nothing here can tell whether it is right',
+        ),
+      );
+    } else if (!passage.contains('WgpuDrawing')) {
+      found.add(
+        Finding(
+          path,
+          'describes flutter3d_wgpu without WgpuDrawing, the device in it '
+          'that draws (since 1.0.0-rc.3): "${_oneLine(passage).trim()}"',
+        ),
+      );
     }
   }
   return found;

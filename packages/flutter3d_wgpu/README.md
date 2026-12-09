@@ -1,6 +1,6 @@
 # flutter3d_wgpu
 
-The compute sidecar of flutter3d: a `GraphicsDevice` that computes and draws nothing, over [wgpu-native](https://github.com/gfx-rs/wgpu-native) through `dart:ffi`.
+wgpu-native for flutter3d, over [wgpu-native](https://github.com/gfx-rs/wgpu-native) through `dart:ffi`, as two devices. The compute sidecar (`WgpuSidecar`) is a `GraphicsDevice` that computes and draws nothing, beside a drawing device that has no compute. `WgpuDrawing`, since 1.0.0-rc.3, is a whole drawing device: the engine's WGSL on Direct3D 12, Vulkan or Metal, its frame shown by copy in a Flutter image (see [The device that draws](#the-device-that-draws)).
 
 A frame's compute step runs where the frame can run it. The device that draws comes first, when it has compute (WebGPU does; Impeller will when flutter_gpu has compute pipelines). This package is second: a GPU beside the drawing device, on every native target. The CPU is last, through `flutter3d_cpu`. The order is the hardware layer's (`FrameCompute` in `flutter3d_hardware`), and nothing above it chooses: a frame-graph `ComputeStep` in `flutter3d_core` is told where it landed.
 

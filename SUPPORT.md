@@ -58,8 +58,10 @@ A blank cell is a backend that cannot exist there: Impeller is not in the
 browser, and the browser APIs are not on a native platform.
 
 **The backends are packages.** Impeller is `flutter3d_impeller`, WebGL2 is
-`flutter3d_webgl`, WebGPU is `flutter3d_webgpu` and the software rasteriser is
-`flutter3d_cpu`. The engine names none of them (a structure rule holds that),
+`flutter3d_webgl`, WebGPU is `flutter3d_webgpu`, the software rasteriser is
+`flutter3d_cpu`, and wgpu-native is `flutter3d_wgpu`, which holds the compute
+sidecar and, since 1.0.0-rc.3, `WgpuDrawing`, the device that draws (below,
+under Linux and Windows). The engine names none of them (a structure rule holds that),
 and `flutter3d_conformance` runs one suite against each.
 
 What sits behind each level:

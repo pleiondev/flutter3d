@@ -15,7 +15,7 @@ laboratories built from both, and the tools that hold them together:
 | Where | What |
 |---|---|
 | `packages/flutter3d_hardware` | The hardware abstraction layer. Names no graphics API |
-| `packages/flutter3d_impeller`, `_webgl`, `_webgpu`, `_cpu` | The four drawing backends; `flutter3d_wgpu` is a compute-only one |
+| `packages/flutter3d_impeller`, `_webgl`, `_webgpu`, `_cpu`, `_wgpu` | The drawing backends; `flutter3d_wgpu` holds two devices, `WgpuDrawing`, which draws, and the compute sidecar, which only computes |
 | `packages/flutter3d_core`, `packages/flutter3d` | The renderer, scene and assets. Names no backend |
 | `packages/flutter3d_sim`, `flutter3d_physics`, `flutter3d_physics_native` | The fixed step, levels and actors; the Dart physics and the C core. No Flutter |
 | `packages/flutter3d_app`, `flutter3d_game` | Backend choice, the view, input, the run |

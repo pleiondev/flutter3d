@@ -402,7 +402,7 @@ and checks each list against the package's graph, so a debt paid moves to
 
 ### 3.4 Rules that are scanned, not remembered
 
-`tool/structure.dart` walks `packages/` and `apps/` and enforces 180 rules
+`tool/structure.dart` walks `packages/` and `apps/` and enforces 181 rules
 as the first step of CI. All but two read source text in under a second; the
 two snapshot rules run `tool/api` over every published package (its API, and
 the tools it offers agents — see §16), and CI asks for both again by name once
@@ -1634,12 +1634,14 @@ sampler.
 ## 7. The backend contract
 
 `flutter3d_hardware` is the interface a backend implements and the engine draws
-through. Five implement it, four that draw and one that only computes:
-`flutter3d_impeller` over `flutter_gpu`, `flutter3d_webgl` over WebGL2,
-`flutter3d_webgpu` over WebGPU, `flutter3d_cpu`, a software rasteriser with
-no GPU, no driver and no shading language under it, and `flutter3d_wgpu`,
-the compute sidecar over wgpu-native, which draws nothing and runs kernels
-beside a device that does.
+through. Five packages implement it: `flutter3d_impeller` over `flutter_gpu`,
+`flutter3d_webgl` over WebGL2, `flutter3d_webgpu` over WebGPU, `flutter3d_cpu`,
+a software rasteriser with no GPU, no driver and no shading language under it,
+and `flutter3d_wgpu` over wgpu-native, which holds two devices. Its compute
+sidecar draws nothing and runs kernels beside a device that does; `WgpuDrawing`,
+since 1.0.0-rc.3, draws the engine's WGSL on Vulkan, Direct3D 12 or Metal and
+shows its frame by copy, and `flutter3d_app` tries it first on Windows and
+after Impeller on Linux.
 
 The software one is not a toy. It gives an independently written reference set
 of golden images, and it is what lets rendering run in CI with no graphics card.
@@ -3727,7 +3729,7 @@ storage.
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
 | Unit tests | **17740 tests** across 66 packages and 17 applications |
-| Structure rules | 180, `dart run tool/structure.dart`, the first CI step |
+| Structure rules | 181, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
 ### 13.1 The published-enum boundary

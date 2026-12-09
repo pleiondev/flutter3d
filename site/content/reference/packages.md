@@ -62,8 +62,8 @@ Not a fallback. Two hardware backends agreeing proves less than it looks like: b
 
 It is how 130 golden scenes are checkable with no GPU in the room, and it is a dev dependency of every game because three shipped bugs would have been caught by rendering a single frame in a test. It stopped being *only* a dev dependency once `flutter3d_app` started reaching for it as the runtime fallback when Impeller will not start, which makes it a real production path now, if a last-resort one.
 
-### `flutter3d_wgpu`: compute only
-A `GraphicsDevice` that computes and draws nothing, over [wgpu-native](https://github.com/gfx-rs/wgpu-native) through `dart:ffi`. A frame's compute step runs where the frame can run it: on the device that draws, when it has compute; on this sidecar, a GPU beside it on every native target; and on the CPU through `flutter3d_cpu` last. The order is the hardware layer's (`FrameCompute`), and nothing above it names this package.
+### `flutter3d_wgpu`: a compute sidecar, and a device that draws
+Two devices over [wgpu-native](https://github.com/gfx-rs/wgpu-native) through `dart:ffi`. The compute sidecar is a `GraphicsDevice` that computes and draws nothing. A frame's compute step runs where the frame can run it: on the device that draws, when it has compute; on this sidecar, a GPU beside it on every native target; and on the CPU through `flutter3d_cpu` last. The order is the hardware layer's (`FrameCompute`), and nothing above it names this package. `WgpuDrawing`, since 1.0.0-rc.3, is the other device: it draws the engine's WGSL on Direct3D 12, Vulkan or Metal, passes the conformance suite as the other backends do, and shows its frame by copy in a Flutter image. `flutter3d_app` offers it first on Windows and after Impeller on Linux, and `flutter3d_window` draws through it into a window of its own.
 
 ### `flutter3d_window`: a window without Flutter
 A scene in a window of its own, in plain Dart, started with `dart run`. The window, its keys, its mouse and its gamepads come from [GLFW](https://www.glfw.org/) through `dart:ffi`, a pinned release the build hook fetches and checks by its sha256; the frame is drawn by the wgpu device onto a surface over the window's `CAMetalLayer`. `runWindowed` runs the renderer, the fixed-step `EngineLoop` and the input until the window is closed, and then lets go of everything, so the program ends. No package in its graph declares the Flutter SDK, and `tool/structure.dart` holds it and its example to that. macOS so far; elsewhere it refuses with a reason.
@@ -151,9 +151,9 @@ There is no package for this. The rules about how the repository is arranged (wh
 dart run tool/structure.dart
 ```
 
-180 rules, no device, and all but three read source text in under a second with no `pub get`. The three that do not are the snapshots of the API, of the tools for agents and of the build contract, which parse every published package with the analyzer and so wait for a resolved workspace. They were a `boundaries_test.dart` in each package until thirteen packages of twenty-one turned out to have none, all thirteen clean and not one of them checked. A runner that walks `packages/` covers a package the day it exists.
+181 rules, no device, and all but three read source text in under a second with no `pub get`. The three that do not are the snapshots of the API, of the tools for agents and of the build contract, which parse every published package with the analyzer and so wait for a resolved workspace. They were a `boundaries_test.dart` in each package until thirteen packages of twenty-one turned out to have none, all thirteen clean and not one of them checked. A runner that walks `packages/` covers a package the day it exists.
 
-The detectors prove they fire before a single file is scanned, and a broken detector stops the run rather than letting 180 green scans be reported behind it. See [Testing](/reference/testing/).
+The detectors prove they fire before a single file is scanned, and a broken detector stops the run rather than letting 181 green scans be reported behind it. See [Testing](/reference/testing/).
 
 ## Assembling an application
 
