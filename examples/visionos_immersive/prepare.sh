@@ -4,13 +4,24 @@
 #    platform rewritten to visionOS-simulator (the linker and dyld refuse an
 #    iOS one in a visionOS process; the code itself loads and runs);
 #  - App.framework: the Dart scene as the debug engine reads it
-#    (flutter_assets with kernel_blob.bin) and a stub binary built for visionOS.
+#    (flutter_assets with kernel_blob.bin) and a stub binary built for visionOS;
+#  - wgpu-native for the device and the simulator, built by cargo from the
+#    pinned release's source with flutter3d's edits
+#    (packages/flutter3d_wgpu/tool/build_wgpu_native_visionos.dart), kept
+#    between runs: the first build takes minutes.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 flutter_bin=$(dirname "$(command -v flutter)")
 engine="$flutter_bin/cache/artifacts/engine/ios/Flutter.xcframework/ios-arm64_x86_64-simulator/Flutter.framework"
 vendor="$here/vendor"
-rm -rf "$vendor" && mkdir -p "$vendor"
+mkdir -p "$vendor"
+rm -rf "$vendor/Flutter.framework" "$vendor/App.framework"
+
+# Only the simulator unless F3D_DEVICE=1: a device build is a second
+# compile of wgpu-native.
+wgpu_targets="visionos-aarch64-simulator"
+if [ "${F3D_DEVICE:-0}" = 1 ]; then wgpu_targets="$wgpu_targets visionos-aarch64"; fi
+(cd "$here/../../packages/flutter3d_wgpu" && dart run tool/build_wgpu_native_visionos.dart "$vendor" $wgpu_targets)
 
 /bin/cp -R "$engine" "$vendor/Flutter.framework"
 fw="$vendor/Flutter.framework"

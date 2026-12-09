@@ -103,6 +103,9 @@ int f3d_wgpu_map_wait(F3dWgpu *gpu, WGPUBuffer staging, uint64_t size);
  * validation, since wgpu-native ends the process on a submit it refuses.
  * Releases the encoder either way; 1 when submitted. */
 int f3d_wgpu_submit_scoped(F3dWgpu *gpu, WGPUCommandEncoder encoder, Scope *scope);
+/* A full-screen triangle sampling binding 0 through the sampler at binding
+ * 1, row nought at the top: what a surface and a target draw a frame with. */
+extern const char *const f3d_wgpu_blit_wgsl;
 /* What a buffer of [size] bytes is allocated as: at least 16, in fours. */
 uint64_t f3d_wgpu_padded(uint64_t size);
 

@@ -9,6 +9,10 @@ targets:
     platform: visionOS
     sources:
       - Sources
+      # flutter3d_wgpu's C surface, compiled into the app as the build hook
+      # compiles it into the sidecar; the hook has no visionOS target.
+      - path: ../../packages/flutter3d_wgpu/csrc
+        group: csrc
     dependencies:
       - framework: vendor/Flutter.framework
         embed: true
@@ -24,6 +28,23 @@ targets:
         CODE_SIGNING_ALLOWED: NO
         SWIFT_VERSION: "6.0"
         SWIFT_STRICT_CONCURRENCY: minimal
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridging.h
+        # wgpu-native built by prepare.sh (tool/build_wgpu_native_visionos.dart):
+        # the multiview edits and the visionOS ones, which wrap the drawable's
+        # MTLTexture (F3D_WGPU_EXTERNAL_METAL).
+        F3D_WGPU_NATIVE: $(PROJECT_DIR)/vendor/wgpu-native-visionos/v29.0.1.1
+        F3D_WGPU_TARGET: visionos-aarch64
+        "F3D_WGPU_TARGET[sdk=xrsimulator*]": visionos-aarch64-simulator
+        HEADER_SEARCH_PATHS:
+          - $(PROJECT_DIR)/../../packages/flutter3d_wgpu/csrc
+          - $(F3D_WGPU_NATIVE)/$(F3D_WGPU_TARGET)/include
+        LIBRARY_SEARCH_PATHS:
+          - $(F3D_WGPU_NATIVE)/$(F3D_WGPU_TARGET)/lib
+        OTHER_LDFLAGS: -lwgpu_native
+        GCC_C_LANGUAGE_STANDARD: c11
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - F3D_WGPU_MULTIVIEW=1
+          - F3D_WGPU_EXTERNAL_METAL=1
     info:
       path: Sources/Info.plist
       properties:

@@ -32,8 +32,9 @@ struct F3dWgpuSurface {
   int vsync;
 };
 
-/* A full-screen triangle sampling the frame, row nought at the top. */
-static const char *const BLIT =
+/* A full-screen triangle sampling the frame, row nought at the top; the
+ * external targets draw with it too. */
+const char *const f3d_wgpu_blit_wgsl =
     "@group(0) @binding(0) var frame: texture_2d<f32>;\n"
     "@group(0) @binding(1) var frame_sampler: sampler;\n"
     "struct Out { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f32> };\n"
@@ -127,7 +128,7 @@ static int prepare(F3dWgpuSurface *s, WGPUTextureFormat format) {
   WGPUShaderSourceWGSL source;
   memset(&source, 0, sizeof source);
   source.chain.sType = WGPUSType_ShaderSourceWGSL;
-  source.code = f3d_wgpu_view_of(BLIT);
+  source.code = f3d_wgpu_view_of(f3d_wgpu_blit_wgsl);
   WGPUShaderModuleDescriptor md;
   memset(&md, 0, sizeof md);
   md.nextInChain = &source.chain;

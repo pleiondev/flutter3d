@@ -12,7 +12,7 @@ import 'dart:ffi';
 
 /// `F3D_WGPU_ABI_VERSION` this file and `wgpu_draw_bindings.dart` were
 /// written against.
-const int wgpuAbiVersion = 9;
+const int wgpuAbiVersion = 10;
 
 /// Power preferences, as `f3d_wgpu.h` numbers them. `F3D_WGPU_POWER_NONE`:
 /// the API's default.

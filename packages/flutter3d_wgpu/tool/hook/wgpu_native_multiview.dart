@@ -133,6 +133,10 @@ String? wgpuNativeTriple(String target) => switch (target) {
   'android-i686' => 'i686-linux-android',
   'windows-aarch64-msvc' => 'aarch64-pc-windows-msvc',
   'windows-x86_64-msvc' => 'x86_64-pc-windows-msvc',
+  // No release of these; `tool/build_wgpu_native_visionos.dart` builds them
+  // (`wgpu_native_visionos.dart`).
+  'visionos-aarch64' => 'aarch64-apple-visionos',
+  'visionos-aarch64-simulator' => 'aarch64-apple-visionos-sim',
   _ => null,
 };
 
@@ -159,6 +163,9 @@ String? applyWgpuMultiviewEdits(Directory source) {
 /// is the one header the source archive leaves out (a git submodule), and
 /// it is the same file. [cargo] is the cargo to run; [environment] what an
 /// Android build needs beside it (its linker, and bindgen's sysroot).
+/// [name] is the directory under [shared], and [edits] what is made of the
+/// source, in order: the multiview edits alone unless a build asks for more
+/// (visionOS, `wgpu_native_visionos.dart`).
 Future<Directory?> buildWgpuNativeMultiview({
   required String target,
   required Directory release,
@@ -166,6 +173,10 @@ Future<Directory?> buildWgpuNativeMultiview({
   required String? cargo,
   Map<String, String> environment = const <String, String>{},
   required void Function(String) say,
+  String name = 'wgpu-native-multiview',
+  List<String? Function(Directory)> edits = const <String? Function(Directory)>[
+    applyWgpuMultiviewEdits,
+  ],
 }) async {
   final triple = wgpuNativeTriple(target);
   if (triple == null) {
@@ -179,9 +190,7 @@ Future<Directory?> buildWgpuNativeMultiview({
     );
     return null;
   }
-  final home = Directory.fromUri(
-    shared.resolve('wgpu-native-multiview/$wgpuNativeVersion/'),
-  );
+  final home = Directory.fromUri(shared.resolve('$name/$wgpuNativeVersion/'));
   final source = Directory('${home.path}/source');
   final lib = Directory('${home.path}/$target/lib');
   final libraryName = triple.contains('windows')
@@ -195,7 +204,7 @@ Future<Directory?> buildWgpuNativeMultiview({
     return Directory('${home.path}/$target');
   }
   if (!File('${source.path}/.edited').existsSync()) {
-    final made = await _unpackSource(source, release, say);
+    final made = await _unpackSource(source, release, edits, say);
     if (!made) return null;
   }
   final targetDir = '${home.path}/cargo';
@@ -243,10 +252,11 @@ Future<Directory?> buildWgpuNativeMultiview({
 }
 
 /// Fetches the source archive into [source], checks it, puts the release's
-/// `webgpu.h` where the submodule would be, and makes the edits.
+/// `webgpu.h` where the submodule would be, and makes [edits].
 Future<bool> _unpackSource(
   Directory source,
   Directory release,
+  List<String? Function(Directory)> edits,
   void Function(String) say,
 ) async {
   final url = Uri.parse(
@@ -301,10 +311,12 @@ Future<bool> _unpackSource(
   File('${source.path}/ffi/webgpu-headers/webgpu.h')
     ..createSync(recursive: true)
     ..writeAsBytesSync(header.readAsBytesSync());
-  final refused = applyWgpuMultiviewEdits(source);
-  if (refused != null) {
-    say('wgpu-native $wgpuNativeVersion cannot take multiview: $refused');
-    return false;
+  for (final apply in edits) {
+    final refused = apply(source);
+    if (refused != null) {
+      say('wgpu-native $wgpuNativeVersion cannot take the edits: $refused');
+      return false;
+    }
   }
   File('${source.path}/.edited').writeAsStringSync(wgpuNativeSourceSha256);
   return true;
