@@ -243,6 +243,8 @@ export 'package:flutter3d/flutter3d.dart'
         DepthTarget,
         DerivedShape,
         DeviceCandidate,
+        DeviceCacheLine,
+        DeviceCaches,
         DeviceClass,
         DeviceClassMemory,
         DeviceClassPicker,

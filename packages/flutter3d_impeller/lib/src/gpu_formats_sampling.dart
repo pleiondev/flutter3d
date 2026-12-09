@@ -110,7 +110,8 @@ final Map<SamplerDescriptor, gpu.SamplerOptions> _samplerCache =
 void forgetGpuSampler(SamplerDescriptor sampler) =>
     _samplerCache.remove(sampler);
 
-/// How many descriptions the cache holds, for a test.
+/// How many descriptions the cache holds: the device's `DeviceCaches` and a
+/// test read it.
 int get debugGpuSamplerCount => _samplerCache.length;
 
 /// Maps [SamplerDescriptor] to its `package:flutter_gpu` equivalent, served from

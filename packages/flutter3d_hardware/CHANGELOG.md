@@ -24,6 +24,13 @@
   as values, and `checkSatisfiedBy` throws with a report of the one device.
   `toJson()` is what a support report attaches. Additive: `refusals` and
   the messages are as they were.
+- **`DeviceCaches`: what a backend keeps to reuse, as a
+  `DeviceExtension`.** Each `DeviceCacheLine` names a cache, how many
+  objects it holds and their bytes where the backend knows; `lines` asks
+  the backend each time it is read. `Renderer.memoryReport` lists them
+  under `MemoryCategory.caches`, and a wrapper hands the extension on with
+  the rest.
+
 
 ## 1.0.0-rc.3
 

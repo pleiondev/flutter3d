@@ -61,6 +61,9 @@ export 'src/compute_requirement.dart';
 /// and runs: the workload, its buffers, the recorder and where it landed.
 export 'src/compute_workload.dart';
 
+/// What a backend's caches hold, for the renderer's memory report.
+export 'src/device_caches.dart';
+
 /// How a build opens a `GraphicsDevice`, and how a caller finds what shows a
 /// frame from one — both as a backend registers into, not a list this
 /// package or an assembly layer has to already know every entry of.

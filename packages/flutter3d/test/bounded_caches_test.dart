@@ -83,6 +83,17 @@ void _draw(
 int _reported(Renderer renderer, String name) =>
     renderer.memoryReport().counters[name]!;
 
+/// How many sampler variants the report's caches line says are held.
+int _variants(Renderer renderer) => renderer
+    .memoryReport()
+    .entries
+    .singleWhere(
+      (MemoryEntry e) =>
+          e.category == MemoryCategory.caches &&
+          e.label == 'anisotropic sampler variants',
+    )
+    .count;
+
 void main() {
   group('a frame capture keeps no more pixels than its budget', () {
     test('a series of captures each stays under the budget', () async {
@@ -187,7 +198,7 @@ void main() {
       it.renderer.anisotropicSamplerLimit = 4;
       _draw(it, settings: const RenderSettings(anisotropy: 4));
 
-      expect(_reported(it.renderer, 'anisotropicSamplers'), 4);
+      expect(_variants(it.renderer), 4);
       expect(_reported(it.renderer, 'anisotropicSamplersReleased'), 6);
     });
 
@@ -195,11 +206,11 @@ void main() {
       // Mutation: replace without releasing, and nothing is counted.
       final it = _built(cubes: 2, material: distinct);
       _draw(it, settings: const RenderSettings(anisotropy: 4));
-      expect(_reported(it.renderer, 'anisotropicSamplers'), 2);
+      expect(_variants(it.renderer), 2);
       expect(_reported(it.renderer, 'anisotropicSamplersReleased'), 0);
 
       _draw(it, settings: const RenderSettings(anisotropy: 8));
-      expect(_reported(it.renderer, 'anisotropicSamplers'), 2);
+      expect(_variants(it.renderer), 2);
       expect(_reported(it.renderer, 'anisotropicSamplersReleased'), 2);
     });
 
@@ -209,6 +220,22 @@ void main() {
         () => it.renderer.anisotropicSamplerLimit = 0,
         throwsArgumentError,
       );
+    });
+  });
+
+  group('the caches are a category of their own', () {
+    test('a drawn frame\'s pipelines are counted as caches', () {
+      // Mutation: leave the pipelines line under `shaders`, and the caches
+      // of a renderer that drew hold no pipeline.
+      final it = _built();
+      _draw(it);
+      final report = it.renderer.memoryReport();
+      final pipelines = report.entries.singleWhere(
+        (MemoryEntry e) => e.label == 'pipelines',
+      );
+      expect(pipelines.category, MemoryCategory.caches);
+      expect(pipelines.count, greaterThan(0));
+      expect(report.countOf(MemoryCategory.caches), greaterThan(0));
     });
   });
 }

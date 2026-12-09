@@ -727,6 +727,15 @@ final class WebGlShaderLibrary with ShaderLibrary {
   int get debugTrackedResourceCount =>
       _programCount + _retired.length + _handles.values.nonNulls.length;
 
+  /// How many linked programs the library caches, and the multiview
+  /// variants linked from them: `DeviceCaches` reads it.
+  int get cachedProgramCount =>
+      _programCount +
+      _multiview.values.fold(
+        0,
+        (int count, Map<int, WebGlProgram> views) => count + views.length,
+      );
+
   int get _programCount => _programs.values.fold(
     0,
     (int count, Map<ShaderHandle, WebGlProgram> byFragment) =>

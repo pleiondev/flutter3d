@@ -138,6 +138,15 @@ final class GpuReadback {
   int get debugStagingCount => _made;
   int _made = 0;
 
+  /// How many staging textures the pool keeps idle now.
+  int get idleStaging => _idle.idle;
+
+  /// What the idle staging textures take, in bytes.
+  int get idleStagingBytes => _idle.idleValues.fold(
+    0,
+    (int sum, TextureHandle t) => sum + t.estimatedBytes,
+  );
+
   /// Reads [region] of [texture], or all of it when [region] is null, as RGBA
   /// bytes, four a pixel, row-major from the top. Fails with a [StateError]
   /// when the queue refuses the copy or the staging texture reads back as

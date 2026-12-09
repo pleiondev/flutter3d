@@ -16,6 +16,8 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show DeviceCacheLine, DeviceCaches;
 import 'package:flutter3d_shaders/compile.dart';
 import 'package:flutter3d_webgl/engine_shaders.dart';
 import 'package:flutter3d_webgl/flutter3d_webgl.dart';
@@ -373,6 +375,12 @@ void main() {
     expect(loaded['Flat'], isNotNull);
     device.createPipeline(device.shaders['MeshVertex']!, loaded['Flat']!);
     expect(device.debugTrackedResourceCount, greaterThan(before));
+    // The linked program is a cache the memory report reads. Mutation:
+    // leave `DeviceCaches` out of `extensions`, and there is no line.
+    final programs = device.extension<DeviceCaches>()!.lines.singleWhere(
+      (DeviceCacheLine line) => line.label == 'linked programs',
+    );
+    expect(programs.count, greaterThanOrEqualTo(1));
     device.dispose();
     expect(device.debugTrackedResourceCount, 0);
     // A fresh one for `tearDown` to tear down, so the next test's device is

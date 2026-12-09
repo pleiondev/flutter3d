@@ -33,6 +33,10 @@
   refuse with a `DeviceUnavailableException` that says why. The C surface
   is ABI 8 (`f3d_wgpu_surface_*`, `csrc/f3d_wgpu_surface.c`). Only the
   Metal layer has been drawn into so far: `flutter3d_window` on macOS.
+- **The drawing device publishes `DeviceCaches`**: its samplers, bind
+  groups, and the chunks of the uniform, vertex and index arenas with their
+  bytes, so `Renderer.memoryReport` lists them under `caches`.
+
 
 - **The drawing device draws into a compositor's textures (experimental).**
   `WgpuDrawing.createCompositorTarget` makes a `WgpuCompositorTarget`, for

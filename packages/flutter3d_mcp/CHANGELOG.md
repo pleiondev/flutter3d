@@ -7,6 +7,9 @@
   `editorMcpVersion`, `modelMcpVersion` and `projectMcpVersion` are
   `'1.0.0-rc.4'`, the pubspec's, where they said `'1.0.0-rc.3'`; a client
   that compared one with a literal reads the new number.
+- **`render_memory` names the caches** among the categories it
+  describes: pipelines, samplers, bind groups and staging buffers.
+
 
 ## 1.0.0-rc.3
 

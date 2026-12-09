@@ -11,6 +11,11 @@
   importing `engine_shaders.dart` compiles and runs unchanged, and every
   stage in it is the same; what moved is the declaring library, which a
   tool reading declarations sees.
+- **The device publishes `DeviceCaches`**: its pipelines, bind group
+  layouts, bind groups, samplers, format conversion pipelines, and the
+  staging buffers kept free for the next read with their bytes, so
+  `Renderer.memoryReport` lists them under `caches`.
+
 
 ## 1.0.0-rc.3
 

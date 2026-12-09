@@ -934,6 +934,9 @@ final class WebGpuStagingPool {
   /// How many free buffers it holds, for a test.
   int get freeCount => _free.length;
 
+  /// What the free buffers take, in bytes: `DeviceCaches` reads it.
+  int get freeBytes => _free.fold(0, (int sum, GPUBuffer b) => sum + b.size);
+
   /// Destroys every free buffer.
   void dispose() {
     for (final b in _free) {

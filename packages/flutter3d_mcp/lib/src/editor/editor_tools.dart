@@ -276,8 +276,9 @@ List<EditorTool> get _renderTools {
       'render_memory',
       'memory',
       'What the running game\'s renderer holds on the device, by category '
-          '— textures, buffers, render targets, meshes, shaders and '
-          'pipelines — each line with its count and bytes, largest first. '
+          '— textures, buffers, render targets, meshes, shaders, and the '
+          'caches of pipelines, samplers, bind groups and staging buffers — '
+          'each line with its count and bytes, largest first. '
           'Bytes are what the data needs; a driver may allocate more. Takes '
           'no capture.',
       <String, Schema>{},

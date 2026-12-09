@@ -10,6 +10,10 @@
   `toSize` and `toRect` bring them back; `ValueSignal.asListenable` hands an
   engine signal to a widget and `ValueListenable.asSignal` the other way. The
   five types are re-exported.
+- **`DeviceCaches` and `DeviceCacheLine` are exported**, beside
+  `DeviceExtension`: what a backend publishes about its caches, which
+  `Renderer.memoryReport` lists under `MemoryCategory.caches`.
+
 
 ## 1.0.0-rc.3
 

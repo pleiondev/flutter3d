@@ -8,7 +8,7 @@ description: Four independent golden sets, mutation-checking every new test, det
 
 | Package | Tests | | Package | Tests |
 |---|---|---|---|---|
-| `flutter3d` | 1862 | | `apps/flutter3d_demo_sandbox` | 24 |
+| `flutter3d` | 1863 | | `apps/flutter3d_demo_sandbox` | 24 |
 | `flutter3d_voxel` | 34 | | `flutter3d_mesh` | 606 |
 | `apps/flutter3d_modeler` | 1763 | | `flutter3d_sim` | 1127 |
 | `pad_input` | 89 | | `flutter3d_core` | 1514 |

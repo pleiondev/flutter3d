@@ -93,6 +93,27 @@ final class GpuRenderBackend extends GraphicsDevice
 
   GpuRenderBackend._(this._library, this._transients, this._granule);
 
+  /// What it offers beyond the HAL: [DeviceCaches], what it keeps to reuse.
+  @override
+  late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
+    DeviceCaches(_cacheLines),
+  ];
+
+  /// What this device keeps to reuse, for `Renderer.memoryReport`: the
+  /// flutter_gpu sampler options built per description (one table for the
+  /// process, as flutter_gpu's options are plain values), the transient
+  /// buffers the frames in flight stage their uniforms and vertices in, and
+  /// the staging textures the readbacks keep idle.
+  List<DeviceCacheLine> _cacheLines() => <DeviceCacheLine>[
+    DeviceCacheLine(label: 'sampler options', count: debugGpuSamplerCount),
+    DeviceCacheLine(label: 'transient buffers', count: _transients.length),
+    DeviceCacheLine(
+      label: 'readback staging, idle',
+      count: _readback.idleStaging,
+      bytes: _readback.idleStagingBytes,
+    ),
+  ];
+
   // TODO(impeller): debug groups, resource labels, a platform's device loss
   // and asynchronous pipelines. flutter_gpu exposes no debug labels, no loss
   // signal and no asynchronous pipeline creation, so the inherited defaults

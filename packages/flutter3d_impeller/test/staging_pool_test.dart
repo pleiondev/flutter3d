@@ -31,4 +31,20 @@ void main() {
     expect(pool.take('64x64'), same(texture));
     expect(pool.take('64x64'), isNull, reason: 'it is in flight now');
   });
+
+  test('the idle values are what the memory report weighs', () {
+    // Mutation: answer every value ever given from `idleValues`, and the
+    // report weighs a texture that is in flight or dropped.
+    final pool = StagingPool<String, Object>(capacity: 2);
+    final a = Object();
+    final b = Object();
+    final c = Object();
+    pool
+      ..give('a', a)
+      ..give('b', b)
+      ..give('c', c);
+    expect(pool.idleValues, <Object>[b, c]);
+    pool.take('b');
+    expect(pool.idleValues, <Object>[c]);
+  });
 }

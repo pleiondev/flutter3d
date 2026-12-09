@@ -37,6 +37,11 @@
   (flutter/flutter#189332), so `createPipeline` no longer counts the two
   stages' textures against sixteen; `TextureType.texture2DArray` maps onto
   flutter_gpu's, and the texture-array probe asks the device alone.
+- **The device publishes `DeviceCaches`**: the sampler options it built
+  per description, the transient buffers of the frames in flight, and the
+  readback staging textures kept idle with their bytes, so
+  `Renderer.memoryReport` lists them under `caches`.
+
 
 ## 1.0.0-rc.3
 
