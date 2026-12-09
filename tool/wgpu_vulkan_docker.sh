@@ -11,7 +11,10 @@
 # What tool/refchain_ci.sh runs as `wgpu-lavapipe` and `goldens-wgpu` on an
 # x86-64 runner, here in a container of the host's own architecture (arm64 on
 # an Apple Mac, whose Linux VM runs it natively; wgpu-native has a release for
-# linux-aarch64 and the hook takes it). The checkout is mounted read only and
+# linux-aarch64 and the hook takes it). The forge's jobs need Mesa 26 or
+# later, which trixie's 25.0.7 is not: `--mesa=sid` is the run that matches
+# them, the default the one that shows the anisotropy check failing. The
+# checkout is mounted read only and
 # copied into a volume, so nothing here writes into it: the frames, the logs
 # and the table land in OUT (by default $TMPDIR/wgpu-vulkan).
 #
@@ -116,7 +119,7 @@ xvfb-run -a -s "-screen 0 1280x1024x24" \
   { [[ $STATUS -eq 0 ]] && STATUS=2; }
 tail -n 2 /out/goldens.log
 
-(cd packages/flutter3d_app && F3D_WGPU_FRAMES=/out/frames \
+(cd packages/flutter3d_app && F3D_WGPU_FRAMES=/out/frames F3D_WGPU_ADAPTER=lavapipe \
   flutter test test/wgpu_parity_test.dart) >/out/parity-test.log 2>&1 ||
   { [[ $STATUS -eq 0 ]] && STATUS=3; }
 grep -o "PARITY .*" /out/parity-test.log | sort -u >/out/parity.log

@@ -305,7 +305,11 @@ Or one package at a time:
 There are 17674 tests across 66 packages and 17 applications. The
 only ones that need a GPU are the Impeller half of the golden set. The other
 half is rendered by the software backend, which is what makes 130 scenes
-checkable in a headless run.
+checkable in a headless run. The wgpu drawing device is checked headless
+too, on Linux through Mesa's lavapipe (Mesa 26 or later): its contract
+suite, and its golden set held per scene to Impeller's
+(`flutter3d_app/test/wgpu_parity_test.dart`), in the refchain host's `test`
+stage ([.refchain/README.md](.refchain/README.md)).
 
 Several steps run in a browser. `flutter test --platform chrome` covers the two
 web backends, `flutter3d_app`'s browser half and the browser half of

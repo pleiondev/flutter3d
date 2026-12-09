@@ -189,7 +189,11 @@ What sits behind each level:
   `anisotropic-floor` 0.50% on Mesa 25.0.7, 1.07% on 26.2.8 (the distant
   floor, where the anisotropic footprint is the implementation's choice).
   `flutter3d_app/test/wgpu_parity_test.dart` makes that comparison for any
-  adapter's frames. Direct3D 12 has the same golden run on WARP configured
+  adapter's frames, and both runs are in the refchain host's `test` stage
+  since 1.0.0-rc.4 (`wgpu-lavapipe`, `goldens-wgpu`): every scene is held
+  to the 0.42% line but those three, which on lavapipe only are held to
+  budgets a little above what was measured (2.1%, 0.95% and 1.15%), and the
+  runner needs Mesa 26 or later. Direct3D 12 has the same golden run on WARP configured
   (`wgpu-warp` on GitHub, `goldens-wgpu-dx12` on the refchain host) and has
   not run yet. So Linux stays at "GPU, presented by copy: to verify" and
   Windows where it is until a Linux machine with a GPU and a Windows

@@ -16,7 +16,7 @@ them, which a job cannot install for itself because it is not root.
 | `full-corpus-apps`, `full-corpus-site` | linux | `--part corpus-apps`, `--part corpus-site`: the 0.8.5 migration corpus, its applications and examples, and its guide pages | heads of main, 1.0.0, R3 |
 | `benchmarks` | linux | the `benchmark` tag (wall-clock thresholds among it) and the frame's allocation count, alone on a runner that takes one job at a time | heads of main, 1.0.0, R3, after the rest; records, holds nothing |
 | `goldens-cpu` | linux | the golden scenes through the software backend, under Xvfb | heads of main, 1.0.0, R3 |
-| `wgpu-lavapipe` | linux | the wgpu drawing device through the contract suite, and the engine's frame drawn and copied, on Vulkan through Mesa's lavapipe | by hand; holds nothing until it has passed once |
+| `wgpu-lavapipe` | linux | the wgpu drawing device through the contract suite, and the engine's frame drawn and copied, on Vulkan through Mesa's lavapipe (Mesa 26 or later) | heads of main, 1.0.0, R3 |
 | `windows-native` | windows | the native physics suite under MSVC, the wgpu sidecar and drawing device (the contract suite among it) on WARP | heads of main, 1.0.0, R3 |
 | `gpu` | macos | the Impeller goldens, the conformance harness, the sample plugin on WebGL2, WebGPU and Impeller | heads of main, 1.0.0, R3 |
 | `goldens-modeler`, `goldens-showcase` | linux | the applications' `golden` tag | heads of main, 1.0.0 |
@@ -30,7 +30,7 @@ them, which a job cannot install for itself because it is not root.
 | `ios` | macos | four demos for iOS, unsigned | heads of main, 1.0.0 |
 | `pacing` | macos | frame pacing through Impeller | heads of main, 1.0.0, after the rest |
 | `goldens-webgl`, `goldens-webgpu` | linux | the browser golden sets on SwiftShader | by hand; hold nothing yet |
-| `goldens-wgpu` | linux | the wgpu golden set through wgpu-native on lavapipe, under Xvfb (needs `libvulkan1` and `mesa-vulkan-drivers`) | by hand; holds nothing until it has passed once |
+| `goldens-wgpu` | linux | the wgpu golden set through wgpu-native on lavapipe, under Xvfb, each scene held to Impeller's at the parity line and three to lavapipe's own budget (`flutter3d_app/test/wgpu_parity_test.dart`); needs `libvulkan1` and `mesa-vulkan-drivers` 26 or later | heads of main, 1.0.0, R3 |
 | `hook-matrix` | linux, windows, macos | the physics core's build hook for every target of its table the runner has a compiler for | heads of main, 1.0.0, R3 |
 | `wgpu-multiview` | macos | wgpu-native built with multiview by the hook (cargo, libclang) and a stereo pair drawn in one pass on Metal, held to the pair drawn apart | by hand; holds nothing until it has passed once |
 | `android-emulator` | macos | the conformance checks in a headless Android emulator, through OpenGL ES (ANGLE over SwiftShader) and Vulkan (SwiftShader) | by hand; holds nothing until it has passed once |
@@ -78,6 +78,15 @@ sudo apt-get install -y --no-install-recommends \
 suite links and `clang` only recommends; `ffmpeg` and Pillow are for the
 replay-video test and the icon check. A job that finds one missing names it
 before it builds anything.
+
+**Mesa 26 or later** for `wgpu-lavapipe` and `goldens-wgpu`, both in `test`.
+Mesa 25.0.7's lavapipe returns the wrong texel for an anisotropic sampler
+read with no derivatives, and the contract suite's check "a sampler asking
+for more anisotropy than there is is accepted" fails on it; 26.2.8 passes
+whole (2026-12-09, `tool/wgpu_vulkan_docker.sh`). Both jobs read the
+version of `mesa-vulkan-drivers` first and stop with that reason on an older
+one, so a runner whose Ubuntu ships an older Mesa needs a newer
+`mesa-vulkan-drivers` before they can pass.
 
 The machine runs one job at a time (`parallel = 1`), for this repository and
 for the others it serves: the `test-platforms` stage is hours of it. Seven
