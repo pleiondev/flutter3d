@@ -45,6 +45,10 @@ List<Rule> get allRules => <Rule>[
     name: 'a flat Dart package resolves without the Flutter SDK',
     run: _flatDartResolvesWithoutFlutter,
   ),
+  (
+    name: 'a windowed program resolves and imports without Flutter',
+    run: _windowProgramsWithoutFlutter,
+  ),
   (name: 'the hardware layer names no graphics API', run: _hardwareNamesNoApi),
   (
     name: 'only the hardware layer and the backends say where compute runs',
@@ -1582,17 +1586,7 @@ Map<String, Directory> get _steppedDirectories => <String, Directory>{
 /// then the claim "this package stands alone" is true of the library and false
 /// of the thing anybody actually executes.
 List<Finding> _flatDartNamesNoFlutter() {
-  // `package:flutter/`, `dart:ui` and `flutter_test` together, for the reason
-  // `hardwareMayUseFlutter` gives about the first two: widgets re-export half
-  // of `dart:ui`, so naming one without the other is a rule with a door in it.
-  // A directive, or a conditional import's `if (…)` arm: `flutter3d_lints`
-  // holds Flutter's library URIs as data (the libraries that export
-  // `widgets.dart`'s `Matrix4`), and a string it compares is no import.
-  final forbidden = RegExp(
-    r"^\s*(?:import|export|part|if\s*\([^)]*\))\s*"
-    r"'(package:flutter/|package:flutter_test/|dart:ui)",
-    multiLine: true,
-  );
+  final forbidden = _flutterDirective;
 
   final found = <Finding>[];
   for (final entry in flatDartPackages.entries) {
@@ -1648,35 +1642,11 @@ List<Finding> _flatDartNamesNoFlutter() {
 /// lock file saying so.
 List<Finding> _flatDartResolvesWithoutFlutter() {
   final found = <Finding>[];
-
-  final specs = <String, String>{};
-  for (final entry in packages.entries) {
-    final pubspec = File('${entry.value.path}/pubspec.yaml');
-    if (pubspec.existsSync()) specs[entry.key] = pubspec.readAsStringSync();
-  }
-
-  /// The shortest chain from [start] to a package asking for the SDK, or null.
-  List<String>? pathToSdk(String start) {
-    final queue = <List<String>>[
-      <String>[start],
-    ];
-    final seen = <String>{start};
-    while (queue.isNotEmpty) {
-      final chain = queue.removeAt(0);
-      final spec = specs[chain.last];
-      if (spec == null) continue;
-      if (dependsOnFlutterSdk(spec)) return chain;
-      for (final name in pubspecDependencies(spec)) {
-        if (!specs.containsKey(name) || !seen.add(name)) continue;
-        queue.add(<String>[...chain, name]);
-      }
-    }
-    return null;
-  }
+  final specs = _packageSpecs();
 
   for (final entry in flatDartPackages.entries) {
     if (!specs.containsKey(entry.key)) continue; // reported by the rule above
-    final chain = pathToSdk(entry.key);
+    final chain = _chainToFlutterSdk(entry.key, specs);
     if (chain == null) continue;
     final via = chain.length == 1 ? 'its own pubspec' : chain.join(' -> ');
     found.add(
@@ -1687,6 +1657,110 @@ List<Finding> _flatDartResolvesWithoutFlutter() {
             'reads a line of source, so no import scan can see it',
       ),
     );
+  }
+  return found;
+}
+
+/// `package:flutter/`, `dart:ui` and `flutter_test` together, for the
+/// reason `hardwareMayUseFlutter` gives about the first two: widgets
+/// re-export half of `dart:ui`, so naming one without the other is a rule
+/// with a door in it. A directive, or a conditional import's `if (…)` arm:
+/// `flutter3d_lints` holds Flutter's library URIs as data (the libraries
+/// that export `widgets.dart`'s `Matrix4`), and a string it compares is no
+/// import.
+final RegExp _flutterDirective = RegExp(
+  r"^\s*(?:import|export|part|if\s*\([^)]*\))\s*"
+  r"'(package:flutter/|package:flutter_test/|dart:ui)",
+  multiLine: true,
+);
+
+/// Every package's pubspec, by name.
+Map<String, String> _packageSpecs() => <String, String>{
+  for (final entry in packages.entries)
+    if (File('${entry.value.path}/pubspec.yaml') case final pubspec
+        when pubspec.existsSync())
+      entry.key: pubspec.readAsStringSync(),
+};
+
+/// The shortest chain from [start] to a package asking for the SDK, through
+/// [specs] (each package's pubspec by name), or null when there is none.
+List<String>? _chainToFlutterSdk(String start, Map<String, String> specs) {
+  final queue = <List<String>>[
+    <String>[start],
+  ];
+  final seen = <String>{start};
+  while (queue.isNotEmpty) {
+    final chain = queue.removeAt(0);
+    final spec = specs[chain.last];
+    if (spec == null) continue;
+    if (dependsOnFlutterSdk(spec)) return chain;
+    for (final name in pubspecDependencies(spec)) {
+      if (!specs.containsKey(name) || !seen.add(name)) continue;
+      queue.add(<String>[...chain, name]);
+    }
+  }
+  return null;
+}
+
+/// A program in [plainDartWindowPrograms] names no Flutter in its sources
+/// and resolves none through its graph: the two rules above, for the
+/// applications they cannot reach, since an example is not in [packages].
+///
+/// **The window package is in [flatDartPackages]; its demo is the claim.**
+/// `flutter3d_window` exists so a scene runs under `dart run` with no
+/// Flutter, and its example is what a reader runs to see that. One
+/// dependency that declares the SDK, here or anywhere below, and `dart run`
+/// fails before it reads a line; one import of `package:flutter` and it
+/// fails to compile. Dev dependencies count, as they do above.
+///
+/// Mutation: add `flutter: sdk: flutter` under the example's dependencies,
+/// or a dependency on `flutter3d`, and this names the chain; import
+/// `package:flutter/foundation.dart` in its `bin/main.dart`, and this
+/// names the file.
+List<Finding> _windowProgramsWithoutFlutter() {
+  final found = <Finding>[];
+  final specs = _packageSpecs();
+  for (final MapEntry(key: path, value: why)
+      in plainDartWindowPrograms.entries) {
+    final home = Directory('${repositoryRoot.path}/$path');
+    final pubspec = File('${home.path}/pubspec.yaml');
+    if (!pubspec.existsSync()) {
+      found.add(
+        Finding(
+          path,
+          'is not a program any more, so the rule that it stays plain Dart '
+          'has outlived its subject — take it out of plainDartWindowPrograms '
+          'or restore it',
+        ),
+      );
+      continue;
+    }
+    final name = '$path (its pubspec)';
+    final chain = _chainToFlutterSdk(name, <String, String>{
+      ...specs,
+      name: pubspec.readAsStringSync(),
+    });
+    if (chain != null) {
+      found.add(
+        Finding(
+          '$path/pubspec.yaml',
+          'resolves the Flutter SDK through '
+              '${chain.length == 1 ? 'its own pubspec' : chain.skip(1).join(' -> ')}, '
+              'and it is plain Dart because $why',
+        ),
+      );
+    }
+    for (final where in <String>['lib', 'bin', 'test']) {
+      for (final file in dartFilesIn(Directory('${home.path}/$where'))) {
+        if (!_flutterDirective.hasMatch(file.readAsStringSync())) continue;
+        found.add(
+          Finding(
+            relative(file, repositoryRoot),
+            'names Flutter, and $path is plain Dart because $why',
+          ),
+        );
+      }
+    }
   }
   return found;
 }
@@ -5129,6 +5203,19 @@ const Set<String> computePlacers = <String>{
 /// anyway, each with why. The composition roots alone: what opens a device
 /// has to name the backend it opens.
 const Map<String, String> namesComputeBackends = <String, String>{
+  'flutter3d_window/lib/src/run_windowed.dart':
+      'a plain Dart program\'s composition root: it opens the wgpu drawing '
+      'device a window\'s frames are drawn on and the surface they are shown '
+      'in, so nothing above it names wgpu',
+  'flutter3d_window/lib/src/window.dart':
+      'a window\'s native handle, the type the wgpu surface is made over; '
+      'it opens no device and places no compute',
+  'flutter3d_window/lib/src/glfw_window_system.dart':
+      'reads a GLFW window\'s native handle into the type the wgpu surface '
+      'is made over; it opens no device and places no compute',
+  'flutter3d_shaders/lib/engine_wgsl.dart':
+      'the engine\'s WGSL table, generated, in the webgpu section\'s model '
+      'both WebGPU devices read; it opens no device and places no compute',
   'flutter3d_app/lib/src/view/runtime_shaders_native.dart':
       'the native half of the view\'s run-time shaders: on the wgpu drawing '
       'device, WebGPU\'s material host and full-screen location, read off '

@@ -311,6 +311,7 @@ run on Flutter's native platforms; most of the ones marked that way reach
 | `flutter3d_webgl` | web |
 | `flutter3d_webgpu` | web |
 | `flutter3d_wgpu` | android, ios, linux, macos, windows |
+| `flutter3d_window` | macos |
 | `flame_flutter3d` | android, ios, linux, macos, web, windows |
 | `flame_flutter3d_audio` | android, ios, linux, macos, web, windows |
 | `flame_multiplayer` | android, ios, linux, macos, web, windows |
@@ -330,7 +331,7 @@ breaks. A minor adds. A break comes only in a major, after a deprecation.
 Every public name is covered, with no experimental exceptions, and the
 snapshot in each package's `api/` is what a release is compared against.
 
-**The engine ships under one major.minor.** The 64 packages of the shelf
+**The engine ships under one major.minor.** The 65 packages of the shelf
 share a major and a minor, now the release candidate `1.0.0-rc.3`, and ask
 for `'>=1.0.0-rc.3 <1.1.0'` of each other, one minor, so a 1.1 of one never
 resolves under a 1.0 of another; an application asks with a caret. A minor

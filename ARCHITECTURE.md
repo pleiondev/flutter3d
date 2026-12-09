@@ -213,7 +213,7 @@ copy, and is the bridge into the widget tree.
 
 ## 3. The package map
 
-65 packages and 17 applications in one pub workspace, with the
+66 packages and 17 applications in one pub workspace, with the
 packages' examples beside them — one `flutter pub get` for the repository.
 
 ### 3.1 The layering rule
@@ -391,7 +391,7 @@ a caller for that cannot supply a Flutter SDK.
 
 ### 3.4 Rules that are scanned, not remembered
 
-`tool/structure.dart` walks `packages/` and `apps/` and enforces 175 rules
+`tool/structure.dart` walks `packages/` and `apps/` and enforces 176 rules
 as the first step of CI. All but two read source text in under a second; the
 two snapshot rules run `tool/api` over every published package (its API, and
 the tools it offers agents — see §16), and CI asks for both again by name once
@@ -3715,8 +3715,8 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **17637 tests** across 65 packages and 17 applications |
-| Structure rules | 175, `dart run tool/structure.dart`, the first CI step |
+| Unit tests | **17651 tests** across 66 packages and 17 applications |
+| Structure rules | 176, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
 ### 13.1 The published-enum boundary
@@ -4848,7 +4848,8 @@ other's:
    `flutter3d_editor_play`, `flutter3d_editor_widgets`,
    `flutter3d_education`, `flutter3d_level_scene`, `flutter3d_mesh`,
    `flutter3d`, `flutter3d_net`, `flutter3d_particles`,
-   `flutter3d_physics_native`, `flutter3d_post`, `flutter3d_voxel`
+   `flutter3d_physics_native`, `flutter3d_post`, `flutter3d_voxel`,
+   `flutter3d_window`
 7. `flame_multiplayer`, `flutter3d_editor_core`, `flutter3d_elements`,
    `flutter3d_game_platformer`, `flutter3d_game_racing`,
    `flutter3d_game_shooter`, `flutter3d_model_core`, `flutter3d_net_webrtc`,

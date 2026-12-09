@@ -80,6 +80,9 @@ const Map<String, int> packageLayers = <String, int>{
   'flutter3d_plugin_runtime': 5,
   'flutter3d_voxel': 5,
   'flutter3d_viewer_kit': 5,
+  // A window of its own in plain Dart: the renderer and the wgpu device it
+  // draws with, under the simulation's loop.
+  'flutter3d_window': 5,
   // L6: the views of the elements, the application and the editor's core,
   // both over the level scene.
   'flutter3d_effects': 6,

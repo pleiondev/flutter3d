@@ -4,7 +4,7 @@ description: Every package in the workspace, what it owns, what it depends on, a
 
 # Package index
 
-65 packages and 17 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 64 of them on pub.dev. All 64 packages go out together as the release candidate 1.0.0-rc.3, and any `^1.0.0-rc.3` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
+66 packages and 17 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 65 of them on pub.dev. All 65 packages go out together as the release candidate 1.0.0-rc.3, and any `^1.0.0-rc.3` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
 
 ## Engine
 
@@ -64,6 +64,9 @@ It is how 130 golden scenes are checkable with no GPU in the room, and it is a d
 
 ### `flutter3d_wgpu`: compute only
 A `GraphicsDevice` that computes and draws nothing, over [wgpu-native](https://github.com/gfx-rs/wgpu-native) through `dart:ffi`. A frame's compute step runs where the frame can run it: on the device that draws, when it has compute; on this sidecar, a GPU beside it on every native target; and on the CPU through `flutter3d_cpu` last. The order is the hardware layer's (`FrameCompute`), and nothing above it names this package.
+
+### `flutter3d_window`: a window without Flutter
+A scene in a window of its own, in plain Dart, started with `dart run`. The window, its keys, its mouse and its gamepads come from [GLFW](https://www.glfw.org/) through `dart:ffi`, a pinned release the build hook fetches and checks by its sha256; the frame is drawn by the wgpu device onto a surface over the window's `CAMetalLayer`. `runWindowed` runs the renderer, the fixed-step `EngineLoop` and the input until the window is closed, and then lets go of everything, so the program ends. No package in its graph declares the Flutter SDK, and `tool/structure.dart` holds it and its example to that. macOS so far; elsewhere it refuses with a reason.
 
 ### `flutter3d_conformance`
 The suite any fourth backend would have to pass before it counted as one, plus the cross-backend comparison with per-scene budgets.
@@ -148,9 +151,9 @@ There is no package for this. The rules about how the repository is arranged (wh
 dart run tool/structure.dart
 ```
 
-175 rules, no device, and all but two read source text in under a second with no `pub get`. The two that do not are the snapshots of the API and of the tools for agents, which parse every published package with the analyzer and so wait for a resolved workspace. They were a `boundaries_test.dart` in each package until thirteen packages of twenty-one turned out to have none, all thirteen clean and not one of them checked. A runner that walks `packages/` covers a package the day it exists.
+176 rules, no device, and all but two read source text in under a second with no `pub get`. The two that do not are the snapshots of the API and of the tools for agents, which parse every published package with the analyzer and so wait for a resolved workspace. They were a `boundaries_test.dart` in each package until thirteen packages of twenty-one turned out to have none, all thirteen clean and not one of them checked. A runner that walks `packages/` covers a package the day it exists.
 
-The detectors prove they fire before a single file is scanned, and a broken detector stops the run rather than letting 175 green scans be reported behind it. See [Testing](/reference/testing/).
+The detectors prove they fire before a single file is scanned, and a broken detector stops the run rather than letting 176 green scans be reported behind it. See [Testing](/reference/testing/).
 
 ## Assembling an application
 

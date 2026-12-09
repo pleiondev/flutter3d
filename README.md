@@ -16,7 +16,7 @@ learning platform over LTI 1.3.
 [![nightly](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pleiondev/flutter3d/badges/nightly.json)](https://github.com/pleiondev/flutter3d/actions/workflows/nightly.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
-On pub.dev: 64 packages, published by
+On pub.dev: 65 packages, published by
 [pleion.dev](https://pub.dev/publishers/pleion.dev/packages). An application
 that draws starts with two of them,
 [`flutter3d`](https://pub.dev/packages/flutter3d), the engine, and
@@ -24,7 +24,7 @@ that draws starts with two of them,
 widgets that run it. A game starts with
 [`flutter3d_game`](https://pub.dev/packages/flutter3d_game) instead: it is
 the one facade, re-exporting the renderer, the view and what a first game
-uses of the simulation, the physics and the audio. All 64 packages carry
+uses of the simulation, the physics and the audio. All 65 packages carry
 one number and go out together as the release candidate `1.0.0-rc.3`, so ask
 for `^1.0.0-rc.3`: that resolves against every other and admits 1.0.0
 itself, which follows. `1.0.0-rc.1` went up on 2026-10-14 with 45 of them,
@@ -137,6 +137,7 @@ tools are listed in the
 | [`packages/flutter3d_webgpu`](packages/flutter3d_webgpu) | The second web backend, over WebGPU. The only one whose shaders are not the same text the others read: its WGSL is translated from the same GLSL through `glslangValidator` and `naga`. A browser build tries it first and falls back to WebGL2; `--dart-define=FLUTTER3D_WEBGPU=false` builds WebGL2 alone. [README](packages/flutter3d_webgpu/README.md) |
 | [`packages/flutter3d_cpu`](packages/flutter3d_cpu) | A software rasteriser, built for testing rather than teaching. It gives a second, independent set of reference images and lets the renderer be tested in CI with no GPU |
 | [`packages/flutter3d_wgpu`](packages/flutter3d_wgpu) | The compute sidecar: a device that computes and draws nothing, over wgpu-native through `dart:ffi`, so a frame's compute step runs on a GPU when the drawing device has no compute |
+| [`packages/flutter3d_window`](packages/flutter3d_window) | A scene in a window of its own, in plain Dart: GLFW through `dart:ffi` for the window, its keys, mouse and gamepads, and the wgpu device drawing into it. `runWindowed` runs the renderer, the fixed-step loop and the input until the window closes; `dart run` starts it, no Flutter. macOS so far. [README](packages/flutter3d_window/README.md) |
 | [`packages/flutter3d_testing`](packages/flutter3d_testing) | Pixel regression tests for a game built on this engine, with no GPU: draw a frame through the software backend and hold it to a reference image. Nothing else on this platform can do it without a real device |
 | [`packages/flutter3d_conformance`](packages/flutter3d_conformance) | The contract every backend must pass, as runnable checks rather than a document |
 | [`packages/flutter3d_conformance_render`](packages/flutter3d_conformance_render) | A plugin's points in the frame, drawn through the renderer on a backend and checked |
@@ -301,7 +302,7 @@ Or one package at a time:
 (cd packages/flutter3d_physics && dart test)   # plain Dart, no Flutter needed
 ```
 
-There are 17637 tests across 65 packages and 17 applications. The
+There are 17651 tests across 66 packages and 17 applications. The
 only ones that need a GPU are the Impeller half of the golden set. The other
 half is rendered by the software backend, which is what makes 130 scenes
 checkable in a headless run.
@@ -353,7 +354,7 @@ binary has not got, and binding a slot a compiled shader does not have takes
 the frame down. The message names nothing that leads back to the file that was
 edited.
 
-So `dart run tool/structure.dart` checks it: one of its 175 rules compares
+So `dart run tool/structure.dart` checks it: one of its 176 rules compares
 the bundle against the sources it was built from and says which of them are
 newer. The rule skips when there is no bundle at all, which is every fresh
 checkout and every CI run. `impellerc` is not there to build one, and a rule

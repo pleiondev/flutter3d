@@ -283,6 +283,24 @@ const Map<String, String> flatDartPackages = <String, String>{
       'by the game',
   'flame_multiplayer_dashwire':
       'the transport a relay or a server speaks, as `flame_multiplayer` is',
+  'flutter3d_window':
+      'it is the window a scene runs in when the program is plain Dart: '
+      'started with `dart run`, drawn by wgpu, with no Flutter SDK to '
+      'resolve, so one Flutter import anywhere in its graph is the window '
+      'program not starting at all',
+};
+
+/// Programs with a window of their own, in plain Dart, by directory, with
+/// why each must stay so: the examples of [flatDartPackages] that are
+/// applications rather than libraries, and so are not in [packages].
+///
+/// Held by `a windowed program resolves and imports without Flutter` to
+/// what [flatDartPackages] is held to: no Flutter in their sources, none in
+/// their graph.
+const Map<String, String> plainDartWindowPrograms = <String, String>{
+  'packages/flutter3d_window/example':
+      'it is the proof that a scene runs with `dart run` in a window of its '
+      'own: a demo that resolved the Flutter SDK would prove the opposite',
 };
 
 /// Dev dependencies published after the package that names them, as
@@ -606,6 +624,14 @@ const String _drawn =
 /// Files inside a scanned package that are allowed to be unrepeatable, and why.
 const Map<String, Map<String, String>> repeatableStepExempt =
     <String, Map<String, String>>{
+      'flutter3d_window': <String, String>{
+        'lib/src/run_windowed.dart':
+            'the frame clock of a windowed program, outside every step: it '
+            'hands `EngineLoop.frame` the real seconds a `Stopwatch` '
+            'measured between displayed frames, as a view\'s ticker does, '
+            'and a step still sees only the count of fixed steps the loop '
+            'owes',
+      },
       'flutter3d_sim': <String, String>{
         'lib/src/save/game_random.dart': 'it is the seeded generator',
         'lib/src/save/step_time_trace.dart':
@@ -2281,6 +2307,8 @@ const Map<String, String> interfaceClassAllowed = <String, String>{
       'would make every game that mixes it in base or final. Every member '
       'has a body, so a clock mixed in keeps compiling when one is added; '
       '`HasFixedStep` is in this package and moves with it',
+  'WgpuSurface':
+      'flutter3d_wgpu: a handle the drawing device hands out from `createSurface` and implements itself, in the library that holds its images; an application calls it and never writes one, so a member added later breaks no implementation outside the package',
 };
 
 /// Exceptions not yet named `…Exception`, by name, with who renames them.
@@ -2498,6 +2526,8 @@ const Map<String, String> openedSets = <String, String>{
   'TransformSpace': 'flutter3d_model_core: a class with constants',
   'UpAxis': 'flutter3d_model_core: a class with constants',
   'VertexStepMode': 'flutter3d_hardware: a class with constants',
+  'WgpuWindowHandle': 'flutter3d_wgpu: an abstract final hierarchy',
+  'WindowEvent': 'flutter3d_window: an abstract final hierarchy',
 };
 
 /// Sealed types whose conversion belongs to a later step, by name, with who
@@ -2808,6 +2838,15 @@ const Map<String, String> hookParametersAllowed = <String, String>{
       'flutter3d_app: the runtime\'s own frame wait (`xrWaitFrame`, `requestAnimationFrame`), which takes nothing; what grows is the `XrFrame` it answers',
   'XrSwapchain.release':
       'flutter3d_app: the runtime\'s own release of an image (`xrReleaseSwapchainImage`); $_endsItself',
+  'WgpuAdapterExtension.surfaceOf':
+      'flutter3d_wgpu: the constructor is `@internal`, and only the drawing device hands it this, its own `createSurface` as a tear-off; no outside author writes one, and the window, the size and the pacing are what `createSurface` itself takes',
+  'NativeWindow.dispose': 'flutter3d_window: $_endsItself',
+  'WindowSystem.dispose': 'flutter3d_window: $_endsItself',
+  'NativeWindow.poll':
+      'flutter3d_window: `glfwPollEvents`, which takes nothing; what grows is `WindowEvent`, a hierarchy a minor adds kinds to',
+  'NativeWindow.requestClose': 'flutter3d_window: $_command',
+  'WindowSystem.gamepads':
+      'flutter3d_window: every pad as it stands, which takes nothing; what grows is `GamepadState`',
 };
 
 /// Hooks whose methods still take a list of parameters, by class, with the
@@ -3391,6 +3430,8 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_app: what a frame\'s root motion made (`RootMotionDelta`: '
       'the travel, the turn and the seconds), an object that grows by '
       'members; $_valueChanged',
+  'WindowSystem.createWindow':
+      'flutter3d_window: the window\'s settings themselves, a final value class a later option joins as an optional field rather than a parameter',
 };
 
 const String _dataSectionStep =
