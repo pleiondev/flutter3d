@@ -1,7 +1,36 @@
 name: visionos_immersive_scene
-description: The Dart side of the visionOS immersive example; dart:ffi only, no package:flutter.
+description: The Dart side of the visionOS immersive example; the engine's renderer on the wgpu drawing device, no package:flutter.
 publish_to: none
 version: 0.0.1
 environment:
   sdk: ^3.14.0
-flutter: {}
+
+# Not a member of the workspace: the app compiles it for an engine the
+# repository does not build for (prepare.sh), and no hook runs for it, since
+# code assets have no visionOS. Every engine package by path, as an outside
+# project would take them.
+dependencies:
+  flutter3d_core: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_hardware: ^1.0.0-rc.4
+  flutter3d_shaders: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_wgpu: ^1.0.0-rc.4
+  vector_math: ^2.2.0
+
+dependency_overrides:
+  flutter3d_core:
+    path: ../../../packages/flutter3d_core
+  flutter3d_fields:
+    path: ../../../packages/flutter3d_fields
+  flutter3d_foundation:
+    path: ../../../packages/flutter3d_foundation
+  flutter3d_hardware:
+    path: ../../../packages/flutter3d_hardware
+  flutter3d_hub:
+    path: ../../../packages/flutter3d_hub
+  flutter3d_plugin_api:
+    path: ../../../packages/flutter3d_plugin_api
+  flutter3d_shaders:
+    path: ../../../packages/flutter3d_shaders
+  flutter3d_wgpu:
+    path: ../../../packages/flutter3d_wgpu
