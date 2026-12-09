@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3298 places,
+only in a major version. To get there, and on to this release, the API changed in 3304 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -237,7 +237,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 9 entries from 1.0.0-rc.3 to 1.0.0-rc.4, 0 by hand: 5 nothing to do, 4 `migrate`, with a TODO.*
+*Generated from `flutter3d_build/lib/migrations/` — 15 entries from 1.0.0-rc.3 to 1.0.0-rc.4, 0 by hand: 11 nothing to do, 4 `migrate`, with a TODO.*
 
 ### `flame_flutter3d`
 
@@ -249,6 +249,7 @@ carried out:
 - <a id="build-dartTested-3.14"></a>**`dartTested`** (nothing to do). CI runs the plain Dart packages on Dart 3.14.2, the Dart of the Flutter it runs, where it ran 3.13.0, which is below the new floor. Code that read the constant reads the newer number.
 - <a id="build-flutter3dBuildVersionConstraint-rc.4"></a>**`flutter3dBuildVersionConstraint`** (nothing to do). The constraint `init` writes follows the package's version.
 - <a id="build-flutterFloor-3.50"></a>**`flutterFloor`** (nothing to do). Every package names Flutter >=3.50.0 now, where it named 3.47.0, so `doctor` holds a project to 3.50.0. Code that compared a Flutter with the constant reads the newer number; a project on Flutter 3.47 to 3.49 moves to 3.50 or newer to take this release.
+- <a id="build-pluginAuthorMcpVersion-rc.4"></a>**`pluginAuthorMcpVersion`** (nothing to do). The version the plugin MCP server announces follows the package's.
 
 ### `flutter3d_core`
 
@@ -262,6 +263,17 @@ carried out:
 ### `flutter3d_hardware`
 
 - <a id="hardware-TextureType-values"></a>**`TextureType.values`** (nothing to do). texture2DArray joins the end of the list, flutter_gpu's own value from Flutter 3.50, and every type before keeps its name. TextureType is an open set, so a switch over it already has a default; code that held a copy of the list adds it.
+
+### `flutter3d_mcp`
+
+- <a id="mcp-editorMcpVersion-rc.4"></a>**`editorMcpVersion`** (nothing to do). The version the editor server announces follows the package's.
+- <a id="mcp-modelMcpVersion-rc.4"></a>**`modelMcpVersion`** (nothing to do). The version the modelling server announces follows the package's.
+- <a id="mcp-projectMcpVersion-rc.4"></a>**`projectMcpVersion`** (nothing to do). The version the project server announces follows the package's.
+
+### `flutter3d_sim_mcp`
+
+- <a id="simMcp-renderMcpVersion-rc.4"></a>**`renderMcpVersion`** (nothing to do). The version the diagnostic server announces follows the package's.
+- <a id="simMcp-simMcpVersion-rc.4"></a>**`simMcpVersion`** (nothing to do). The version the playing server announces follows the package's.
 
 *Generated from `flutter3d_build/lib/migrations/` — 58 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 57 nothing to do, 1 by hand.*
 

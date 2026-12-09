@@ -4,6 +4,10 @@
   Flutter; it was 3.47.0, and the Dart floor is the 3.14.0 that Flutter 3.50
   comes with; it was 3.12.0. A project on an older Flutter moves to 3.50 to
   take this release.
+- **Breaking: both servers say the version they are.** `simMcpVersion`
+  and `renderMcpVersion` are `'1.0.0-rc.4'`, the pubspec's, where they
+  said `'1.0.0-rc.3'`; a client that compared one with a literal reads the
+  new number.
 
 ## 1.0.0-rc.3
 

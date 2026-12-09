@@ -158,6 +158,13 @@ entries:
     reason: >-
       The constraint `init` writes follows the package's version.
 
+  - id: build-pluginAuthorMcpVersion-rc.4
+    package: flutter3d_build
+    symbol: pluginAuthorMcpVersion
+    kind: none
+    reason: >-
+      The version the plugin MCP server announces follows the package's.
+
   - id: build-dartFloor-3.14
     package: flutter3d_build
     symbol: dartFloor
@@ -231,3 +238,38 @@ entries:
       `side` does not show) does not break your code: a `switch` over it
       needs a `_ =>` case. The constants, `values`, `name` (the same words
       the enum wrote) and `byName` are there; `index` is not.
+
+  - id: mcp-editorMcpVersion-rc.4
+    package: flutter3d_mcp
+    symbol: editorMcpVersion
+    kind: none
+    reason: >-
+      The version the editor server announces follows the package's.
+
+  - id: mcp-modelMcpVersion-rc.4
+    package: flutter3d_mcp
+    symbol: modelMcpVersion
+    kind: none
+    reason: >-
+      The version the modelling server announces follows the package's.
+
+  - id: mcp-projectMcpVersion-rc.4
+    package: flutter3d_mcp
+    symbol: projectMcpVersion
+    kind: none
+    reason: >-
+      The version the project server announces follows the package's.
+
+  - id: simMcp-simMcpVersion-rc.4
+    package: flutter3d_sim_mcp
+    symbol: simMcpVersion
+    kind: none
+    reason: >-
+      The version the playing server announces follows the package's.
+
+  - id: simMcp-renderMcpVersion-rc.4
+    package: flutter3d_sim_mcp
+    symbol: renderMcpVersion
+    kind: none
+    reason: >-
+      The version the diagnostic server announces follows the package's.

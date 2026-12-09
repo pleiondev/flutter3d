@@ -888,7 +888,7 @@ List<InitStep> planInit(Directory projectRoot, {bool force = false})
 
 const String pluginAuthorMcpSchemaVersion = '1.1.0'
 
-const String pluginAuthorMcpVersion = '1.0.0-rc.3'
+const String pluginAuthorMcpVersion = '1.0.0-rc.4'
 
 const Map<String, ToolName> pluginAuthorToolNames = … (3 elements, 10327c6b)
 
