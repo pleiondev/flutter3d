@@ -62,6 +62,16 @@ final String _nineBlocks = <String>[
   '}',
 ].join('\n');
 
+/// A fill whose colour is read from a storage buffer, times a texel of a
+/// read-only storage texture — since 1.0.0-rc.4.
+const String _storageFragment = '''
+@group(0) @binding(0) var<storage, read> paint: array<vec4<f32>>;
+@group(0) @binding(1) var scale: texture_storage_2d<r32float, read>;
+@fragment fn main() -> @location(0) vec4<f32> {
+  return paint[0] * textureLoad(scale, vec2<i32>(0, 0)).r;
+}
+''';
+
 /// The lower-left half of the target, its edge across the diagonal: the
 /// pixels on it are partly covered.
 const String _halfVertex = '''
@@ -76,6 +86,7 @@ ByteData _bundle({
   String vertex = _vertex,
   String fragment = _fragment,
   List<Object>? blocks,
+  List<Object>? storage,
 }) {
   final section = jsonEncode(<String, Object>{
     'version': 1,
@@ -93,6 +104,7 @@ ByteData _bundle({
         'attributes': <Object>[],
         'blocks': blocks ?? <Object>[_block('Tint', 0, 'colour')],
         'samplers': <Object>[],
+        'storage': ?storage,
       },
     },
   });
@@ -592,8 +604,10 @@ compute Fill {
       expect(read[1], greaterThanOrEqualTo(read[0]));
       expect(read[3], greaterThan(0));
       expect(read[3], greaterThanOrEqualTo(read[2]));
+      // Pipeline statistics are wgpu-native's on Vulkan and Direct3D 12
+      // alone, and refused by name here.
       expect(
-        () => device.createQuerySet(QueryType.occlusion, 1),
+        () => device.createQuerySet(QueryType.pipelineStatistics, 1),
         throwsA(isA<UnsupportedCapabilityException>()),
       );
       times.dispose();
@@ -662,4 +676,285 @@ compute Fill {
       device.dispose();
     }
   });
+  // Since 1.0.0-rc.4: what wgpu itself has, on the device that draws.
+
+  test(
+    'a fragment stage reads a storage buffer and a storage texture',
+    () async {
+      // Mutation: lay a read-only buffer out as read_write, or bind the
+      // buffer from offset nought, and the pipeline is refused or the second
+      // colour is not the one drawn.
+      final device = await _open();
+      if (device == null) return;
+      try {
+        expect(device.features.has(DeviceFeature.renderStageStorage), isTrue);
+        final library = await device.loadShaders(
+          _bundle(
+            fragment: _storageFragment,
+            blocks: const <Object>[],
+            storage: const <Object>[
+              <String, Object>{
+                'name': 'paint',
+                'group': 0,
+                'binding': 0,
+                'access': 'readOnly',
+              },
+              <String, Object>{
+                'name': 'scale',
+                'group': 0,
+                'binding': 1,
+                'access': 'readOnly',
+                'format': 'r32Float',
+              },
+            ],
+          ),
+        );
+        final fill = library['Fill']!;
+        final pipeline = device.createPipeline(library['FillVertex']!, fill);
+        final alignment = device.limits.minStorageBufferOffsetAlignment;
+        // Red at the start, the colour drawn one alignment in.
+        final colours = ByteData(alignment + 16);
+        for (final (i, v) in <double>[1, 0, 0, 1].indexed) {
+          colours.setFloat32(i * 4, v, Endian.little);
+        }
+        for (final (i, v) in <double>[0, 1, 0.5, 1].indexed) {
+          colours.setFloat32(alignment + i * 4, v, Endian.little);
+        }
+        final paint = device.createBuffer(
+          BufferDescriptor(
+            lengthInBytes: colours.lengthInBytes,
+            usage: BufferUsage.storage,
+          ),
+          contents: colours,
+        );
+        final scale = device.createTexture(
+          const TextureDescriptor(
+            width: 1,
+            height: 1,
+            format: TextureFormat.r32Float,
+            usage: TextureUsage.storage,
+          ),
+        );
+        device.writeTexture(
+          scale,
+          ByteData(4)..setFloat32(0, 1, Endian.little),
+        );
+        final target = device.createTexture(
+          const RenderTargetDescriptor(
+            width: 8,
+            height: 8,
+            format: TextureFormat.r8g8b8a8UNormInt,
+          ),
+        );
+        final pass = device.beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[ColorTarget(texture: target)],
+          ),
+        )..bindPipeline(pipeline);
+        expect(pass.bindStorageBuffer(fill, 'nothing', paint), isFalse);
+        expect(pass.bindStorageTexture(fill, 'paint', scale), isFalse);
+        // Unbound, a draw is a mistake, not a draw of zeros.
+        expect(
+          () => pass.drawNonIndexed(vertexCount: 3),
+          throwsA(isA<StateError>()),
+        );
+        expect(
+          pass.bindStorageBuffer(
+            fill,
+            'paint',
+            paint,
+            offsetInBytes: alignment,
+            sizeInBytes: 16,
+          ),
+          isTrue,
+        );
+        expect(
+          pass.bindStorageTexture(
+            fill,
+            'scale',
+            scale,
+            access: StorageTextureAccess.readOnly,
+          ),
+          isTrue,
+        );
+        pass
+          ..drawNonIndexed(vertexCount: 3)
+          ..submit();
+        expect(device.pipelineRefusals.drain(), isEmpty);
+        final pixels = Uint8List.sublistView(await device.readback(target));
+        expect(pixels.sublist(0, 4), <int>[0, 255, 128, 255]);
+      } finally {
+        device.dispose();
+      }
+    },
+  );
+
+  test(
+    'a bundle draws what it recorded, and only into its own formats',
+    () async {
+      // Mutation: execute no bundle in the pass, and the target stays clear;
+      // let a bundle set a viewport, and it reaches no pass.
+      final device = await _open();
+      if (device == null) return;
+      try {
+        final library = await device.loadShaders(_bundle(vertex: _halfVertex));
+        final recorder =
+            device.createRenderBundleEncoder(
+              const RenderBundleDescriptor(
+                colorFormats: <TextureFormat>[TextureFormat.r8g8b8a8UNormInt],
+              ),
+            )..bindPipeline(
+              device.createPipeline(library['FillVertex']!, library['Fill']!),
+            );
+        expect(recorder, isNot(isA<CommandEncoder>()));
+        expect(
+          () => recorder.setViewport(
+            const PassViewport(x: 0, y: 0, width: 4, height: 4),
+          ),
+          throwsA(isA<StateError>()),
+        );
+        expect(
+          () => recorder.beginOcclusionQuery(0),
+          throwsA(isA<StateError>()),
+        );
+        recorder
+          ..bindUniformBlock(library['Fill']!, 'Tint', <String, Float32List>{
+            'colour': Float32List.fromList(<double>[0, 0, 1, 1]),
+          })
+          ..drawNonIndexed(vertexCount: 3);
+        final bundle = recorder.finish(label: 'the lower-left half');
+        expect(() => recorder.drawNonIndexed(vertexCount: 3), throwsStateError);
+        for (final round in <int>[1, 2]) {
+          final target = device.createTexture(
+            const RenderTargetDescriptor(
+              width: 8,
+              height: 8,
+              format: TextureFormat.r8g8b8a8UNormInt,
+            ),
+          );
+          device.beginRenderPass(
+              RenderPassDescriptor(
+                colors: <ColorTarget>[ColorTarget(texture: target)],
+              ),
+            )
+            ..executeBundles(<RenderBundle>[bundle])
+            ..submit();
+          final pixels = Uint8List.sublistView(await device.readback(target));
+          expect(pixels.sublist(4 * (6 * 8 + 1), 4 * (6 * 8 + 1) + 4), <int>[
+            0,
+            0,
+            255,
+            255,
+          ], reason: 'replay $round, inside the half');
+          expect(pixels.sublist(4 * (1 * 8 + 6), 4 * (1 * 8 + 6) + 4), <int>[
+            0,
+            0,
+            0,
+            0,
+          ], reason: 'replay $round, outside it');
+        }
+        final other = device.createTexture(
+          const RenderTargetDescriptor(
+            width: 8,
+            height: 8,
+            format: TextureFormat.r16g16b16a16Float,
+          ),
+        );
+        final pass = device.beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[ColorTarget(texture: other)],
+          ),
+        );
+        expect(
+          () => pass.executeBundles(<RenderBundle>[bundle]),
+          throwsArgumentError,
+        );
+        pass.submit();
+        bundle.dispose();
+      } finally {
+        device.dispose();
+      }
+    },
+  );
+
+  test(
+    'an occlusion query counts a draw, and may not outlive its pass',
+    () async {
+      // Mutation: open the pass without its occlusion set, and the draw
+      // counts nothing; let the pass end with the query open, and wgpu ends
+      // the process on the submit it refuses rather than answering.
+      final device = await _open();
+      if (device == null) return;
+      try {
+        final library = await device.loadShaders(_bundle());
+        final set = device.createQuerySet(QueryType.occlusion, 1);
+        final target = device.createTexture(
+          const RenderTargetDescriptor(
+            width: 8,
+            height: 8,
+            format: TextureFormat.r8g8b8a8UNormInt,
+          ),
+        );
+        final pass = device.beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[ColorTarget(texture: target)],
+            occlusionQuerySet: set,
+          ),
+        )..beginOcclusionQuery(0);
+        expect(() => pass.beginOcclusionQuery(0), throwsStateError);
+        expect(pass.submit, throwsStateError);
+        pass
+          ..bindPipeline(
+            device.createPipeline(library['FillVertex']!, library['Fill']!),
+          )
+          ..drawNonIndexed(vertexCount: 3)
+          ..endOcclusionQuery()
+          ..submit();
+        final counted = await device.readQueryResults(set);
+        expect(counted, hasLength(1));
+        expect(counted.single, greaterThan(0));
+        set.dispose();
+      } finally {
+        device.dispose();
+      }
+    },
+  );
+
+  test(
+    'a frame places its compute on this device, the sidecar behind it',
+    () async {
+      // Mutation: list compute no more, and the step lands on the sidecar.
+      final device = await _open();
+      if (device == null) return;
+      final GraphicsDevice sidecar;
+      try {
+        sidecar = await WgpuSidecar.open();
+      } on DeviceUnavailableException catch (refused) {
+        device.dispose();
+        markTestSkipped('no sidecar here: ${refused.message}');
+        return;
+      }
+      try {
+        final placed = ComputeExecutors(
+          device: device,
+          sidecar: sidecar,
+        ).place(step: 'particles');
+        expect(placed.placement, ComputePlacement.device);
+        expect(placed.device, same(device));
+        final withoutCompute = MaskedDevice(
+          device,
+          disabledFeatures: const <DeviceFeature>[DeviceFeature.compute],
+        );
+        final fallen = ComputeExecutors(
+          device: withoutCompute,
+          sidecar: sidecar,
+        ).place(step: 'particles');
+        expect(fallen.placement, ComputePlacement.sidecar);
+        expect(fallen.device, same(sidecar));
+      } finally {
+        sidecar.dispose();
+        device.dispose();
+      }
+    },
+  );
 }

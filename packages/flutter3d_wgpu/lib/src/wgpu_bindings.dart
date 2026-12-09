@@ -12,7 +12,7 @@ import 'dart:ffi';
 
 /// `F3D_WGPU_ABI_VERSION` this file and `wgpu_draw_bindings.dart` were
 /// written against.
-const int wgpuAbiVersion = 8;
+const int wgpuAbiVersion = 9;
 
 /// Power preferences, as `f3d_wgpu.h` numbers them. `F3D_WGPU_POWER_NONE`:
 /// the API's default.
@@ -416,6 +416,31 @@ external int f3d_wgpu_pass_dispatch_views(
   int x,
   int y,
   int z,
+);
+
+/// [f3d_wgpu_pass_dispatch_views] over the grid the twelve bytes at
+/// [offset] of [arguments] hold, read when the pass runs — ABI 9.
+@Native<
+  Int32 Function(
+    Pointer<F3dWgpuPass>,
+    Pointer<F3dWgpuKernel>,
+    Pointer<Pointer<Void>>,
+    Pointer<Uint64>,
+    Pointer<Uint64>,
+    Uint32,
+    Pointer<F3dWgpuBuffer>,
+    Uint64,
+  )
+>()
+external int f3d_wgpu_pass_dispatch_views_indirect(
+  Pointer<F3dWgpuPass> pass,
+  Pointer<F3dWgpuKernel> kernel,
+  Pointer<Pointer<Void>> resources,
+  Pointer<Uint64> offsets,
+  Pointer<Uint64> sizes,
+  int count,
+  Pointer<F3dWgpuBuffer> arguments,
+  int offset,
 );
 
 /// Submits [pass] and frees it; one when nothing in it failed validation.

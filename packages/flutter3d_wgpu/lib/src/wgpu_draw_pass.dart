@@ -41,11 +41,14 @@ final class _Words {
 /// A slice of a buffer a draw reads.
 typedef _Slice = ({_Buffer buffer, int offset, int length});
 
-/// A render pass on the wgpu device: the attachments opened at once, the
-/// rasteriser state and the bindings accumulated, and a pipeline and bind
-/// groups resolved at each draw, as the browser's WebGPU backend does.
-final class _WgpuPass extends PassEncoder with CommandEncoder {
-  _WgpuPass(this._device, RenderPassDescriptor descriptor)
+/// What a render pass and a render bundle record alike on the wgpu device:
+/// the rasteriser state and the bindings accumulated, and a pipeline and
+/// bind groups resolved at each draw, as the browser's WebGPU backend does.
+/// [_WgpuPass] opens its attachments at once and submits; [_WgpuBundle]
+/// (since 1.0.0-rc.4) names the attachments it will be replayed against and
+/// is finished into a native bundle.
+abstract base class _WgpuRecorder extends PassEncoder {
+  _WgpuRecorder._pass(this._device, RenderPassDescriptor descriptor)
     : _viewMask = descriptor.viewMask ?? 0,
       _viewTransforms = descriptor.viewTransforms {
     // A multiview pass draws views 0 to n-1 into the first n layers of each
@@ -202,25 +205,22 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
         viewArray[i] = views[i];
       }
       final writes = descriptor.timestampWrites;
+      final occlusion = descriptor.occlusionQuerySet;
+      _occlusion = occlusion;
       _pass = words.native(
-        (Pointer<Uint32> at, int count) => writes == null
-            ? d.f3d_wgpu_render_begin(
-                _device._live,
-                at,
-                count,
-                viewArray,
-                views.length,
-              )
-            : d.f3d_wgpu_render_begin_timed(
-                _device._live,
-                at,
-                count,
-                viewArray,
-                views.length,
-                (writes.querySet.backend as _Queries).pointer,
-                writes.beginningOfPassIndex ?? 0xFFFFFFFF,
-                writes.endOfPassIndex ?? 0xFFFFFFFF,
-              ),
+        (Pointer<Uint32> at, int count) => d.f3d_wgpu_render_begin_queried(
+          _device._live,
+          at,
+          count,
+          viewArray,
+          views.length,
+          writes == null
+              ? nullptr
+              : (writes.querySet.backend as _Queries).pointer,
+          writes?.beginningOfPassIndex ?? 0xFFFFFFFF,
+          writes?.endOfPassIndex ?? 0xFFFFFFFF,
+          occlusion == null ? nullptr : (occlusion.backend as _Queries).pointer,
+        ),
       );
     } finally {
       calloc.free(viewArray);
@@ -230,8 +230,81 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     }
   }
 
+  /// A bundle recording for the attachments [descriptor] names: nothing is
+  /// opened, and what is recorded is kept until [_WgpuBundle.finish].
+  _WgpuRecorder._bundle(this._device, RenderBundleDescriptor descriptor)
+    : _viewMask = 0,
+      _viewTransforms = null {
+    _viewCount = 0;
+    _width = 0;
+    _height = 0;
+    _sampleCount = descriptor.sampleCount;
+    for (final format in descriptor.colorFormats) {
+      final native = wgpuTextureFormat(format);
+      if (native == null) {
+        throw ArgumentError.value(
+          format,
+          'colorFormats',
+          'is not a colour attachment format here',
+        );
+      }
+      _colorFormats.add(native);
+      _blends.add(null);
+      _masks.add(ColorWriteMask.all);
+    }
+    final depth = descriptor.depthStencilFormat;
+    var depthFormat = 0;
+    if (depth != null) {
+      depthFormat =
+          wgpuTextureFormat(depth) ??
+          (throw ArgumentError.value(
+            depth,
+            'depthStencilFormat',
+            'is not a depth format here',
+          ));
+      _depthFormat = depthFormat;
+      _hasStencilAspect =
+          depth == TextureFormat.s8UInt ||
+          depth == TextureFormat.d24UnormS8Uint ||
+          depth == TextureFormat.d32FloatS8UInt;
+      _hasDepthAspect = depth != TextureFormat.s8UInt;
+      _depthReadOnly = !_hasDepthAspect;
+      _stencilReadOnly = !_hasStencilAspect;
+    }
+    final formats = calloc<Uint32>(math.max(1, _colorFormats.length));
+    try {
+      for (var i = 0; i < _colorFormats.length; i++) {
+        formats[i] = _colorFormats[i];
+      }
+      _pass = d.f3d_wgpu_bundle_begin(
+        _device._live,
+        formats,
+        _colorFormats.length,
+        depthFormat,
+        _sampleCount,
+        0,
+        0,
+      );
+    } finally {
+      calloc.free(formats);
+    }
+    if (_pass == nullptr) {
+      throw _device._refuseResource(
+        'createRenderBundleEncoder',
+        _device._takeError(),
+      );
+    }
+  }
+
   final WgpuDevice _device;
   late final Pointer<d.F3dWgpuRender> _pass;
+
+  /// `RenderPassDescriptor.occlusionQuerySet`: null for a pass opened
+  /// without one, and for a bundle.
+  QuerySet? _occlusion;
+
+  /// Whether this records a bundle, which refuses what belongs to a pass.
+  bool get _isBundle => false;
 
   /// The views the pass draws at once, a bit each; nought for one.
   final int _viewMask;
@@ -322,6 +395,10 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
   final Map<int, Map<int, Pointer<Void>>> _samplers =
       <int, Map<int, Pointer<Void>>>{};
 
+  /// What the storage bindings of the render stages were handed, by group
+  /// and binding: a buffer's slice, or a view of a level of an image.
+  final Map<int, Map<int, Object>> _storage = <int, Map<int, Object>>{};
+
   /// What the pass last set, so a run of draws in one state sets it once.
   Pointer<d.F3dWgpuPipeline> _setPipeline = nullptr;
 
@@ -330,7 +407,11 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
 
   void _open() {
     if (_submitted) {
-      throw StateError('this render pass was submitted; record a new one');
+      throw StateError(
+        _isBundle
+            ? 'this bundle was finished; record a new one'
+            : 'this render pass was submitted; record a new one',
+      );
     }
   }
 
@@ -726,6 +807,88 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     return true;
   }
 
+  /// A range of [buffer] as the storage binding [name] of a render stage —
+  /// since 1.0.0-rc.4, from the stage's own reflection
+  /// (`WebGpuStage.storage`): false for a name it does not declare, or a
+  /// storage texture by that name.
+  @override
+  bool bindStorageBuffer(
+    ShaderHandle shader,
+    String name,
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) {
+    _open();
+    _features.require(DeviceFeature.renderStageStorage, backend: _backend);
+    debugCheckLive(buffer, 'bindStorageBuffer');
+    final size = checkStorageBinding(
+      buffer,
+      _device.limits,
+      offsetInBytes: offsetInBytes,
+      sizeInBytes: sizeInBytes,
+    );
+    final declared = (shader.backend as _Stage).storageNamed(name);
+    if (declared == null || declared.isTexture) return false;
+    (_storage[declared.group] ??= <int, Object>{})[declared.binding] = (
+      buffer: buffer.backend as _Buffer,
+      offset: offsetInBytes,
+      length: sizeInBytes == null ? 0 : size,
+    );
+    return true;
+  }
+
+  /// Level [mipLevel] of [texture] as the storage texture [name] of a
+  /// render stage — since 1.0.0-rc.4; its format and access are the ones the
+  /// stage declares.
+  @override
+  bool bindStorageTexture(
+    ShaderHandle shader,
+    String name,
+    TextureHandle texture, {
+    int mipLevel = 0,
+    StorageTextureAccess access = StorageTextureAccess.writeOnly,
+  }) {
+    _open();
+    _features.require(DeviceFeature.renderStageStorage, backend: _backend);
+    if (access == StorageTextureAccess.readWrite) {
+      _features.require(
+        DeviceFeature.readWriteStorageTextures,
+        backend: _backend,
+      );
+    }
+    debugCheckLive(texture, 'bindStorageTexture');
+    if (!texture.usage.contains(TextureUsage.storage)) {
+      throw ArgumentError.value(
+        texture.usage,
+        'texture',
+        'a storage texture is made with TextureUsage.storage',
+      );
+    }
+    if (mipLevel < 0 || mipLevel >= texture.mipLevelCount) {
+      throw RangeError.range(
+        mipLevel,
+        0,
+        texture.mipLevelCount - 1,
+        'mipLevel',
+      );
+    }
+    final declared = (shader.backend as _Stage).storageNamed(name);
+    if (declared == null || !declared.isTexture) return false;
+    if (declared.textureFormat != texture.format || declared.access != access) {
+      throw ArgumentError.value(
+        texture,
+        'texture',
+        'the stage declares "$name" as ${declared.textureFormat?.name} with '
+            '${declared.access.name} access, and was handed '
+            '${texture.format.name} with ${access.name}',
+      );
+    }
+    (_storage[declared.group] ??= <int, Object>{})[declared.binding] = _device
+        ._kernelView(texture.backend as _Image, mipLevel);
+    return true;
+  }
+
   @override
   void clearBindings() => _forgetBindings();
 
@@ -738,6 +901,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     _packs.clear();
     _views.clear();
     _samplers.clear();
+    _storage.clear();
   }
 
   // ------------------------------------------------------------- the draws
@@ -885,6 +1049,12 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       throw ArgumentError.value(drawCount, 'drawCount', 'is negative');
     }
     check(arguments, offsetInBytes, drawCount * 20, 'arguments');
+    if (countBuffer != null && _isBundle) {
+      throw StateError(
+        'a bundle cannot record a multi-draw with a count buffer; replay it '
+        'in the pass instead',
+      );
+    }
     if (countBuffer != null) {
       check(countBuffer, countOffsetInBytes, 4, 'countBuffer');
     }
@@ -1136,7 +1306,22 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
                   : WgpuSamplerBinding.filtering,
               0,
             ],
-          ],
+          ] else if (bound.storage case final WebGpuStorage storage)
+            storage.textureFormat == null
+                ? <int>[
+                    storage.binding,
+                    bound.visibility,
+                    WgpuBindingKind.storage,
+                    storage.access == StorageTextureAccess.readOnly ? 1 : 0,
+                    0,
+                  ]
+                : <int>[
+                    storage.binding,
+                    bound.visibility,
+                    WgpuBindingKind.storageTexture,
+                    wgpuStorageAccess(storage.access),
+                    wgpuTextureFormat(storage.textureFormat!) ?? 0,
+                  ],
       ];
       words.add(entries.length);
       for (final entry in entries) {
@@ -1298,11 +1483,31 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
         sizes
           ..add(0)
           ..add(0);
+      } else if (bound.storage case final WebGpuStorage storage) {
+        final handed = _storage[group]?[storage.binding];
+        if (handed == null) {
+          throw StateError(
+            'a draw with the storage ${storage.isTexture ? 'texture' : 'buffer'} '
+            '"${storage.name}" of ${pipeline.name} unbound',
+          );
+        }
+        bindings.add(storage.binding);
+        switch (handed) {
+          case final _Slice slice:
+            resources.add(slice.buffer.pointer.cast());
+            offsets.add(slice.offset);
+            sizes.add(slice.length);
+          case final Pointer<Void> view:
+            resources.add(view);
+            offsets.add(0);
+            sizes.add(0);
+        }
       }
     }
     final key =
         '${built.address}/$group/'
-        '${resources.map((Pointer<Void> p) => p.address).join(',')}';
+        '${resources.map((Pointer<Void> p) => p.address).join(',')}/'
+        '${offsets.join(',')}/${sizes.join(',')}';
     final kept = fixed.isEmpty ? _device._bindGroups[key] : null;
     if (kept != null) return (kept, dynamic);
     final n = bindings.length;
@@ -1337,18 +1542,196 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     }
   }
 
-  @override
-  void submit() {
-    _open();
-    _submitted = true;
-    final ended = d.f3d_wgpu_render_end(_pass);
+  /// Lets go of the bind groups made for one draw each: the queue, or the
+  /// finished bundle, holds what it was handed.
+  void _releaseDrawGroups() {
     _drawGroups
       ..forEach(d.f3d_wgpu_bind_group_release)
       ..clear();
+  }
+}
+
+/// A render pass on the wgpu device: the attachments opened at once, the
+/// draws recorded as [_WgpuRecorder] records them, the occlusion queries
+/// and the bundles a pass replays (since 1.0.0-rc.4), and a submit.
+final class _WgpuPass extends _WgpuRecorder with CommandEncoder {
+  _WgpuPass(super.device, super.descriptor) : super._pass();
+
+  /// The query [beginOcclusionQuery] opened, or null.
+  int? _openQuery;
+
+  @override
+  void beginOcclusionQuery(int queryIndex) {
+    _open();
+    _features.require(DeviceFeature.occlusionQuery, backend: _backend);
+    final set = _occlusion;
+    if (set == null) {
+      throw StateError(
+        'beginOcclusionQuery in a pass opened without an occlusionQuerySet',
+      );
+    }
+    if (_openQuery != null) {
+      throw StateError('an occlusion query is already open in this pass');
+    }
+    if (queryIndex < 0 || queryIndex >= set.count) {
+      throw RangeError.range(queryIndex, 0, set.count - 1, 'queryIndex');
+    }
+    _openQuery = queryIndex;
+    d.f3d_wgpu_render_begin_occlusion(_pass, queryIndex);
+  }
+
+  @override
+  void endOcclusionQuery() {
+    _open();
+    if (_openQuery == null) {
+      throw StateError('endOcclusionQuery with no occlusion query open');
+    }
+    _openQuery = null;
+    d.f3d_wgpu_render_end_occlusion(_pass);
+  }
+
+  /// Replays [bundles]; each must have been recorded for this pass's
+  /// attachment formats and sample count. wgpu unsets the pass's pipeline
+  /// and bindings afterwards, and the accumulated bindings go with them.
+  @override
+  void executeBundles(List<RenderBundle> bundles) {
+    _open();
+    _features.require(DeviceFeature.renderBundles, backend: _backend);
+    final natives = <Pointer<Void>>[];
+    for (final bundle in bundles) {
+      debugCheckLive(bundle, 'executeBundles');
+      final recorded = bundle.backend;
+      if (recorded is! _Bundle || recorded.pointer == nullptr) {
+        throw ArgumentError.value(
+          bundle,
+          'bundles',
+          'was not recorded on this device',
+        );
+      }
+      final wanted = bundle.descriptor;
+      final depth = wanted.depthStencilFormat;
+      final same =
+          wanted.sampleCount == _sampleCount &&
+          (depth == null ? null : wgpuTextureFormat(depth)) == _depthFormat &&
+          wanted.colorFormats.length == _colorFormats.length &&
+          Iterable<int>.generate(_colorFormats.length).every(
+            (int i) =>
+                wgpuTextureFormat(wanted.colorFormats[i]) == _colorFormats[i],
+          );
+      if (!same) {
+        throw ArgumentError.value(
+          bundle,
+          'bundles',
+          'was recorded for other attachments than this pass has',
+        );
+      }
+      natives.add(recorded.pointer);
+    }
+    if (natives.isEmpty) return;
+    final array = calloc<Pointer<Void>>(natives.length);
+    try {
+      for (var i = 0; i < natives.length; i++) {
+        array[i] = natives[i];
+      }
+      d.f3d_wgpu_render_execute_bundles(_pass, array, natives.length);
+    } finally {
+      calloc.free(array);
+    }
+    _forgetBindings();
+    _setPipeline = nullptr;
+  }
+
+  @override
+  void submit() {
+    _open();
+    if (_openQuery != null) {
+      throw StateError('the pass ends with an occlusion query still open');
+    }
+    _submitted = true;
+    final ended = d.f3d_wgpu_render_end(_pass);
+    _releaseDrawGroups();
     if (ended == 0) {
       _device._hearLoss();
       _device._report('a render pass');
     }
+  }
+}
+
+/// A recorded bundle: wgpu's, released with its handle or the device.
+final class _Bundle {
+  _Bundle(this.pointer);
+
+  Pointer<Void> pointer;
+}
+
+/// Draws recorded into a wgpu render bundle — since 1.0.0-rc.4,
+/// `createRenderBundleEncoder`.
+///
+/// **A bundle reads the frame arenas as a pass does**, so its transient
+/// vertices and uniform blocks are the bytes as they stood when it was
+/// recorded only until the next `beginFrame` rewinds the arenas: a bundle
+/// replayed across frames binds geometry and buffers the device holds, as
+/// on the browser's WebGPU.
+final class _WgpuBundle extends _WgpuRecorder with RenderBundleEncoder {
+  _WgpuBundle(WgpuDevice device, this._descriptor)
+    : super._bundle(device, _descriptor);
+
+  final RenderBundleDescriptor _descriptor;
+
+  @override
+  bool get _isBundle => true;
+
+  Never _passOnly(String what) => throw StateError(
+    '$what belongs to a pass, not to a bundle: wgpu records none in one',
+  );
+
+  @override
+  void setViewport(PassViewport viewport) => _passOnly('setViewport');
+
+  @override
+  void setScissor(ScreenRect rect) => _passOnly('setScissor');
+
+  @override
+  void setStencilReference(int value) => _passOnly('setStencilReference');
+
+  @override
+  void setBlendColor(LinearColor color) => _passOnly('setBlendColor');
+
+  @override
+  void beginOcclusionQuery(int queryIndex) => _passOnly('beginOcclusionQuery');
+
+  @override
+  void endOcclusionQuery() => _passOnly('endOcclusionQuery');
+
+  @override
+  void beginPipelineStatisticsQuery(QuerySet querySet, int queryIndex) =>
+      _passOnly('beginPipelineStatisticsQuery');
+
+  @override
+  void endPipelineStatisticsQuery() => _passOnly('endPipelineStatisticsQuery');
+
+  @override
+  void executeBundles(List<RenderBundle> bundles) =>
+      _passOnly('executeBundles');
+
+  @override
+  RenderBundle finish({String? label}) {
+    _open();
+    _submitted = true;
+    final made = d.f3d_wgpu_bundle_finish(_pass);
+    _releaseDrawGroups();
+    if (made == nullptr) {
+      _device._hearLoss();
+      throw _device._refuseResource('finish', _device._takeError());
+    }
+    final bundle = _Bundle(made);
+    _device._bundles.add(bundle);
+    return wrapRenderBundle(
+      backend: bundle,
+      descriptor: _descriptor,
+      label: label ?? _descriptor.label,
+      owner: _device,
+    );
   }
 }
 

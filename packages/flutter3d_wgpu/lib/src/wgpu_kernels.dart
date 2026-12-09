@@ -181,8 +181,17 @@ final class WgpuBound {
 
 /// One dispatch: the kernel, what it bound, and the workgroups.
 final class WgpuDispatch {
-  /// A dispatch of [kernel] over [x] × [y] × [z] with [resources].
-  const WgpuDispatch(this.kernel, this.resources, this.x, this.y, this.z);
+  /// A dispatch of [kernel] over [x] × [y] × [z] with [resources], or over
+  /// the grid [indirect] holds at [indirectOffset] when it is given.
+  const WgpuDispatch(
+    this.kernel,
+    this.resources,
+    this.x,
+    this.y,
+    this.z, {
+    this.indirect,
+    this.indirectOffset = 0,
+  });
 
   /// What runs.
   final WgpuKernel kernel;
@@ -198,6 +207,15 @@ final class WgpuDispatch {
 
   /// See [x].
   final int z;
+
+  /// The device's own buffer holding the grid, twelve bytes from
+  /// [indirectOffset], for `ComputeEncoder.dispatchIndirect` — since
+  /// 1.0.0-rc.4, on a device with `DeviceFeature.indirectDispatch`; null
+  /// for a dispatch of [x] × [y] × [z].
+  final Object? indirect;
+
+  /// See [indirect].
+  final int indirectOffset;
 }
 
 /// What a [WgpuComputeEncoder] asks of the device it records for.
@@ -341,11 +359,60 @@ final class WgpuComputeEncoder extends ComputeEncoder {
 
   @override
   void dispatch(int x, [int y = 1, int z = 1]) {
+    if (_kernel == null) {
+      throw StateError('dispatch before any compute pipeline was bound');
+    }
+    checkDispatch(_device.limits, x, y, z);
+    final kernel = _ready();
+    _dispatches.add(WgpuDispatch(kernel, List<WgpuBound>.of(_bound), x, y, z));
+  }
+
+  /// A dispatch over the grid [arguments] holds, read when the pass runs —
+  /// since 1.0.0-rc.4, where the device lists
+  /// `DeviceFeature.indirectDispatch`.
+  @override
+  void dispatchIndirect(StorageBuffer arguments, {int offsetInBytes = 0}) {
+    _device.features.require(
+      DeviceFeature.indirectDispatch,
+      backend: _device.backendName,
+    );
+    debugCheckLive(arguments, 'dispatchIndirect');
+    if (!arguments.usage.contains(BufferUsage.indirect)) {
+      throw ArgumentError.value(
+        arguments.usage,
+        'arguments',
+        'an indirect buffer is made with BufferUsage.indirect',
+      );
+    }
+    if (offsetInBytes % 4 != 0 ||
+        offsetInBytes < 0 ||
+        offsetInBytes + 12 > arguments.lengthInBytes) {
+      throw RangeError(
+        'twelve bytes from $offsetInBytes, a multiple of 4, do not lie inside '
+        'a ${arguments.lengthInBytes}-byte buffer',
+      );
+    }
+    final kernel = _ready();
+    _dispatches.add(
+      WgpuDispatch(
+        kernel,
+        List<WgpuBound>.of(_bound),
+        0,
+        0,
+        0,
+        indirect: arguments.backend,
+        indirectOffset: offsetInBytes,
+      ),
+    );
+  }
+
+  /// The bound kernel, every one of its bindings filled; a [StateError]
+  /// otherwise.
+  WgpuKernel _ready() {
     final kernel = _kernel;
     if (kernel == null) {
       throw StateError('dispatch before any compute pipeline was bound');
     }
-    checkDispatch(_device.limits, x, y, z);
     for (final b in kernel.kernel.bindings) {
       if (_bound[b.index].target == null) {
         throw StateError(
@@ -354,7 +421,7 @@ final class WgpuComputeEncoder extends ComputeEncoder {
         );
       }
     }
-    _dispatches.add(WgpuDispatch(kernel, List<WgpuBound>.of(_bound), x, y, z));
+    return kernel;
   }
 
   @override

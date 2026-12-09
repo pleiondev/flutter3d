@@ -18,8 +18,6 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 import 'package:flutter3d_shaders/translate.dart';
@@ -200,6 +198,22 @@ abstract final class WgpuFeature {
   /// The `dualSourceBlending` value.
   static const int dualSourceBlending = 0x11;
 }
+
+/// The `WGPUStorageTextureAccess` of [access] — since 1.0.0-rc.4, for a
+/// storage texture a render stage declares.
+int wgpuStorageAccess(StorageTextureAccess access) => switch (access) {
+  StorageTextureAccess.writeOnly => 2,
+  StorageTextureAccess.readOnly => 3,
+  StorageTextureAccess.readWrite => 4,
+};
+
+/// The `WGPUSamplerBorderColor` of [color] — since 1.0.0-rc.4: wgpu's
+/// three are the contract's three.
+int wgpuBorderColor(SamplerBorderColor color) => switch (color) {
+  SamplerBorderColor.opaqueBlack => 2,
+  SamplerBorderColor.opaqueWhite => 3,
+  _ => 1,
+};
 
 /// `WGPUTextureUsage` bits.
 abstract final class WgpuTextureUsage {
@@ -698,12 +712,9 @@ int wgpuAddressMode(SamplerAddressMode mode) => switch (mode) {
   SamplerAddressMode.clampToEdge => 1,
   SamplerAddressMode.repeat => 2,
   SamplerAddressMode.mirror => 3,
-  SamplerAddressMode.clampToBorder =>
-    throw const UnsupportedCapabilityException(
-      DeviceFeature.samplerBorderColor,
-      backend: 'wgpu',
-      reason: 'webgpu.h has no clamp-to-border address mode',
-    ),
+  // `WGPUNativeAddressMode_ClampToBorder` — since 1.0.0-rc.4, on a
+  // device granted the native feature; the device asks before it gets here.
+  SamplerAddressMode.clampToBorder => 4,
   _ => throw wgpuRefusal('sampler', 'webgpu.h has no address mode $mode'),
 };
 
@@ -729,9 +740,7 @@ int wgpuStoreOp(StoreAction action) =>
 /// How one texel of [format] reads as red, green, blue and alpha, at a byte
 /// offset of the texels it is handed; null for a format with no conversion.
 /// A missing channel is nought and a missing alpha one.
-List<double> Function(ByteData, int)? wgpuChannelReader(
-  TextureFormat format,
-) {
+List<double> Function(ByteData, int)? wgpuChannelReader(TextureFormat format) {
   double half(ByteData b, int at) =>
       _halfToDouble(b.getUint16(at, Endian.little));
   double single(ByteData b, int at) => b.getFloat32(at, Endian.little);

@@ -23,6 +23,10 @@ A kernel is written once, in the kernel language (`kernel <N>`; a material's `co
 
 That holds because the WGSL rounds every f32 sum, difference and product where the source rounds it. Metal's compiler fuses a multiply into the add beside it and reorders sums, and before the rounding the particle step came out one ulp off in eight values of sixteen hundred.
 
+## The device that draws
+
+`WgpuDrawing.open` gives the other half: a device that draws the engine's WGSL on Metal, Vulkan or Direct3D 12 and computes on the same device, so a frame drawn there places its compute steps there before the sidecar. Since 1.0.0-rc.4 it has what wgpu itself has: storage buffers and storage textures in render stages (named in the stage's `storage` reflection of the WebGPU section), multi-draw-indirect, timestamp and occlusion queries, render bundles, indirect dispatch, mapped and synchronous buffer reads, cube-array and 1D textures, and a border colour where the adapter clamps to one. It refuses by name only what wgpu lacks: separate stencil masks per face, a viewport past its target, pipeline statistics on Metal (wgpu-native has them on Vulkan and Direct3D 12), zero-copy sharing with another device, and multiview outside the build described below.
+
 ## Getting what it computed to the screen
 
 `SharedBuffer` and `SharedTexture` in `flutter3d_hardware` hand the sidecar's output to the drawing device. Today they copy through host memory: flutter_gpu cannot make a texture over a native handle, so Impeller refuses the import, and a demand for zero copy is a `SharingException` that says which half is missing. On Metal the sidecar can already give its half: `WgpuSidecar.metalTextureOf` returns the `MTLTexture` behind a texture it made.

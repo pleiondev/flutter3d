@@ -1,5 +1,21 @@
 ## 1.0.0-rc.3
 
+- **The drawing device has what wgpu has (1.0.0-rc.4).** Occlusion
+  queries (`createQuerySet(QueryType.occlusion)`, `beginOcclusionQuery`),
+  render bundles (`createRenderBundleEncoder`, `executeBundles`; a count
+  buffer in a bundle is a `StateError`, as on the browser's WebGPU),
+  storage buffers and storage textures in render stages
+  (`PassEncoder.bindStorageBuffer` and `bindStorageTexture`, from the
+  stage's new `WebGpuStage.storage` reflection), `dispatchIndirect`,
+  `mapBuffer` and `readBufferSync`, cube-array and 1D textures, a first
+  instance in an indirect draw, and a sampler's border colour where the
+  adapter has `WGPUNativeFeature_AddressModeClampToBorder`. The
+  conformance suite on Metal goes from 109 checks passed and 16 declined to
+  118 and 7; what still declines is what wgpu lacks there. The C surface
+  is ABI 9 (`f3d_wgpu_render_begin_queried`, `f3d_wgpu_bundle_*`,
+  `f3d_wgpu_render_execute_bundles`,
+  `f3d_wgpu_pass_dispatch_views_indirect`, an eleventh sampler word).
+
 - **The drawing device shows its frames in a window of its own.**
   `WgpuDrawing.createSurface` makes a `WgpuSurface` over a window's native
   handle (`WgpuWindowHandle`: a `CAMetalLayer`, an Xlib window, a Wayland

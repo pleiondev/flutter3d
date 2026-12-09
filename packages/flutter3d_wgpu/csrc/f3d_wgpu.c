@@ -263,6 +263,9 @@ F3dWgpu *f3d_wgpu_open_with(uint32_t backend, int fallback, uint32_t power, int 
       /* A count read on the GPU by a batch of indirect draws (ABI 7):
        * Direct3D 12 and Vulkan 1.2 have it, Metal does not. */
       (WGPUFeatureName)WGPUNativeFeature_MultiDrawIndirectCount,
+      /* A sampler clamped to a border of one of three colours (ABI 9):
+       * Vulkan, Direct3D 12 and Metal on macOS. */
+      (WGPUFeatureName)WGPUNativeFeature_AddressModeClampToBorder,
   };
   WGPUFeatureName granted[sizeof wanted / sizeof wanted[0] + 2];
   size_t granted_count = 0;
@@ -975,10 +978,10 @@ int f3d_wgpu_pass_dispatch(F3dWgpuPass *pass, F3dWgpuKernel *kernel, void *const
   return 1;
 }
 
-int f3d_wgpu_pass_dispatch_views(F3dWgpuPass *pass, F3dWgpuKernel *kernel,
-                                 void *const *resources, const uint64_t *offsets,
-                                 const uint64_t *sizes, uint32_t count, uint32_t x, uint32_t y,
-                                 uint32_t z) {
+/* Sets [kernel] and a bind group made of [resources] on the pass, the
+ * group kept until the pass is submitted; 1 on success. */
+static int bind_views(F3dWgpuPass *pass, F3dWgpuKernel *kernel, void *const *resources,
+                      const uint64_t *offsets, const uint64_t *sizes, uint32_t count) {
   if (count != kernel->count) {
     pass->failed = 1;
     return 0;
@@ -1021,7 +1024,24 @@ int f3d_wgpu_pass_dispatch_views(F3dWgpuPass *pass, F3dWgpuKernel *kernel,
   pass->groups[pass->group_count++] = group;
   wgpuComputePassEncoderSetPipeline(pass->pass, kernel->pipeline);
   wgpuComputePassEncoderSetBindGroup(pass->pass, 0, group, 0, NULL);
+  return 1;
+}
+
+int f3d_wgpu_pass_dispatch_views(F3dWgpuPass *pass, F3dWgpuKernel *kernel,
+                                 void *const *resources, const uint64_t *offsets,
+                                 const uint64_t *sizes, uint32_t count, uint32_t x, uint32_t y,
+                                 uint32_t z) {
+  if (!bind_views(pass, kernel, resources, offsets, sizes, count)) return 0;
   wgpuComputePassEncoderDispatchWorkgroups(pass->pass, x, y, z);
+  return 1;
+}
+
+int f3d_wgpu_pass_dispatch_views_indirect(F3dWgpuPass *pass, F3dWgpuKernel *kernel,
+                                          void *const *resources, const uint64_t *offsets,
+                                          const uint64_t *sizes, uint32_t count,
+                                          F3dWgpuBuffer *arguments, uint64_t offset) {
+  if (!bind_views(pass, kernel, resources, offsets, sizes, count)) return 0;
+  wgpuComputePassEncoderDispatchWorkgroupsIndirect(pass->pass, arguments->buffer, offset);
   return 1;
 }
 

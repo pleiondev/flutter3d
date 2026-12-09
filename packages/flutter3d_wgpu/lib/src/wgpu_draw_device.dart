@@ -30,12 +30,16 @@
 /// adapter has timestamp queries, and a batch of indexed draws reads its
 /// arguments, and its count, from buffers (multi-draw-indirect).
 ///
-/// **Four samples, and what is not here yet.** A render target of four
+/// **Four samples, and the rest of what wgpu has.** A render target of four
 /// samples resolves through its pass or `resolveTexture`, as on the
 /// browser's WebGPU, and an indexed draw reads its counts from a buffer.
-/// Storage in render stages, occlusion and statistics queries and render
-/// bundles are refused by name, as the base class does for a device without
-/// them; each is a feature a later release can list.
+/// Since 1.0.0-rc.4 a render stage reads and writes storage buffers and
+/// storage textures its section names (`WebGpuStage.storage`), a pass
+/// counts occlusion and replays render bundles, a dispatch reads its grid
+/// from a buffer, and a buffer is mapped or read back at once. What wgpu
+/// itself lacks is refused by name: separate stencil masks per face, a
+/// viewport past the target, pipeline statistics on Metal, zero-copy
+/// sharing.
 ///
 /// **Multiview where the build can say the views.** Linked against
 /// wgpu-native built with the `multiview` user define
@@ -158,18 +162,34 @@ final class _Stage {
     }
     return null;
   }
+
+  WebGpuStorage? storageNamed(String name) {
+    for (final entry in stage.storage) {
+      if (entry.name == name) return entry;
+    }
+    return null;
+  }
 }
 
 /// One binding of a group, in binding order, and which stages see it.
 final class _Bound {
   const _Bound.block(this.block, this.visibility, {required this.bindable})
-    : sampler = null;
+    : sampler = null,
+      storage = null;
 
   const _Bound.sampler(this.sampler, this.visibility, {required this.bindable})
-    : block = null;
+    : block = null,
+      storage = null;
+
+  /// A storage buffer or texture of a render stage — since 1.0.0-rc.4.
+  const _Bound.storage(this.storage, this.visibility)
+    : block = null,
+      sampler = null,
+      bindable = true;
 
   final WebGpuBlock? block;
   final WebGpuSampler? sampler;
+  final WebGpuStorage? storage;
   final int visibility;
   final bool bindable;
 }
@@ -247,8 +267,33 @@ final class _Queries {
   final int count;
 }
 
+/// A range of a buffer in host memory: what `WgpuDevice.mapBuffer` hands
+/// back, and what its `unmap` writes back for a map for writing.
+final class _WgpuMapped extends MappedBuffer {
+  _WgpuMapped(this._bytes, this._writeBack);
+
+  final ByteData _bytes;
+  final void Function()? _writeBack;
+  bool _unmapped = false;
+
+  @override
+  ByteData get bytes {
+    if (_unmapped) throw StateError('this range was unmapped');
+    return _bytes;
+  }
+
+  @override
+  void unmap() {
+    if (_unmapped) return;
+    _unmapped = true;
+    _writeBack?.call();
+  }
+}
+
 /// The wgpu device that draws; see the library comment.
-final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
+final class WgpuDevice extends GraphicsDevice
+    with SynchronousBufferReadback
+    implements WgpuKernelHost {
   WgpuDevice._(
     this._gpu,
     WebGpuSectionStages stages,
@@ -362,6 +407,21 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
     DeviceFeature.compute,
     DeviceFeature.storageTextures,
     DeviceFeature.multiDrawIndirect,
+    // Since 1.0.0-rc.4, the rest of what wgpu itself has: the dispatch and
+    // the shapes WebGPU makes core, occlusion queries, bundles, storage in
+    // the render stages, and reading a buffer back by map or at once
+    // (`wgpuDevicePoll` waits, where the browser may not).
+    DeviceFeature.indirectDispatch,
+    DeviceFeature.cubeArrayTextures,
+    DeviceFeature.texture1D,
+    DeviceFeature.occlusionQuery,
+    DeviceFeature.renderBundles,
+    DeviceFeature.renderStageStorage,
+    DeviceFeature.mappedBuffers,
+    DeviceFeature.synchronousReadback,
+    if (_has(WgpuFeature.indirectFirstInstance))
+      DeviceFeature.indirectFirstInstance,
+    if (_has(_addressModeClampToBorder)) DeviceFeature.samplerBorderColor,
     if (_has(WgpuFeature.timestampQuery)) DeviceFeature.timestampQuery,
     if (_has(WgpuFeature.float32Filterable)) DeviceFeature.float32Filterable,
     if (_has(WgpuFeature.float32Blendable)) DeviceFeature.float32Blendable,
@@ -393,6 +453,9 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
 
   /// `WGPUNativeFeature_MultisampleArray`.
   static const int _multisampleArray = 0x0003003A;
+
+  /// `WGPUNativeFeature_AddressModeClampToBorder`.
+  static const int _addressModeClampToBorder = 0x00030012;
 
   /// How many views one pass may draw, at most the 32 a view mask names:
   /// nought without multiview.
@@ -1363,8 +1426,8 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
     return _readAsync(buffer.backend as _Buffer, buffer.lengthInBytes);
   }
 
-  Future<ByteData> _readAsync(_Buffer buffer, int n) async {
-    final read = w.f3d_wgpu_read_begin(_live, buffer.pointer, 0, n);
+  Future<ByteData> _readAsync(_Buffer buffer, int n, {int offset = 0}) async {
+    final read = w.f3d_wgpu_read_begin(_live, buffer.pointer, offset, n);
     if (read == nullptr) {
       throw refuseResource('readBuffer', 'wgpu made no staging buffer');
     }
@@ -1580,17 +1643,30 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
           sizes[i] = r.size;
         }
         ok &=
-            w.f3d_wgpu_pass_dispatch_views(
-              pass,
-              dispatch.kernel.pointer,
-              resources,
-              offsets,
-              sizes,
-              n,
-              dispatch.x,
-              dispatch.y,
-              dispatch.z,
-            ) !=
+            switch (dispatch.indirect) {
+              final _Buffer arguments =>
+                w.f3d_wgpu_pass_dispatch_views_indirect(
+                  pass,
+                  dispatch.kernel.pointer,
+                  resources,
+                  offsets,
+                  sizes,
+                  n,
+                  arguments.pointer,
+                  dispatch.indirectOffset,
+                ),
+              _ => w.f3d_wgpu_pass_dispatch_views(
+                pass,
+                dispatch.kernel.pointer,
+                resources,
+                offsets,
+                sizes,
+                n,
+                dispatch.x,
+                dispatch.y,
+                dispatch.z,
+              ),
+            } !=
             0;
       } finally {
         calloc
@@ -1611,20 +1687,21 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
   final Set<_Queries> _queries = <_Queries>{};
 
   /// A set of timestamps — since 1.0.0-rc.3, where the adapter has
-  /// `timestamp-query`. Occlusion and statistics are refused by their
-  /// features.
+  /// `timestamp-query` — or of occlusion counts, since 1.0.0-rc.4.
+  /// Statistics are refused by their feature: wgpu-native has them on
+  /// Vulkan and Direct3D 12 alone, as a native feature.
   @override
   QuerySet createQuerySet(QueryType type, int count) {
-    if (type != QueryType.timestamp) throw refuse(type.feature);
-    features.require(DeviceFeature.timestampQuery, backend: backendName);
+    features.require(type.feature, backend: backendName);
+    final native = switch (type) {
+      QueryType.timestamp => d.wgpuQueryTimestamp,
+      QueryType.occlusion => d.wgpuQueryOcclusion,
+      _ => throw refuse(type.feature),
+    };
     if (count < 1 || count > 4096) {
       throw ArgumentError.value(count, 'count', 'is outside 1..4096');
     }
-    final pointer = d.f3d_wgpu_query_set_create(
-      _live,
-      d.wgpuQueryTimestamp,
-      count,
-    );
+    final pointer = d.f3d_wgpu_query_set_create(_live, native, count);
     if (pointer == nullptr) throw refuseResource('a query set', _takeError());
     final queries = _Queries(pointer, type, count);
     _queries.add(queries);
@@ -1657,8 +1734,9 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
     }
   }
 
-  /// The nanoseconds each query holds, once every pass submitted before is
-  /// done; a query no pass wrote reads nought.
+  /// What each query holds once every pass submitted before is done: the
+  /// nanoseconds of a timestamp, the samples an occlusion query counted;
+  /// a query no pass wrote reads nought.
   @override
   Future<List<int>> readQueryResults(
     QuerySet querySet, {
@@ -1692,6 +1770,145 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
     if (queries is! _Queries || !_queries.remove(queries)) return;
     d.f3d_wgpu_query_set_release(queries.pointer);
     queries.pointer = nullptr;
+  }
+
+  // --------------------------------------------------------------- bundles
+
+  final Set<_Bundle> _bundles = <_Bundle>{};
+
+  /// Draws recorded once into a wgpu render bundle, replayed into any pass
+  /// whose attachments [descriptor] names — since 1.0.0-rc.4.
+  @override
+  RenderBundleEncoder createRenderBundleEncoder(
+    RenderBundleDescriptor descriptor,
+  ) {
+    features.require(DeviceFeature.renderBundles, backend: backendName);
+    descriptor.checkFeatures(features, backend: backendName);
+    for (final format in descriptor.colorFormats) {
+      if (!textureFormatSupport(format).renderable) {
+        throw ArgumentError.value(
+          format,
+          'colorFormats',
+          'is not a colour attachment format here',
+        );
+      }
+    }
+    if (descriptor.colorFormats.length > limits.maxColorAttachments) {
+      throw ArgumentError.value(
+        descriptor.colorFormats.length,
+        'colorFormats',
+        'is past maxColorAttachments (${limits.maxColorAttachments})',
+      );
+    }
+    return _WgpuBundle(this, descriptor);
+  }
+
+  @override
+  void releaseRenderBundle(RenderBundle bundle) {
+    final recorded = bundle.backend;
+    if (recorded is! _Bundle || !_bundles.remove(recorded)) return;
+    d.f3d_wgpu_bundle_release(recorded.pointer);
+    recorded.pointer = nullptr;
+  }
+
+  // ------------------------------------------------------- buffers, mapped
+
+  /// The range of [buffer] in host memory — since 1.0.0-rc.4, the staging
+  /// path by copy: [MapMode.read] hands back the bytes once every pass
+  /// submitted before is done, as [readBuffer] does; [MapMode.write] hands
+  /// back the range as the buffer holds it now, and its `unmap` writes it
+  /// back through the queue, ahead of every pass submitted after.
+  @override
+  Future<MappedBuffer> mapBuffer(
+    StorageBuffer buffer,
+    MapMode mode, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) async {
+    features.require(DeviceFeature.mappedBuffers, backend: backendName);
+    debugCheckLive(buffer, 'mapBuffer');
+    final size = sizeInBytes ?? buffer.lengthInBytes - offsetInBytes;
+    if (offsetInBytes < 0 ||
+        size < 0 ||
+        offsetInBytes + size > buffer.lengthInBytes ||
+        offsetInBytes % 8 != 0 ||
+        size % 4 != 0) {
+      throw RangeError(
+        'mapBuffer: $size bytes at $offsetInBytes (an offset a multiple of '
+        '8, a size of 4) do not lie inside a ${buffer.lengthInBytes}-byte '
+        'buffer',
+      );
+    }
+    final wanted = switch (mode) {
+      MapMode.read => BufferUsage.hostReadable,
+      MapMode.write => BufferUsage.hostWritable,
+      _ => throw refuseResource('mapBuffer', 'wgpu has no map mode $mode'),
+    };
+    if (!buffer.usage.contains(wanted)) {
+      throw ArgumentError.value(
+        buffer.usage,
+        'buffer',
+        'was not made with $wanted',
+      );
+    }
+    final native = buffer.backend as _Buffer;
+    final bytes = await _readAsync(native, size, offset: offsetInBytes);
+    return _WgpuMapped(
+      bytes,
+      mode == MapMode.write
+          ? () {
+              if (native.pointer != nullptr) {
+                _write(native, offsetInBytes, bytes);
+              }
+            }
+          : null,
+    );
+  }
+
+  /// The bytes of [buffer] in this turn, the device waited on until every
+  /// pass submitted before is done — since 1.0.0-rc.4.
+  @override
+  ByteData readBufferSync(
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) {
+    features.require(DeviceFeature.synchronousReadback, backend: backendName);
+    debugCheckLive(buffer, 'readBufferSync');
+    if (!buffer.hostReadable) {
+      throw ArgumentError.value(
+        buffer.usage,
+        'buffer',
+        'was not made with BufferUsage.hostReadable',
+      );
+    }
+    final size = sizeInBytes ?? buffer.lengthInBytes - offsetInBytes;
+    if (offsetInBytes < 0 ||
+        size < 0 ||
+        offsetInBytes + size > buffer.lengthInBytes) {
+      throw RangeError(
+        'readBufferSync: $size bytes at $offsetInBytes do not lie inside a '
+        '${buffer.lengthInBytes}-byte buffer',
+      );
+    }
+    if (size == 0) return ByteData(0);
+    final out = calloc<Uint8>(size);
+    try {
+      final read = w.f3d_wgpu_buffer_read(
+        _live,
+        (buffer.backend as _Buffer).pointer,
+        offsetInBytes,
+        out.cast(),
+        size,
+      );
+      if (read == 0) {
+        _hearLoss();
+        throw refuseResource('readBufferSync', 'wgpu would not map the buffer');
+      }
+      return ByteData.sublistView(Uint8List.fromList(out.asTypedList(size)));
+    } finally {
+      calloc.free(out);
+    }
   }
 
   /// Whether a count buffer is read on the GPU
@@ -1966,6 +2183,7 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
   }) {
     final blocks = <int, Map<int, WebGpuBlock>>{};
     final samplers = <int, Map<int, WebGpuSampler>>{};
+    final storage = <int, Map<int, WebGpuStorage>>{};
     var highest = -1;
     for (final stage in <_Stage>[vertex, fragment]) {
       for (final b in stage.stage.blocks) {
@@ -1982,7 +2200,14 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
         (samplers[s.group] ??= <int, WebGpuSampler>{})[s.textureBinding] = s;
         highest = math.max(highest, s.group);
       }
+      for (final s in stage.stage.storage) {
+        (storage[s.group] ??= <int, WebGpuStorage>{})[s.binding] = s;
+        highest = math.max(highest, s.group);
+      }
     }
+    bool hasStorage(_Stage s, WebGpuStorage x) => s.stage.storage.any(
+      (WebGpuStorage o) => o.group == x.group && o.binding == x.binding,
+    );
     bool hasBlock(_Stage s, WebGpuBlock b) => s.stage.blocks.any(
       (WebGpuBlock o) => o.group == b.group && o.binding == b.binding,
     );
@@ -2027,6 +2252,14 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
                   (hasSampler(fragment, s) &&
                       (fragmentKept?.samplers.contains(s.name) ?? true)),
             ),
+          for (final s
+              in (storage[group]?.values.toList() ?? <WebGpuStorage>[])..sort(
+                (WebGpuStorage a, WebGpuStorage c) => a.binding - c.binding,
+              ))
+            _Bound.storage(
+              s,
+              visibility(hasStorage(vertex, s), hasStorage(fragment, s)),
+            ),
         ],
     ];
   }
@@ -2070,12 +2303,15 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
     final kept = _samplers[options];
     if (kept != null) return kept;
     if (options.clampsToBorder) {
-      throw refuse(
+      features.require(
         DeviceFeature.samplerBorderColor,
-        reason: 'webgpu.h has no clamp-to-border address mode',
+        backend: backendName,
+        reason:
+            'the adapter has no clamp-to-border address mode '
+            '(WGPUNativeFeature_AddressModeClampToBorder)',
       );
     }
-    final words = calloc<Uint32>(10);
+    final words = calloc<Uint32>(11);
     final bits = ByteData(4);
     int floatBits(double v) {
       bits.setFloat32(0, v, Endian.little);
@@ -2100,8 +2336,13 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
         ..[6] = floatBits(options.lodMinClamp)
         ..[7] = floatBits(math.min(options.lodMaxClamp, 32))
         ..[8] = options.compare == null ? 0 : wgpuCompare(options.compare!)
-        ..[9] = anisotropy;
-      final sampler = d.f3d_wgpu_sampler_create(_live, words, 10);
+        ..[9] = anisotropy
+        ..[10] = options.clampsToBorder
+            ? wgpuBorderColor(
+                options.borderColor ?? SamplerBorderColor.transparentBlack,
+              )
+            : 0;
+      final sampler = d.f3d_wgpu_sampler_create(_live, words, 11);
       if (sampler == nullptr) throw refuseResource('a sampler', _takeError());
       return _samplers[options] = sampler;
     } finally {
@@ -2271,6 +2512,11 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
       d.f3d_wgpu_query_set_release(queries.pointer);
     }
     _queries.clear();
+    for (final bundle in _bundles) {
+      d.f3d_wgpu_bundle_release(bundle.pointer);
+      bundle.pointer = nullptr;
+    }
+    _bundles.clear();
     for (final image in _images.toList()) {
       _freeImage(image);
     }

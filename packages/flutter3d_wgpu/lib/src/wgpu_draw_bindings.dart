@@ -608,7 +608,9 @@ external void f3d_wgpu_query_set_release(Pointer<F3dWgpuQuerySet> querySet);
 
 /// [count] results from [first] into [out] once every pass submitted
 /// before is done — timestamps in nanoseconds; one on success.
-@Native<Int32 Function(Pointer<F3dWgpuQuerySet>, Uint32, Uint32, Pointer<Uint64>)>()
+@Native<
+  Int32 Function(Pointer<F3dWgpuQuerySet>, Uint32, Uint32, Pointer<Uint64>)
+>()
 external int f3d_wgpu_query_read(
   Pointer<F3dWgpuQuerySet> querySet,
   int first,
@@ -661,6 +663,89 @@ external void f3d_wgpu_render_multi_draw_indirect(
   int count,
   Pointer<F3dWgpuBuffer> countBuffer,
   int countOffset,
+);
+
+/// [f3d_wgpu_render_begin_timed] whose draws count their samples into
+/// [occlusion], a set of [wgpuQueryOcclusion], where it is not `nullptr` —
+/// ABI 9.
+@Native<
+  Pointer<F3dWgpuRender> Function(
+    Pointer<F3dWgpu>,
+    Pointer<Uint32>,
+    Uint32,
+    Pointer<Pointer<Void>>,
+    Uint32,
+    Pointer<F3dWgpuQuerySet>,
+    Uint32,
+    Uint32,
+    Pointer<F3dWgpuQuerySet>,
+  )
+>()
+external Pointer<F3dWgpuRender> f3d_wgpu_render_begin_queried(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Uint32> words,
+  int count,
+  Pointer<Pointer<Void>> views,
+  int viewCount,
+  Pointer<F3dWgpuQuerySet> querySet,
+  int begin,
+  int end,
+  Pointer<F3dWgpuQuerySet> occlusion,
+);
+
+/// Starts counting samples into query [index] of the pass's occlusion set.
+@Native<Void Function(Pointer<F3dWgpuRender>, Uint32)>(isLeaf: true)
+external void f3d_wgpu_render_begin_occlusion(
+  Pointer<F3dWgpuRender> pass,
+  int index,
+);
+
+/// Stops the query [f3d_wgpu_render_begin_occlusion] opened.
+@Native<Void Function(Pointer<F3dWgpuRender>)>(isLeaf: true)
+external void f3d_wgpu_render_end_occlusion(Pointer<F3dWgpuRender> pass);
+
+/// A bundle being recorded for attachments of [colorFormats] (`count` of
+/// them), [depthFormat] (nought: none) and [samples]; recorded through the
+/// `f3d_wgpu_render_*` calls and ended by [f3d_wgpu_bundle_finish] — ABI 9.
+/// `nullptr` with the reason kept.
+@Native<
+  Pointer<F3dWgpuRender> Function(
+    Pointer<F3dWgpu>,
+    Pointer<Uint32>,
+    Uint32,
+    Uint32,
+    Uint32,
+    Int32,
+    Int32,
+  )
+>()
+external Pointer<F3dWgpuRender> f3d_wgpu_bundle_begin(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Uint32> colorFormats,
+  int colorCount,
+  int depthFormat,
+  int samples,
+  int depthReadOnly,
+  int stencilReadOnly,
+);
+
+/// The bundle [bundle] recorded, the encoder freed either way; `nullptr`
+/// with wgpu's words kept when it does not validate.
+@Native<Pointer<Void> Function(Pointer<F3dWgpuRender>)>()
+external Pointer<Void> f3d_wgpu_bundle_finish(Pointer<F3dWgpuRender> bundle);
+
+/// Lets go of a finished bundle; `nullptr` is ignored.
+@Native<Void Function(Pointer<Void>)>()
+external void f3d_wgpu_bundle_release(Pointer<Void> bundle);
+
+/// Replays [count] finished bundles into [pass].
+@Native<Void Function(Pointer<F3dWgpuRender>, Pointer<Pointer<Void>>, Uint32)>(
+  isLeaf: true,
+)
+external void f3d_wgpu_render_execute_bundles(
+  Pointer<F3dWgpuRender> pass,
+  Pointer<Pointer<Void>> bundles,
+  int count,
 );
 
 /// The C `F3dWgpuSurface`: a window's drawable — ABI 8.

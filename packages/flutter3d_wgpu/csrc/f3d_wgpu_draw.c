@@ -56,10 +56,14 @@ struct F3dWgpuPipeline {
   GroupLayout groups[F3D_WGPU_MAX_GROUPS];
 };
 
+/* A pass, or a bundle being recorded (ABI 9): exactly one of [pass] and
+ * [bundle] is set, and every f3d_wgpu_render_* a bundle can record records
+ * into whichever it is. A bundle has no encoder of its own. */
 struct F3dWgpuRender {
   F3dWgpu *gpu;
   WGPUCommandEncoder encoder;
   WGPURenderPassEncoder pass;
+  WGPURenderBundleEncoder bundle;
 };
 
 struct F3dWgpuEncoder {
@@ -348,6 +352,16 @@ void *f3d_wgpu_sampler_create(F3dWgpu *gpu, const uint32_t *words, uint32_t coun
   d.lodMaxClamp = float_of(words[7]);
   d.compare = (WGPUCompareFunction)words[8];
   d.maxAnisotropy = (uint16_t)(words[9] == 0 ? 1u : words[9]);
+  /* Since ABI 9 an eleventh word, when it is there and not nought, is the
+   * border a WGPUNativeAddressMode_ClampToBorder reads (a
+   * WGPUSamplerBorderColor). */
+  WGPUSamplerDescriptorExtras extras;
+  memset(&extras, 0, sizeof extras);
+  if (count > 10 && words[10] != 0) {
+    extras.chain.sType = (WGPUSType)WGPUSType_SamplerDescriptorExtras;
+    extras.samplerBorderColor = (WGPUSamplerBorderColor)words[10];
+    d.nextInChain = &extras.chain;
+  }
   f3d_wgpu_push_scope(gpu);
   WGPUSampler sampler = wgpuDeviceCreateSampler(gpu->device, &d);
   Scope scope;
@@ -768,6 +782,14 @@ F3dWgpuRender *f3d_wgpu_render_begin_timed(F3dWgpu *gpu, const uint32_t *words, 
                                            void *const *views, uint32_t view_count,
                                            F3dWgpuQuerySet *query_set, uint32_t begin,
                                            uint32_t end) {
+  return f3d_wgpu_render_begin_queried(gpu, words, count, views, view_count, query_set, begin,
+                                       end, NULL);
+}
+
+F3dWgpuRender *f3d_wgpu_render_begin_queried(F3dWgpu *gpu, const uint32_t *words, uint32_t count,
+                                             void *const *views, uint32_t view_count,
+                                             F3dWgpuQuerySet *query_set, uint32_t begin,
+                                             uint32_t end, F3dWgpuQuerySet *occlusion) {
   Words w = {words, count, 0, 0};
   WGPURenderPassColorAttachment colors[F3D_WGPU_MAX_TARGETS];
   memset(colors, 0, sizeof colors);
@@ -830,6 +852,7 @@ F3dWgpuRender *f3d_wgpu_render_begin_timed(F3dWgpu *gpu, const uint32_t *words, 
     writes.endOfPassWriteIndex = end == 0xFFFFFFFFu ? WGPU_QUERY_SET_INDEX_UNDEFINED : end;
     d.timestampWrites = &writes;
   }
+  if (occlusion != NULL) d.occlusionQuerySet = occlusion->set;
 #if defined(F3D_WGPU_MULTIVIEW)
   WGPUMultiviewF3D multiview;
   memset(&multiview, 0, sizeof multiview);
@@ -848,72 +871,120 @@ F3dWgpuRender *f3d_wgpu_render_begin_timed(F3dWgpu *gpu, const uint32_t *words, 
 }
 
 void f3d_wgpu_render_pipeline(F3dWgpuRender *pass, F3dWgpuPipeline *pipeline) {
-  wgpuRenderPassEncoderSetPipeline(pass->pass, pipeline->pipeline);
+  if (pass->bundle != NULL) {
+    wgpuRenderBundleEncoderSetPipeline(pass->bundle, pipeline->pipeline);
+  } else {
+    wgpuRenderPassEncoderSetPipeline(pass->pass, pipeline->pipeline);
+  }
 }
 
 void f3d_wgpu_render_bind_group(F3dWgpuRender *pass, uint32_t index, void *group,
                                 const uint32_t *dynamic_offsets, uint32_t count) {
-  wgpuRenderPassEncoderSetBindGroup(pass->pass, index, (WGPUBindGroup)group, count,
-                                    dynamic_offsets);
+  if (pass->bundle != NULL) {
+    wgpuRenderBundleEncoderSetBindGroup(pass->bundle, index, (WGPUBindGroup)group, count,
+                                        dynamic_offsets);
+  } else {
+    wgpuRenderPassEncoderSetBindGroup(pass->pass, index, (WGPUBindGroup)group, count,
+                                      dynamic_offsets);
+  }
 }
 
 void f3d_wgpu_render_vertex_buffer(F3dWgpuRender *pass, uint32_t slot, F3dWgpuBuffer *buffer,
                                    uint64_t offset, uint64_t size) {
-  wgpuRenderPassEncoderSetVertexBuffer(pass->pass, slot, buffer->buffer, offset,
-                                       size == 0 ? WGPU_WHOLE_SIZE : size);
+  const uint64_t span = size == 0 ? WGPU_WHOLE_SIZE : size;
+  if (pass->bundle != NULL) {
+    wgpuRenderBundleEncoderSetVertexBuffer(pass->bundle, slot, buffer->buffer, offset, span);
+  } else {
+    wgpuRenderPassEncoderSetVertexBuffer(pass->pass, slot, buffer->buffer, offset, span);
+  }
 }
 
 void f3d_wgpu_render_index_buffer(F3dWgpuRender *pass, F3dWgpuBuffer *buffer, uint32_t format,
                                   uint64_t offset, uint64_t size) {
-  wgpuRenderPassEncoderSetIndexBuffer(pass->pass, buffer->buffer, (WGPUIndexFormat)format,
-                                      offset, size == 0 ? WGPU_WHOLE_SIZE : size);
+  const uint64_t span = size == 0 ? WGPU_WHOLE_SIZE : size;
+  if (pass->bundle != NULL) {
+    wgpuRenderBundleEncoderSetIndexBuffer(pass->bundle, buffer->buffer, (WGPUIndexFormat)format,
+                                          offset, span);
+  } else {
+    wgpuRenderPassEncoderSetIndexBuffer(pass->pass, buffer->buffer, (WGPUIndexFormat)format,
+                                        offset, span);
+  }
 }
 
+/* The four that belong to a pass and not to its draws: a bundle records
+ * none of them, and the Dart side refuses them there before they come. */
 void f3d_wgpu_render_viewport(F3dWgpuRender *pass, float x, float y, float w, float h,
                               float min_depth, float max_depth) {
+  if (pass->pass == NULL) return;
   wgpuRenderPassEncoderSetViewport(pass->pass, x, y, w, h, min_depth, max_depth);
 }
 
 void f3d_wgpu_render_scissor(F3dWgpuRender *pass, uint32_t x, uint32_t y, uint32_t w,
                              uint32_t h) {
+  if (pass->pass == NULL) return;
   wgpuRenderPassEncoderSetScissorRect(pass->pass, x, y, w, h);
 }
 
 void f3d_wgpu_render_stencil_reference(F3dWgpuRender *pass, uint32_t reference) {
+  if (pass->pass == NULL) return;
   wgpuRenderPassEncoderSetStencilReference(pass->pass, reference);
 }
 
 void f3d_wgpu_render_blend_constant(F3dWgpuRender *pass, double r, double g, double b,
                                     double a) {
+  if (pass->pass == NULL) return;
   WGPUColor color = {r, g, b, a};
   wgpuRenderPassEncoderSetBlendConstant(pass->pass, &color);
 }
 
 void f3d_wgpu_render_draw(F3dWgpuRender *pass, uint32_t vertices, uint32_t instances,
                           uint32_t first_vertex, uint32_t first_instance) {
-  wgpuRenderPassEncoderDraw(pass->pass, vertices, instances, first_vertex, first_instance);
+  if (pass->bundle != NULL) {
+    wgpuRenderBundleEncoderDraw(pass->bundle, vertices, instances, first_vertex, first_instance);
+  } else {
+    wgpuRenderPassEncoderDraw(pass->pass, vertices, instances, first_vertex, first_instance);
+  }
 }
 
 void f3d_wgpu_render_draw_indexed(F3dWgpuRender *pass, uint32_t indices, uint32_t instances,
                                   uint32_t first_index, int32_t base_vertex,
                                   uint32_t first_instance) {
-  wgpuRenderPassEncoderDrawIndexed(pass->pass, indices, instances, first_index, base_vertex,
-                                   first_instance);
+  if (pass->bundle != NULL) {
+    wgpuRenderBundleEncoderDrawIndexed(pass->bundle, indices, instances, first_index, base_vertex,
+                                       first_instance);
+  } else {
+    wgpuRenderPassEncoderDrawIndexed(pass->pass, indices, instances, first_index, base_vertex,
+                                     first_instance);
+  }
 }
 
 void f3d_wgpu_render_draw_indirect(F3dWgpuRender *pass, F3dWgpuBuffer *buffer, uint64_t offset,
                                    int indexed) {
-  if (indexed) {
+  if (pass->bundle != NULL) {
+    if (indexed) {
+      wgpuRenderBundleEncoderDrawIndexedIndirect(pass->bundle, buffer->buffer, offset);
+    } else {
+      wgpuRenderBundleEncoderDrawIndirect(pass->bundle, buffer->buffer, offset);
+    }
+  } else if (indexed) {
     wgpuRenderPassEncoderDrawIndexedIndirect(pass->pass, buffer->buffer, offset);
   } else {
     wgpuRenderPassEncoderDrawIndirect(pass->pass, buffer->buffer, offset);
   }
 }
 
+/* A bundle has no multi-draw: its draws are recorded one by one, and a
+ * count buffer, which one by one cannot honour, is refused on the Dart side
+ * before it comes. */
 void f3d_wgpu_render_multi_draw_indirect(F3dWgpuRender *pass, F3dWgpuBuffer *buffer,
                                          uint64_t offset, uint32_t count,
                                          F3dWgpuBuffer *count_buffer, uint64_t count_offset) {
-  if (count_buffer == NULL) {
+  if (pass->bundle != NULL) {
+    for (uint32_t i = 0; i < count; i++) {
+      wgpuRenderBundleEncoderDrawIndexedIndirect(pass->bundle, buffer->buffer,
+                                                 offset + (uint64_t)i * 20u);
+    }
+  } else if (count_buffer == NULL) {
     wgpuRenderPassEncoderMultiDrawIndexedIndirect(pass->pass, buffer->buffer, offset, count);
   } else {
     wgpuRenderPassEncoderMultiDrawIndexedIndirectCount(pass->pass, buffer->buffer, offset,
@@ -921,8 +992,27 @@ void f3d_wgpu_render_multi_draw_indirect(F3dWgpuRender *pass, F3dWgpuBuffer *buf
   }
 }
 
+void f3d_wgpu_render_begin_occlusion(F3dWgpuRender *pass, uint32_t index) {
+  if (pass->pass == NULL) return;
+  wgpuRenderPassEncoderBeginOcclusionQuery(pass->pass, index);
+}
+
+void f3d_wgpu_render_end_occlusion(F3dWgpuRender *pass) {
+  if (pass->pass == NULL) return;
+  wgpuRenderPassEncoderEndOcclusionQuery(pass->pass);
+}
+
+void f3d_wgpu_render_execute_bundles(F3dWgpuRender *pass, void *const *bundles, uint32_t count) {
+  if (pass->pass == NULL || count == 0) return;
+  wgpuRenderPassEncoderExecuteBundles(pass->pass, count, (const WGPURenderBundle *)bundles);
+}
+
 int f3d_wgpu_render_end(F3dWgpuRender *pass) {
   F3dWgpu *gpu = pass->gpu;
+  if (pass->pass == NULL) {
+    snprintf(gpu->error, sizeof gpu->error, "a bundle is finished, not ended");
+    return 0;
+  }
   wgpuRenderPassEncoderEnd(pass->pass);
   wgpuRenderPassEncoderRelease(pass->pass);
   Scope scope;
@@ -930,6 +1020,67 @@ int f3d_wgpu_render_end(F3dWgpuRender *pass) {
   if (failed) keep_error(gpu, &scope, "wgpu refused the pass");
   free(pass);
   return !failed;
+}
+
+/* ------------------------------------------------------------ bundles */
+
+F3dWgpuRender *f3d_wgpu_bundle_begin(F3dWgpu *gpu, const uint32_t *color_formats,
+                                     uint32_t color_count, uint32_t depth_format,
+                                     uint32_t samples, int depth_read_only,
+                                     int stencil_read_only) {
+  if (color_count > F3D_WGPU_MAX_TARGETS) {
+    snprintf(gpu->error, sizeof gpu->error, "%u colour formats; at most %u", color_count,
+             F3D_WGPU_MAX_TARGETS);
+    return NULL;
+  }
+  WGPUTextureFormat formats[F3D_WGPU_MAX_TARGETS];
+  for (uint32_t i = 0; i < color_count; i++) formats[i] = (WGPUTextureFormat)color_formats[i];
+  WGPURenderBundleEncoderDescriptor d;
+  memset(&d, 0, sizeof d);
+  d.colorFormatCount = color_count;
+  d.colorFormats = formats;
+  d.depthStencilFormat = (WGPUTextureFormat)depth_format;
+  d.sampleCount = samples == 0 ? 1u : samples;
+  d.depthReadOnly = depth_read_only ? 1u : 0u;
+  d.stencilReadOnly = stencil_read_only ? 1u : 0u;
+  F3dWgpuRender *pass = (F3dWgpuRender *)calloc(1, sizeof(F3dWgpuRender));
+  if (pass == NULL) return NULL;
+  pass->gpu = gpu;
+  f3d_wgpu_push_scope(gpu);
+  pass->bundle = wgpuDeviceCreateRenderBundleEncoder(gpu->device, &d);
+  Scope scope;
+  if (f3d_wgpu_pop_failed(gpu, &scope) || pass->bundle == NULL) {
+    keep_error(gpu, &scope, "wgpu made no bundle encoder");
+    if (pass->bundle != NULL) wgpuRenderBundleEncoderRelease(pass->bundle);
+    free(pass);
+    return NULL;
+  }
+  return pass;
+}
+
+void *f3d_wgpu_bundle_finish(F3dWgpuRender *pass) {
+  F3dWgpu *gpu = pass->gpu;
+  if (pass->bundle == NULL) {
+    snprintf(gpu->error, sizeof gpu->error, "a pass is ended, not finished");
+    return NULL;
+  }
+  /* wgpu checks what a bundle recorded when it is finished, so the scope
+   * is around this alone: a pass open meanwhile keeps its own. */
+  f3d_wgpu_push_scope(gpu);
+  WGPURenderBundle bundle = wgpuRenderBundleEncoderFinish(pass->bundle, NULL);
+  wgpuRenderBundleEncoderRelease(pass->bundle);
+  free(pass);
+  Scope scope;
+  if (f3d_wgpu_pop_failed(gpu, &scope) || bundle == NULL) {
+    keep_error(gpu, &scope, "wgpu refused the bundle");
+    if (bundle != NULL) wgpuRenderBundleRelease(bundle);
+    return NULL;
+  }
+  return (void *)bundle;
+}
+
+void f3d_wgpu_bundle_release(void *bundle) {
+  if (bundle != NULL) wgpuRenderBundleRelease((WGPURenderBundle)bundle);
 }
 
 /* ------------------------------------------------------------ queries */

@@ -106,6 +106,7 @@ WebGpuStage packWgslMaterialBlocks(WebGpuStage stage) {
       for (final block in stage.blocks) replaced[block.name] ?? block,
     ],
     samplers: stage.samplers,
+    storage: stage.storage,
   );
 }
 

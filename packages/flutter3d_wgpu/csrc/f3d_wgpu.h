@@ -36,8 +36,13 @@ extern "C" {
  * drawing half's views (f3d_wgpu_pass_dispatch_views), query sets and the
  * passes that write timestamps into them, and multi-draw-indirect. 8: a
  * surface over a window's native handle, configured and presented
- * (f3d_wgpu_surface_*), the last section of this file. */
-#define F3D_WGPU_ABI_VERSION 8
+ * (f3d_wgpu_surface_*), the last section of this file. 9: occlusion
+ * queries in a render pass (f3d_wgpu_render_begin_queried,
+ * f3d_wgpu_render_begin_occlusion, f3d_wgpu_render_end_occlusion), render
+ * bundles recorded through the f3d_wgpu_render_* calls and replayed into a
+ * pass (f3d_wgpu_bundle_*, f3d_wgpu_render_execute_bundles), and indirect
+ * dispatches (f3d_wgpu_pass_dispatch_views_indirect). */
+#define F3D_WGPU_ABI_VERSION 9
 
 typedef struct F3dWgpu F3dWgpu;
 typedef struct F3dWgpuBuffer F3dWgpuBuffer;
@@ -205,6 +210,16 @@ F3D_WGPU_EXPORT int f3d_wgpu_pass_dispatch_views(F3dWgpuPass *pass, F3dWgpuKerne
                                                  const uint64_t *sizes, uint32_t count,
                                                  uint32_t x, uint32_t y, uint32_t z);
 
+/* f3d_wgpu_pass_dispatch_views over the grid the twelve bytes at [offset]
+ * of [arguments] hold, read when the pass runs (ABI 9); [arguments] made
+ * with F3D_WGPU_USE_INDIRECT. */
+F3D_WGPU_EXPORT int f3d_wgpu_pass_dispatch_views_indirect(F3dWgpuPass *pass, F3dWgpuKernel *kernel,
+                                                          void *const *resources,
+                                                          const uint64_t *offsets,
+                                                          const uint64_t *sizes, uint32_t count,
+                                                          F3dWgpuBuffer *arguments,
+                                                          uint64_t offset);
+
 /* Waits for everything submitted. */
 F3D_WGPU_EXPORT void f3d_wgpu_finish(F3dWgpu *gpu);
 
@@ -293,10 +308,12 @@ F3D_WGPU_EXPORT int f3d_wgpu_image_read(F3dWgpu *gpu, F3dWgpuImage *image, uint3
 /* The image's id<MTLTexture> where the backend is Metal, else NULL. */
 F3D_WGPU_EXPORT void *f3d_wgpu_image_native_metal(F3dWgpuImage *image);
 
-/* A sampler from [count] words: address mode u, v, w (WGPUAddressMode),
- * mag and min filter (WGPUFilterMode), mipmap filter
+/* A sampler from [count] words: address mode u, v, w (WGPUAddressMode, or
+ * WGPUNativeAddressMode_ClampToBorder where the device has the native
+ * feature), mag and min filter (WGPUFilterMode), mipmap filter
  * (WGPUMipmapFilterMode), lod min and max (float bits), compare
- * (WGPUCompareFunction, 0 for none), max anisotropy. */
+ * (WGPUCompareFunction, 0 for none), max anisotropy, and since ABI 9 the
+ * border colour (WGPUSamplerBorderColor, 0 for none). */
 F3D_WGPU_EXPORT void *f3d_wgpu_sampler_create(F3dWgpu *gpu, const uint32_t *words,
                                               uint32_t count);
 F3D_WGPU_EXPORT void f3d_wgpu_sampler_release(void *sampler);
@@ -406,6 +423,42 @@ F3D_WGPU_EXPORT void f3d_wgpu_render_multi_draw_indirect(F3dWgpuRender *pass,
                                                          uint32_t count,
                                                          F3dWgpuBuffer *count_buffer,
                                                          uint64_t count_offset);
+
+/* ------------------------------------------------------------------------
+ * Occlusion and bundles (ABI 9).
+ * ---------------------------------------------------------------------- */
+
+/* f3d_wgpu_render_begin_timed whose draws count their samples into
+ * [occlusion], a set of F3D_WGPU_QUERY_OCCLUSION, where it is not NULL. */
+F3D_WGPU_EXPORT F3dWgpuRender *f3d_wgpu_render_begin_queried(
+    F3dWgpu *gpu, const uint32_t *words, uint32_t count, void *const *views, uint32_t view_count,
+    F3dWgpuQuerySet *query_set, uint32_t begin, uint32_t end, F3dWgpuQuerySet *occlusion);
+/* Starts counting into query [index] of the pass's occlusion set, and
+ * stops; one open at a time. Nothing in a bundle. */
+F3D_WGPU_EXPORT void f3d_wgpu_render_begin_occlusion(F3dWgpuRender *pass, uint32_t index);
+F3D_WGPU_EXPORT void f3d_wgpu_render_end_occlusion(F3dWgpuRender *pass);
+
+/* A bundle being recorded, for passes whose [color_count] attachments are
+ * [color_formats] (WGPUTextureFormat each), whose depth attachment is
+ * [depth_format] (0: none) and [samples] samples a texel; NULL with the
+ * reason kept. Recorded through f3d_wgpu_render_pipeline, _bind_group,
+ * _vertex_buffer, _index_buffer, _draw, _draw_indexed, _draw_indirect and
+ * _multi_draw_indirect (without a count buffer, a draw at a time); the
+ * viewport, scissor, stencil reference, blend constant and queries belong
+ * to a pass and are ignored. Ended by f3d_wgpu_bundle_finish, never by
+ * f3d_wgpu_render_end. */
+F3D_WGPU_EXPORT F3dWgpuRender *f3d_wgpu_bundle_begin(F3dWgpu *gpu, const uint32_t *color_formats,
+                                                     uint32_t color_count, uint32_t depth_format,
+                                                     uint32_t samples, int depth_read_only,
+                                                     int stencil_read_only);
+/* The recorded bundle, the encoder freed either way; NULL with wgpu's
+ * words kept when what it recorded does not validate. */
+F3D_WGPU_EXPORT void *f3d_wgpu_bundle_finish(F3dWgpuRender *bundle);
+F3D_WGPU_EXPORT void f3d_wgpu_bundle_release(void *bundle);
+/* Replays [count] finished bundles into [pass]; wgpu unsets the pass's
+ * pipeline and bindings afterwards. */
+F3D_WGPU_EXPORT void f3d_wgpu_render_execute_bundles(F3dWgpuRender *pass, void *const *bundles,
+                                                     uint32_t count);
 
 /* Copies, recorded in order and submitted together. A location is five
  * words: the level, x, y, z (or layer) and the aspect (WGPUTextureAspect). */
