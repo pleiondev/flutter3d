@@ -9,6 +9,7 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:meta/meta.dart';
 
 import 'wgpu_adapter.dart';
+import 'wgpu_compositor_target.dart';
 import 'wgpu_surface.dart';
 
 /// The adapter a wgpu device opened on, and the native texture under one of
@@ -20,7 +21,8 @@ import 'wgpu_surface.dart';
 /// own, and nothing outside has an adapter to report.
 final class WgpuAdapterExtension extends DeviceExtension {
   /// For the package's two devices: the adapter's reader and the native
-  /// texture's, and for the drawing device how a window's surface is made.
+  /// texture's, and for the drawing device how a window's surface and a
+  /// compositor's target are made.
   @internal
   const WgpuAdapterExtension(
     this._adapter,
@@ -33,10 +35,13 @@ final class WgpuAdapterExtension extends DeviceExtension {
       required bool usesVsync,
     })?
     surfaceOf,
-    // A named parameter may not be private, so this one cannot be an
-    // initializing formal.
+    WgpuCompositorTarget Function()? compositorTargetOf,
+    // A named parameter may not be private, so these cannot be
+    // initializing formals.
     // ignore: prefer_initializing_formals
-  }) : _surfaceOf = surfaceOf;
+  }) : _surfaceOf = surfaceOf,
+       // ignore: prefer_initializing_formals
+       _compositorTargetOf = compositorTargetOf;
 
   /// Whether the device draws (the wgpu drawing backend) rather than only
   /// computing (the sidecar). Both answer `BackendId.wgpu`; this is what
@@ -52,6 +57,7 @@ final class WgpuAdapterExtension extends DeviceExtension {
     required bool usesVsync,
   })?
   _surfaceOf;
+  final WgpuCompositorTarget Function()? _compositorTargetOf;
 
   /// `wgpu.device` for the drawing device, `wgpu.sidecar` for the sidecar.
   @override
@@ -87,5 +93,23 @@ final class WgpuAdapterExtension extends DeviceExtension {
       );
     }
     return open(window, width: width, height: height, usesVsync: usesVsync);
+  }
+
+  /// A target that draws the device's frames into textures a compositor
+  /// hands out — since 1.0.0-rc.4, experimental. See
+  /// [WgpuCompositorTarget].
+  ///
+  /// Throws [DeviceUnavailableException] saying why for the sidecar, which
+  /// draws nothing.
+  WgpuCompositorTarget createCompositorTarget() {
+    final open = _compositorTargetOf;
+    if (open == null) {
+      throw const DeviceUnavailableException(
+        'the wgpu sidecar computes and draws nothing: open the drawing '
+        'device to draw frames into a compositor\'s textures',
+        backend: 'the wgpu sidecar',
+      );
+    }
+    return open();
   }
 }

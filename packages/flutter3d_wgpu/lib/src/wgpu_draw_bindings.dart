@@ -802,3 +802,91 @@ external int f3d_wgpu_surface_present(
 /// Lets go of [surface]; `nullptr` is ignored.
 @Native<Void Function(Pointer<F3dWgpuSurface>)>()
 external void f3d_wgpu_surface_release(Pointer<F3dWgpuSurface> surface);
+
+/// The C `F3dWgpuTarget` (ABI 10): what draws frames into a compositor's
+/// textures, its pipeline kept between frames.
+final class F3dWgpuTarget extends Opaque {}
+
+/// An image over [metalTexture], an `id<MTLTexture>` the program did not
+/// make, seen as [f3d_wgpu_image_create]'s arguments say; `nullptr`, with
+/// the reason kept, off Metal or in a build that cannot wrap one.
+@Native<
+  Pointer<F3dWgpuImage> Function(
+    Pointer<F3dWgpu>,
+    Pointer<Void>,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+  )
+>()
+external Pointer<F3dWgpuImage> f3d_wgpu_image_from_metal(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Void> metalTexture,
+  int dimension,
+  int format,
+  int usage,
+  int width,
+  int height,
+  int depthOrLayers,
+  int mips,
+);
+
+/// A target on [gpu]; `nullptr` when there is no memory for one.
+@Native<Pointer<F3dWgpuTarget> Function(Pointer<F3dWgpu>)>()
+external Pointer<F3dWgpuTarget> f3d_wgpu_target_create(Pointer<F3dWgpu> gpu);
+
+/// Draws [frame] over layer [layer] of [color], clearing that layer of
+/// [depth] (`nullptr`: none) to [clearDepth]; one when drawn, minus one
+/// with the reason kept.
+@Native<
+  Int32 Function(
+    Pointer<F3dWgpuTarget>,
+    Pointer<F3dWgpuImage>,
+    Pointer<F3dWgpuImage>,
+    Pointer<F3dWgpuImage>,
+    Uint32,
+    Float,
+  )
+>()
+external int f3d_wgpu_target_draw(
+  Pointer<F3dWgpuTarget> target,
+  Pointer<F3dWgpuImage> frame,
+  Pointer<F3dWgpuImage> color,
+  Pointer<F3dWgpuImage> depth,
+  int layer,
+  double clearDepth,
+);
+
+/// [f3d_wgpu_target_draw], with the layer of [depth] written from the
+/// distances in [viewDepth]'s alpha, in reverse Z between [nearPlane] and
+/// [farPlane] (nought: at infinity).
+@Native<
+  Int32 Function(
+    Pointer<F3dWgpuTarget>,
+    Pointer<F3dWgpuImage>,
+    Pointer<F3dWgpuImage>,
+    Pointer<F3dWgpuImage>,
+    Uint32,
+    Pointer<F3dWgpuImage>,
+    Float,
+    Float,
+  )
+>()
+external int f3d_wgpu_target_draw_depth(
+  Pointer<F3dWgpuTarget> target,
+  Pointer<F3dWgpuImage> frame,
+  Pointer<F3dWgpuImage> color,
+  Pointer<F3dWgpuImage> depth,
+  int layer,
+  Pointer<F3dWgpuImage> viewDepth,
+  double nearPlane,
+  double farPlane,
+);
+
+/// Lets go of [target]; `nullptr` is ignored.
+@Native<Void Function(Pointer<F3dWgpuTarget>)>()
+external void f3d_wgpu_target_release(Pointer<F3dWgpuTarget> target);

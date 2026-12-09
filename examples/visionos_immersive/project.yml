@@ -40,7 +40,13 @@ targets:
           - $(F3D_WGPU_NATIVE)/$(F3D_WGPU_TARGET)/include
         LIBRARY_SEARCH_PATHS:
           - $(F3D_WGPU_NATIVE)/$(F3D_WGPU_TARGET)/lib
-        OTHER_LDFLAGS: -lwgpu_native
+        # Dart binds flutter3d_wgpu's C functions by name from the process
+        # (no native assets: the hook builds nothing for visionOS), so the
+        # app keeps and exports every one of them, called from Swift or not.
+        OTHER_LDFLAGS:
+          - -lwgpu_native
+          - -Wl,-export_dynamic
+        DEAD_CODE_STRIPPING: NO
         GCC_C_LANGUAGE_STANDARD: c11
         GCC_PREPROCESSOR_DEFINITIONS:
           - F3D_WGPU_MULTIVIEW=1

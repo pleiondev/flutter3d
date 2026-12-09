@@ -34,6 +34,22 @@
   is ABI 8 (`f3d_wgpu_surface_*`, `csrc/f3d_wgpu_surface.c`). Only the
   Metal layer has been drawn into so far: `flutter3d_window` on macOS.
 
+- **The drawing device draws into a compositor's textures (experimental).**
+  `WgpuDrawing.createCompositorTarget` makes a `WgpuCompositorTarget`, for
+  a program with no window and no surface, such as an immersive space on
+  visionOS: `draw` wraps the Metal textures the compositor hands out that
+  frame (`WgpuMetalTexture`), samples the frame over a layer of the colour,
+  decoding it from sRGB where the compositor's format encodes again, and
+  writes that layer's depth in reverse Z from the distances a `viewDepth`
+  texture holds (the renderer's surface buffer), or clears it without one;
+  `finish` waits for the GPU before the compositor presents. Only a
+  wgpu-native built to wrap a texture it did not make can draw (the visionOS
+  build, `tool/build_wgpu_native_visionos.dart`); elsewhere the draw is
+  refused with the reason, and the sidecar and any other device refuse the
+  target. The C surface is ABI 10 (`f3d_wgpu_image_from_metal`,
+  `f3d_wgpu_target_*`, `csrc/f3d_wgpu_external.c`). Drawn into so far by
+  `examples/visionos_immersive` in the Vision Pro simulator only.
+
 ## 1.0.0-rc.3
 
 - **The multiview build draws both eyes in one pass on a GPU.** Its first
