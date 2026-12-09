@@ -34,6 +34,16 @@
 ///    somewhere this cannot guess. The line on what moved since `<from>`
 ///    went up is written by hand, before this runs, under the `<from>` or
 ///    the `<to>` heading.
+///  - **The constants that say the package's version** move with it, in
+///    every package's `lib/`: each server's `const String <name>McpVersion =
+///    '<from>';` becomes `'<to>'`, and `const String
+///    flutter3dBuildVersionConstraint = '^<from>';`, what `init` writes,
+///    becomes `'^<to>'`. A test holds each to its pubspec, and the rc.4 move
+///    left all seven behind for those tests to find. A schema version
+///    (`…McpSchemaVersion`, `vmSchemaVersion`) is not the package's and stays.
+///    Each value is part of the published API, so the move still needs its
+///    Breaking line, its `kind: none` migration entry and the API snapshots
+///    (`dart run api_snapshot --update <package>` in `tool/api`).
 ///  - `nextPublication` in `tool/structure/repository.dart` becomes `<to>`.
 ///  - The open migration table's `to: unchosen` becomes `to: <to>`, and
 ///    `tool/generate_migrations.dart` in `flutter3d_build` regenerates what
@@ -176,6 +186,19 @@ List<FileEdit> planBump(Directory root, String from, String to) {
     }
   }
 
+  final constantEdits = <FileEdit>[
+    for (final dir in packageDirs)
+      for (final source in _libSources(dir))
+        if (bridgesMove || !_underBridge(_relative(root, source)))
+          ?_edited(
+            _relative(root, source),
+            source.readAsStringSync(),
+            (text) => text.contains(from)
+                ? bumpVersionConstants(text, from, to)
+                : text,
+          ),
+  ];
+
   const repository = 'tool/structure/repository.dart';
   final repositoryFile = File('${root.path}/$repository');
   final repositoryText = repositoryFile.existsSync()
@@ -210,6 +233,7 @@ List<FileEdit> planBump(Directory root, String from, String to) {
   return <FileEdit>[
     ...pubspecEdits,
     ...changelogEdits,
+    ...constantEdits,
     ?repositoryEdit,
     ...tableEdits,
   ];
@@ -276,6 +300,29 @@ String? bumpChangelog(String changelog, String from, String to) {
   return changelog.replaceRange(top.start, top.end, '## $to');
 }
 
+/// [source] with every `const String <name>McpVersion = '<from>';` at [to]
+/// and `const String flutter3dBuildVersionConstraint = '^<from>';` at
+/// `^<to>`: the constants that say the package's own version. Any other
+/// constant at [from], a schema version among them, stays.
+String bumpVersionConstants(String source, String from, String to) {
+  final escaped = RegExp.escape(from);
+  return source
+      .replaceAllMapped(
+        RegExp(
+          "^(const String [a-z][A-Za-z0-9]*McpVersion = )'$escaped';",
+          multiLine: true,
+        ),
+        (match) => "${match[1]}'$to';",
+      )
+      .replaceAllMapped(
+        RegExp(
+          "^(const String flutter3dBuildVersionConstraint = )'\\^$escaped';",
+          multiLine: true,
+        ),
+        (match) => "${match[1]}'^$to';",
+      );
+}
+
 /// `repository.dart` with `nextPublication` set to [to].
 String bumpNextPublication(String repository, String to) =>
     repository.replaceFirst(
@@ -317,6 +364,18 @@ List<Directory> _packageDirs(Directory root) {
   final packages = Directory('${root.path}/packages');
   if (!packages.existsSync()) return <Directory>[];
   return packages.listSync().whereType<Directory>().toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+}
+
+/// Every Dart file under the package at [dir]'s `lib/`, in path order.
+List<File> _libSources(Directory dir) {
+  final lib = Directory('${dir.path}/lib');
+  if (!lib.existsSync()) return <File>[];
+  return lib
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((file) => file.path.endsWith('.dart'))
+      .toList()
     ..sort((a, b) => a.path.compareTo(b.path));
 }
 

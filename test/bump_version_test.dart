@@ -52,6 +52,10 @@ Directory _tree({String coreHeading = '## 1.0.0-rc.1'}) {
     "name: fixture\ndependencies:\n  flutter3d_core: '>=1.0.0-rc.1 <1.1.0'\n",
   );
   write(
+    'packages/flutter3d_core/lib/src/versions.dart',
+    _versions('1.0.0-rc.1'),
+  );
+  write(
     'tool/structure/repository.dart',
     'const String? nextPublication = null;\n',
   );
@@ -71,6 +75,13 @@ Directory _tree({String coreHeading = '## 1.0.0-rc.1'}) {
   }
   return root;
 }
+
+/// A library with the constants that say the package's version, at [at],
+/// and a schema version that is not the package's and only looks like it.
+String _versions(String at) =>
+    "const String coreMcpVersion = '$at';\n"
+    "const String flutter3dBuildVersionConstraint = '^$at';\n"
+    "const String coreMcpSchemaVersion = '1.0.0-rc.1';\n";
 
 Map<String, String> _plan(Directory root) => <String, String>{
   for (final edit in planBump(root, '1.0.0-rc.1', '1.0.0-rc.2'))
@@ -201,6 +212,22 @@ void main() {
     );
   });
 
+  test('the constants that say the version move; a schema version stays', () {
+    expect(
+      bumpVersionConstants(_versions('1.0.0-rc.1'), '1.0.0-rc.1', '1.0.0-rc.2'),
+      "const String coreMcpVersion = '1.0.0-rc.2';\n"
+      "const String flutter3dBuildVersionConstraint = '^1.0.0-rc.2';\n"
+      // Mutation: move any constant at `from`, and a schema that did not
+      // change reads as if it had.
+      "const String coreMcpSchemaVersion = '1.0.0-rc.1';\n",
+    );
+    // A constant at another number was set on purpose and stays.
+    expect(
+      bumpVersionConstants(_versions('0.9.0'), '1.0.0-rc.1', '1.0.0-rc.2'),
+      _versions('0.9.0'),
+    );
+  });
+
   test('a top CHANGELOG heading at another number is refused', () {
     expect(
       bumpChangelog('## 1.0.0-rc.1\n\n- x\n', '1.0.0-rc.1', '1.0.0-rc.2'),
@@ -241,6 +268,9 @@ void main() {
         'packages/flutter3d_hardware/pubspec.yaml',
         'packages/flutter3d_core/CHANGELOG.md',
         'packages/flutter3d_hardware/CHANGELOG.md',
+        // Mutation: leave the constants out of the plan, and the servers and
+        // `init` keep saying the old number, as they did after rc.4's move.
+        'packages/flutter3d_core/lib/src/versions.dart',
         'tool/structure/repository.dart',
         'packages/flutter3d_build/lib/migrations/1.0.0-rc.1_to_rc.2.yaml',
       });
@@ -255,6 +285,10 @@ void main() {
       expect(
         plan['packages/flutter3d_core/CHANGELOG.md'],
         startsWith('## 1.0.0-rc.2\n\n- Core.\n\n## 0.8.0'),
+      );
+      expect(
+        plan['packages/flutter3d_core/lib/src/versions.dart'],
+        startsWith("const String coreMcpVersion = '1.0.0-rc.2';\n"),
       );
       expect(
         plan['tool/structure/repository.dart'],
