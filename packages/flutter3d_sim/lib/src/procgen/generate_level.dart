@@ -210,8 +210,10 @@ List<WfcTile> _tiles(double density) => <WfcTile>[
         for (var side = 0; side < 4; side++)
           exits & (1 << side) != 0 ? 'door' : 'wall',
       ],
-      // Rooms with more ways out a little likelier, so a level is a place
-      // with choices in it rather than a string of beads.
+      // Weighted by the highest side with a doorway (`exits.bitLength`, 0 to
+      // 4), not by how many doorways there are: room 8, one doorway on the
+      // fourth side, weighs as much as room 15 with four. Counting the
+      // doorways instead would change the level every seed makes.
       weight: density * (1 + (exits.bitLength)) / 16.0,
     ),
   WfcTile(

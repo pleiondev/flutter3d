@@ -56,7 +56,7 @@ final class LoopState {
 ///   applyFrames: (step) => game.applyHands(step.frames),
 /// );
 /// // once a fixed step, in place of loop.frame:
-/// rollback.advance();
+/// rollback.step();
 /// ```
 final class EngineRollback {
   /// Keeps [loop] in step over [wire]; every other parameter is handed to

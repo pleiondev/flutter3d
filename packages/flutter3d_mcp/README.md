@@ -180,7 +180,7 @@ dart run flutter3d_mcp:model_mcp my-model.f3dproj
 ```
 
 A path that does not exist yet starts a fresh project there, so the first call
-an agent makes can be `addPrimitive` instead of a separate "create" step.
+an agent makes can be `object.addPrimitive` instead of a separate "create" step.
 
 **The package is plain Dart because of the host.** `dart run` cannot resolve a
 package that depends on the Flutter SDK, so a Flutter import anywhere in this
@@ -191,51 +191,54 @@ the Flutter SDK" rule of `dart run tool/structure.dart`.
 
 ### Work in this order
 
-1. `list`: everything in the project, one line each, plus the material table
-   and the current selection. It is the only way to find out what a project
-   holds or what id something has.
-2. `select`: object ids for the object-level commands, or one object plus a
-   level (`vertex`/`edge`/`face`) and element ids for the mesh-level ones.
-3. The command that does the work. `addPrimitive`/`addLathe` select what they
-   make; everything else that moves, deletes or transforms acts on the
-   current selection.
-4. `check` before `save` or `export`, to see what an export would refuse or
-   warn about.
+1. `project.list`: everything in the project, one line each, plus the material
+   table and the current selection. It is the only way to find out what a
+   project holds or what id something has.
+2. `selection.set`: object ids for the object-level commands, or one object
+   plus a level (`vertex`/`edge`/`face`) and element ids for the mesh-level
+   ones. `object.describe` says where every element of an object is, and
+   `selection.facing` and `selection.near` pick faces by direction or place,
+   so no element id has to be guessed.
+3. The command that does the work. Commands that add something select what
+   they made; everything else acts on the current selection.
+4. `project.check` before `project.save` or `project.export`, to see what an
+   export would refuse or warn about.
 
-`undo`/`redo` walk the history one call at a time. `save` writes the project's
-own format; `export` writes `.f3d` or `.obj` for something else to read.
-`import` brings another file's objects in as new objects, one undo step.
-`journal` writes every command run this session to a `doc-16` recovery file.
+`history.undo`/`history.redo` walk the history one call at a time, and
+`history.batch` runs several commands as one step, taken back whole if any of
+them refuses. `project.save` writes the project's own format; `project.export`
+writes `.f3d`, `.glb`, `.obj`, `.stl` or `.usdz` (a JSON `.gltf` beside a
+`.bin` is refused, naming `.glb` instead). `project.import` brings another
+file's objects in as new objects, one undo step, and `project.journal` writes
+every command run this session to a `doc-16` recovery file.
 
 ### Tool table
 
 | Tool | What it does |
 |---|---|
-| `list`, `select` | Find out what is there and choose what the rest act on |
-| `undo`, `redo` | Walk the history |
-| `check` | What an export would refuse or warn about |
-| `save`, `export`, `import`, `journal` | The project's life outside one edit |
+| `project.list`, `selection.set`, `object.describe` | Find out what is there and choose what the rest act on |
+| `history.undo`, `history.redo`, `history.batch`, `history.amend` | Walk the history, or replace its top step |
+| `project.check`, `asset.audit` | What an export would refuse or warn about; an imported asset checked and repaired |
+| `project.save`, `project.export`, `project.import`, `project.journal` | The project's life outside one edit |
+| `view.render`, `view.renderSheet`, `view.renderSnapshot` | The project drawn, as MCP image content |
 
-Every other tool is one of `flutter3d_model_core`'s commands, under its own
-name: `rename`, `setTransform`, `moveBy`, `rotateBy`, `scaleBy`, `setParent`,
-`setOrigin`, `applyTransform`, `addPrimitive`, `addLathe`, `setParametric`,
-`bakeToMesh`, `deleteObjects`, `duplicateObjects`, `extrude`, `loopCut`,
-`deleteElements`, `transformElements`, `mergeByDistance`, `dissolveEdges`,
-`separate`, `triangulate`, `recalculateNormals`, `selectAll`, `selectNone`,
-`invertSelection`, `growSelection`, `shrinkSelection`, `selectLinked`,
-`selectEdgeLoop`, `selectEdgeRing`, `selectByMaterial`, `addMaterial`,
-`removeMaterial`, `duplicateMaterial`, `setMaterialField`, `setTexture`,
-`addImage`, `assignMaterial`. `test/tools_test.dart` checks this list against
-`modelCommandNames` in both directions, so a command added to the core package
-without a tool here fails a test instead of leaving a silent gap.
+Every other tool is one of `flutter3d_model_core`'s commands, named for what it
+acts on and what it does to it: `object.rename`, `mesh.extrude`,
+`material.setField`, `uv.unwrap`, `joint.pose` and the rest. `modelToolNames`
+in `lib/src/model/model_server.dart` is the table from command to tool, and
+the command names from before 1.0 (`rename`, `extrude`) still answer and are
+what `history.batch` takes inside its list. `test/model/tools_test.dart`
+checks the tools against `modelCommandNames` in both directions, so a command
+added to the core package without a tool here fails a test instead of leaving
+a silent gap.
 
-### It cannot draw, and glTF/GLB is not built yet
+### It draws through the CPU backend
 
-There is no `screenshot` tool. Every backend in this repository reaches a
-`GraphicsDevice` whose finished frame is a Flutter widget, and `dart run`
-cannot resolve a package that depends on the Flutter SDK. `export` writes
-`.f3d` and `.obj`. Asked for `glb`/`gltf`, it refuses and gives the reason
-(`fmt-06`, which is not built yet) instead of silently writing nothing.
+`view.render` draws the project from a named view, and `view.renderSheet`
+several views at once, through `flutter3d_cpu`'s `CpuDevice`, which needs no
+GPU and no Flutter SDK, so the server stays a plain Dart process that
+`dart run` starts. The picture comes back as MCP image content, beside the
+sentence every tool answers with.
 
 ### Skills
 

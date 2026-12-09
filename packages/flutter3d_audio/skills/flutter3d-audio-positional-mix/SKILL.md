@@ -27,10 +27,11 @@ mixer updates that voice rather than restarting it.
 
 **Why gain and pan are computed here.** SoLoud's 3D layer cannot be used for
 anything that moves: applying a moved source or a turned listener needs
-`update3dAudio()`, which `flutter_soloud` 4.1.7 exposes no way to reach, so a
-source set once at `play3d` never moves again — and in a first-person game the
-listener turns constantly. If a later version exposes the call, the right change
-is a second backend rather than an edit to this one.
+`update3dAudio()`, which `flutter_soloud` exposed no way to reach before 5.4.0,
+so a source set once at `play3d` never moves again — and in a first-person game
+the listener turns constantly. This package asks for `^5.1.2` and the workspace
+resolves 5.1.2, which has no `update3dAudio`. Now that 5.4.0 exposes the call,
+the right change is a second backend rather than an edit to this one.
 
 ## What the mixer decides
 

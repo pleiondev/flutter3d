@@ -24,7 +24,8 @@ exception — see `Outcome.refused` in `flutter3d_model_core`.
 | `rename cannot be read from those arguments` | The argument shape does not match the schema | Read the schema `tools/list` gave for that tool |
 | `this session has no path of its own — give one` | `save` with no path on a project never saved | Give `save` a `path` |
 | `there is nothing in this project to export` | `export` on an empty project | Add something first |
-| `glTF/GLB export is not built yet — see doc/model-editor-plan.md fmt-06` | Asked `export` for `glb`/`gltf` | Use `f3d` or `obj` |
+| `".gltf" (JSON plus a separate .bin) is not built; export ".glb" instead — same writer, one self-contained file` | Asked `project.export` for a JSON `.gltf` | Export `.glb` |
+| `"fbx" is not a format this can export; it is one of …` | Asked `project.export` for a format it has no writer for | Use one of the formats the answer lists: `.f3d`, `.glb`, `.obj`, `.stl`, `.usdz` |
 | `nothing to undo` / `nothing to redo` | The stack is at one end | Nothing; this is information |
 
 ## The decisions that will not change
@@ -34,20 +35,19 @@ first and refuses on any error-level issue unless `force: true` is set — an
 empty mesh or a face with no area would otherwise be exported silently.
 Warnings never block it.
 
-**It will not draw.** There is no `screenshot` tool at all, for the same
-reason `flutter3d_mcp/editor.dart` gives its own: every backend in this repository
-reaches a `GraphicsDevice` whose finished frame is a Flutter widget, and
-`dart run`, which is how this server starts, cannot resolve a package that
-depends on the Flutter SDK.
+**It draws in software, and only there.** `view.render`, `view.renderSheet`
+and `view.renderSnapshot` draw the project through `flutter3d_cpu`'s
+`CpuDevice`, which needs no GPU and no Flutter SDK, so the server stays a
+process `dart run` can start. A picture through a GPU backend is the modeller
+application's, not this server's.
 
 **It will not open a second project.** One project per process, given on the
 command line or started fresh if the path does not exist. Two projects means
 two processes.
 
-**It will not export glTF or GLB.** `fmt-06` is not built in this repository
-yet; `export` is offered and refuses by name rather than being absent, so an
-agent reading `tools/list` learns why instead of concluding the server is
-broken.
+**It will not write a JSON `.gltf`.** `project.export` writes `.glb`, with
+`.f3d`, `.obj`, `.stl` and `.usdz`; a `.gltf` beside a `.bin` and loose images
+is refused by name, pointing at `.glb`, which is the same writer in one file.
 
 ## The two that are gaps, not decisions
 

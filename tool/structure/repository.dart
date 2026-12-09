@@ -975,6 +975,15 @@ goldenCountExempt = <String, Map<String, String>>{
         'was found in',
   },
 
+  'SUPPORT.md': <String, String>{
+    '124 of 124 scenes with 0 differing pixels':
+        'the Impeller run by hand on 2026-10-27, on the set as it stood that '
+        'day; the sentence after it says how many there are now',
+    'the two scenes whose Metal set is already further':
+        'the two of the wgpu set on lavapipe whose Metal recording is already '
+        'further from Impeller, named after it',
+  },
+
   // A subset: the number is right about some of them.
   'packages/flutter3d/example/lib/cpu_main.dart': <String, String>{
     'Two scenes, switched with the space bar':
@@ -1309,7 +1318,7 @@ const Map<String, String> boundaryEnumPackageExempt = <String, String>{};
 /// own routine on the web, and `flutter3d_sim/test/parity_test.dart` measured
 /// that all ten of them give different bits in the two places — which cost a
 /// car twenty-three of forty checkpoints. `Portable` is what a step calls
-/// instead; see `flutter3d_sim/lib/src/math/portable_math.dart`.
+/// instead; see `flutter3d_foundation/lib/src/portable_math.dart`.
 ///
 /// Ten rather than nine because of `pow`, which is worth a sentence. On the one
 /// machine the sweep first ran on it agreed in both places, and a function that

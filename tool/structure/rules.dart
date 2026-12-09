@@ -4424,6 +4424,9 @@ List<Finding> _goldenSceneCount() {
       // the seventy-ninth landed: it was the one page that says it and that
       // nothing here read.
       'README.md',
+      // SUPPORT.md kept the count its golden sets had in October, in two
+      // places nothing here read.
+      'SUPPORT.md',
     ])
       File('${repositoryRoot.path}/$where'),
     ..._prosePages(),

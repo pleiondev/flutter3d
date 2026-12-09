@@ -42,8 +42,8 @@ Dart from one codebase, on desktop and on the web.
 
 Three properties govern every decision below:
 
-- **Abstraction over the graphics API.** Four independent backends (Impeller,
-  WebGL2, WebGPU and a software rasteriser) implement one interface, and user code names none of them.
+- **Abstraction over the graphics API.** Five independent backends (Impeller,
+  WebGL2, WebGPU, wgpu-native and a software rasteriser) implement one interface, and user code names none of them.
 - **A deterministic simulation.** The same start fed the same intents reaches the
   same place, exactly.
 - **Game code separated from the subsystems.** The simulation does not know how a
@@ -58,8 +58,8 @@ work in the sentence this replaces:
 | Web | yes, WebGL2 | yes | yes | every commit, `--wasm` |
 | Android | yes, Impeller (Vulkan) | yes | n/a | played on a handset — a Galaxy A55, touch controls and all |
 | iOS | yes, Impeller (Metal) | yes | n/a | simulator, clean; no physical device yet |
-| Windows | built, not yet played | XInput | Raw Input, `ClipCursor` | CI builds the five games and the editor |
-| Linux | runs, on the software backend | joystick devices | GDK grab, X11 only | CI builds the five games and the editor; built and started here in an arm64 container |
+| Windows | built, not yet played: wgpu-native first (Direct3D 12), then Impeller, then the software backend | XInput | Raw Input, `ClipCursor` | CI builds the five games and the editor |
+| Linux | runs: Impeller where the runner turns Flutter GPU on, then wgpu-native (Vulkan, run on Mesa's lavapipe only), then the software backend | joystick devices | GDK grab, X11 only | CI builds the five games and the editor; built and started here in an arm64 container |
 
 **Windows and Linux are built, not played.** Every game and the editor has
 a `windows/` and a `linux/` runner, and the CI desktop job compiles each of
@@ -2508,7 +2508,8 @@ frame now runs:
 
 1. input, with the look spread over the frame's steps;
 2. the fixed steps, each through the step phases `input`, `movers`,
-   `physics`, `elements`, `rules` and `publish`;
+   `physics`, `fields`, `rules` and `publish` (`fields` was `elements` until
+   1.0.0-rc.1, and a loop still finds it by that name);
 3. the post-step, which hands the frame channel its events;
 4. the frame phases `animate`, `audio`, `camera`, `render` and `ui`.
 
@@ -2574,17 +2575,17 @@ is not changed by reading.
 **Every game runs on it.** Each demo builds an `EngineLoop`, installs its
 genre's plugin and registers its own work as systems: what came before the
 genre's step goes in `input`, the genre's step is the plugin's system in
-`physics`, the elements step in `elements`, and what read the step (a demo
+`physics`, the elements step in `fields`, and what read the step (a demo
 checkpoint, the events drained, the interpolation pushed) goes in
 `publish`. Frame work moved into the frame phases in the order it had.
 
 | Game | Step order now | Its recorded runs |
 |---|---|---|
-| Platformer | `input` aim and keyframe, `physics` `platformer.step`, `elements` the level's water and fire, `publish` react | re-recorded: the elements moved from inside the genre step, before the runner, to after it, and the snapshot keeps them under `parts` |
+| Platformer | `input` aim and keyframe, `physics` `platformer.step`, `fields` the level's water and fire, `publish` react | re-recorded: the elements moved from inside the genre step, before the runner, to after it, and the snapshot keeps them under `parts` |
 | Dungeon | `input` weapon and keyframe, `physics` `shooter.step` between the rp-06 timer's two systems, `publish` the rest | replay as they were |
 | Racing | `input` drivers, pit stop and keyframe, `physics` `racing.step`, `publish` checkpoint, events, ghost | replay as they were |
 | Strategy | `input` restock, `physics` `strategy.step` (the bots, the match, `afterStep`), `publish` record and prune | replay as they were, now with a pose record |
-| Hollow, Reef, Water, sandbox | controls in `input`, world in `physics`, elements in `elements`, the game's rules in `rules` | nothing recorded; a fixed `dt` instead of the frame's, so the feel moved slightly |
+| Hollow, Reef, Water, sandbox | controls in `input`, world in `physics`, elements in `fields`, the game's rules in `rules` | nothing recorded; a fixed `dt` instead of the frame's, so the feel moved slightly |
 | Flame (`HasFixedStep`) | `input` followers and step starts, `rules` `fixedUpdate`, the stepped components and, opted in, Flame's collisions, `publish` step ends | River and the arcade record nothing |
 
 The arcade's rules, which ran in Flame's variable `update`, are its
@@ -2715,7 +2716,7 @@ agree.**
 **What this settles for a verifying server.** The two ways out were a run
 replayed on the platform it was played on, or a step that stops calling
 functions whose answers are a property of the machine. The second one is
-written: `Portable`, in `flutter3d_sim/lib/src/math/portable_math.dart`, answers
+written: `Portable`, in `flutter3d_foundation/lib/src/portable_math.dart`, answers
 the ten names the scan refuses — `sin`, `cos`, `tan`, `asin`, `acos`, `atan`,
 `atan2`, `exp`, `log`, `pow`, plus `sinCos` for the pair a call site wants
 together — out of `+`, `-`, `*`, `/`, `sqrt`, comparison and the bytes of a
@@ -3295,7 +3296,7 @@ the engine's registries, and each switches off alone.
 **An element is a hook over the world.** `ElementHook` in `flutter3d_elements`
 reads and writes the world's fields (heat, water, wind, forces, through
 `ElementFields`) in a step phase of its own, `elements.<id>`, between
-`elements` and `rules`. Its arithmetic is `Portable`'s. It has its own view,
+`fields` and `rules`. Its arithmetic is `Portable`'s. It has its own view,
 updated once a frame, and its own `save` and `restore` for the snapshot.
 `installElement` puts one into a loop, and `ElementPlugin` makes one a
 plugin under its author's package name, which files a bare hook id in
@@ -3989,9 +3990,13 @@ is why `.f3d` exists.
 Everything else already fits: 13.8 ns per culled object and 14.6 ns per node are
 numbers Dart AOT handles fine, because `Float32List` and `Int64List` compile to
 plain memory access with no boxing. A realistic gain from rewriting such loops in C
-is 2–4× through SIMD, not an order of magnitude — so **there is no FFI in this
-project**, and the case for adding it would have to be a capability rather than a
-speed: a Draco decoder, a KTX2 transcoder, or an audio engine. Native code also
+is 2–4× through SIMD, not an order of magnitude — so **none of these loops was
+moved to native code**. The native code the project does link through FFI is a
+library or a core of its own: the physics core in C (`flutter3d_physics_native`, which
+also runs as WebAssembly in the browser), wgpu-native for compute and for
+drawing on Direct3D 12 and Vulkan (`flutter3d_wgpu`), SoLoud for audio
+(`flutter_soloud`), Rapier (`flutter3d_physics_rapier`) and GLFW for a window
+without Flutter (`flutter3d_window`). Native code also
 costs a signed dylib per platform, a build per Android ABI, two debugging
 toolchains, and `SIGSEGV`s with no Dart stack; and it does not cure jank, since a
 native call from the UI isolate blocks it exactly as Dart does.
