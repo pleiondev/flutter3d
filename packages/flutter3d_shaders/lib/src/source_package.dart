@@ -83,6 +83,15 @@ final class ManifestStage {
   String toString() => 'ManifestStage(file: $file, fragment: $fragment)';
 }
 
+/// The manifest's spelling of one shader file: its path under `shaders/`, with
+/// forward slashes whatever separator the host uses for file paths.
+///
+/// `File.path` is `lighting\unlit.frag` on Windows while a manifest entry is
+/// `lighting/unlit.frag` everywhere, so a map keyed by the raw path answers
+/// nothing on Windows and every shader reads as missing.
+String shaderName(String shadersRoot, String filePath) =>
+    filePath.substring(shadersRoot.length + 1).replaceAll(r'\', '/');
+
 /// Reads `flutter3d_shaders` out of the nearest package config.
 ///
 /// Throws [StateError] with a message worth showing a person when the package
@@ -100,7 +109,7 @@ ShaderSet loadShaders({String? from}) {
         !path.endsWith('.vert')) {
       continue;
     }
-    sources[path.substring(shaders.path.length + 1)] = file.readAsStringSync();
+    sources[shaderName(shaders.path, path)] = file.readAsStringSync();
   }
 
   // The same manifest impellerc reads and the WebGL generator reads. One list
