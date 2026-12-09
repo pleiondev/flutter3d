@@ -57,6 +57,7 @@ void main(List<String> args) async {
       sources: const <String>[
         'csrc/f3d_wgpu.c',
         'csrc/f3d_wgpu_draw.c',
+        'csrc/f3d_wgpu_external.c',
         'csrc/f3d_wgpu_surface.c',
       ],
       includes: <String>['csrc', '${linked.path}/include'],

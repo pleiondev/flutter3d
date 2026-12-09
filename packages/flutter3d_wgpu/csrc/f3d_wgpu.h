@@ -41,8 +41,11 @@ extern "C" {
  * f3d_wgpu_render_begin_occlusion, f3d_wgpu_render_end_occlusion), render
  * bundles recorded through the f3d_wgpu_render_* calls and replayed into a
  * pass (f3d_wgpu_bundle_*, f3d_wgpu_render_execute_bundles), and indirect
- * dispatches (f3d_wgpu_pass_dispatch_views_indirect). */
-#define F3D_WGPU_ABI_VERSION 9
+ * dispatches (f3d_wgpu_pass_dispatch_views_indirect). 10: external
+ * targets, a Metal texture wrapped as an image and a frame drawn into a
+ * layer of one (f3d_wgpu_image_from_metal, f3d_wgpu_target_*), the last
+ * section of this file. */
+#define F3D_WGPU_ABI_VERSION 10
 
 typedef struct F3dWgpu F3dWgpu;
 typedef struct F3dWgpuBuffer F3dWgpuBuffer;
@@ -528,6 +531,47 @@ F3D_WGPU_EXPORT uint32_t f3d_wgpu_surface_configure(F3dWgpuSurface *surface, uin
 F3D_WGPU_EXPORT int f3d_wgpu_surface_present(F3dWgpuSurface *surface, F3dWgpuImage *image);
 
 F3D_WGPU_EXPORT void f3d_wgpu_surface_release(F3dWgpuSurface *surface);
+
+/* ------------------------------------------------------------------------
+ * External targets (ABI 10): textures the program did not make, such as
+ * the colour and depth textures a compositor hands out each frame on
+ * visionOS, wrapped as images, and a frame drawn into a layer of one as a
+ * surface draws it onto a window. Wrapping needs the build of wgpu-native
+ * `tool/hook/wgpu_native_visionos.dart` makes (F3D_WGPU_EXTERNAL_METAL);
+ * elsewhere f3d_wgpu_image_from_metal refuses.
+ * ---------------------------------------------------------------------- */
+
+typedef struct F3dWgpuTarget F3dWgpuTarget;
+
+/* An image over [metal_texture], an id<MTLTexture> on the adapter's own
+ * MTLDevice, which wgpu is to see as f3d_wgpu_image_create's arguments say
+ * (one sample); they must be the Metal texture's own. The texture is
+ * retained while the image lives, and released with
+ * f3d_wgpu_image_release. NULL, with the reason kept for
+ * f3d_wgpu_take_error, off Metal or in a build that cannot wrap one. */
+F3D_WGPU_EXPORT F3dWgpuImage *f3d_wgpu_image_from_metal(F3dWgpu *gpu, void *metal_texture,
+                                                        uint32_t dimension, uint32_t format,
+                                                        uint32_t usage, uint32_t width,
+                                                        uint32_t height,
+                                                        uint32_t depth_or_layers,
+                                                        uint32_t mips);
+
+/* What draws frames into targets: the pipeline for the formats it last
+ * drew into, kept between frames. */
+F3D_WGPU_EXPORT F3dWgpuTarget *f3d_wgpu_target_create(F3dWgpu *gpu);
+
+/* Draws level nought, layer nought of [frame], a colour image any
+ * filtering sampler reads, stretched over layer [layer] of [color], and
+ * clears that layer of [depth] to [clear_depth] where [depth] is not NULL;
+ * then submits. [color] and [depth] are made for render attachment, an
+ * image of f3d_wgpu_image_from_metal or one of this library's own. 1 when
+ * it was drawn; -1, with the reason kept for f3d_wgpu_take_error, when it
+ * was not. */
+F3D_WGPU_EXPORT int f3d_wgpu_target_draw(F3dWgpuTarget *target, F3dWgpuImage *frame,
+                                         F3dWgpuImage *color, F3dWgpuImage *depth,
+                                         uint32_t layer, float clear_depth);
+
+F3D_WGPU_EXPORT void f3d_wgpu_target_release(F3dWgpuTarget *target);
 
 #ifdef __cplusplus
 }
