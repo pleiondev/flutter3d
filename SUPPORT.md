@@ -128,7 +128,9 @@ What sits behind each level:
   cell in the table above changes only together with one.
   Direct3D 12 itself is already in CI in one place: the wgpu sidecar's
   compute and sharing checks run on `windows-latest` through WARP, the
-  software Direct3D 12 adapter (the `wgpu-warp` job).
+  software Direct3D 12 adapter (the `wgpu-warp` job), which also runs the
+  wgpu drawing device's contract suite and its golden set against the
+  Metal and Impeller sets.
 - **Linux.** Every test suite in the repository runs here, and the `render`
   job draws every golden scene through the CPU backend under Xvfb. The
   embedder keeps Flutter GPU off unless the engine is given
@@ -145,10 +147,29 @@ What sits behind each level:
   conformance suite passes on it on Metal here, with four samples and
   indirect draws, and its golden set (all 124 scenes, recorded on Metal;
   the grass stages' blocks past the device's dynamic-offset limit are bound
-  statically) holds against Impeller's. The Linux tier on Mesa's lavapipe (`wgpu-lavapipe` in
-  .refchain/ci.yml) and the Windows tier on WARP (`windows-native`) are
-  configured and have not yet run green, so Linux stays at "GPU, presented
-  by copy: to verify" until they are green and a GPU has run it. The
+  statically) holds against Impeller's. On Vulkan it has run on Mesa's
+  lavapipe only, in a Linux arm64 container on a Mac on 2026-12-09
+  (`tool/wgpu_vulkan_docker.sh`, the same as `wgpu-lavapipe` and
+  `goldens-wgpu` in .refchain/ci.yml). The contract suite passes whole on
+  Mesa 26.2.8; Mesa 25.0.7, Debian trixie's, fails one check, an
+  anisotropic sampler read with no derivatives, which returns the wrong
+  texel there and the right one on 26.2.8 and on Metal. All 130 recorded
+  scenes draw; against Impeller, 127 are within 0.42% of the frame (59 with
+  no pixel past the channel tolerance against the Metal set, the rest
+  under 0.22% but for the two scenes whose Metal set is already further,
+  `alpha-to-coverage` 0.565% and `billboard-labels` 0.494%), and three are
+  past it, each lavapipe's own: `taa-railing-kdop16` 1.98% (bar edges; the
+  same scene is wgpu's one gap to Impeller on Metal too, 0.11%),
+  `motion-blur-spin` 0.86% (speckle inside the blur, where fifteen filtered
+  reads a pixel meet llvmpipe's filtering arithmetic) and
+  `anisotropic-floor` 0.50% on Mesa 25.0.7, 1.07% on 26.2.8 (the distant
+  floor, where the anisotropic footprint is the implementation's choice).
+  `flutter3d_app/test/wgpu_parity_test.dart` makes that comparison for any
+  adapter's frames. Direct3D 12 has the same golden run on WARP configured
+  (`wgpu-warp` on GitHub, `goldens-wgpu-dx12` on the refchain host) and has
+  not run yet. So Linux stays at "GPU, presented by copy: to verify" and
+  Windows where it is until a Linux machine with a GPU and a Windows
+  machine on Direct3D 12 have drawn the set. The
   drawing device computes too, and a frame places its compute there before
   the sidecar; since 1.0.0-rc.4 it also has storage in render stages,
   multi-draw-indirect, timestamp and occlusion queries, render bundles,
