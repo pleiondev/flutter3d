@@ -9,6 +9,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'flipbook.dart';
 import 'particle_system.dart';
 import 'pool_overflow.dart';
+import 'retired_pipelines.dart';
 import 'six_way.dart';
 
 /// How particles are drawn: additive, unculled, depth-tested but never written.
@@ -197,6 +198,7 @@ final class ParticleContributor extends PassContributor {
 
   @override
   void encode(ContributorFrame frame) {
+    _retired.sweep(frame.frameIndex);
     _reportedDropped = reportPoolOverflow(
       frame,
       particles,
@@ -592,14 +594,30 @@ final class ParticleContributor extends PassContributor {
   PipelineHandle? _reactivePipeline;
 
   /// Forgets the device the pipelines were keyed on, which drops them all:
-  /// the next frame links them again from the reloaded stages.
+  /// the next frame links them again from the reloaded stages. The dropped
+  /// ones are given back once the frames in flight are done with them.
   @override
   void relinkShaders() {
+    _retired.retire(<PipelineHandle?>[..._pipelines.values, _reactivePipeline]);
+    _forgetPipelines();
+  }
+
+  /// Drops the pipelines as [relinkShaders] does, and gives none back: the
+  /// device lost them.
+  @override
+  void forgetDeviceObjects() {
+    _retired.forget();
+    _forgetPipelines();
+  }
+
+  void _forgetPipelines() {
     _pipelines.clear();
     _pipelineDevice = null;
     _reactivePipeline = null;
     _reactiveDevice = null;
   }
+
+  final RetiredPipelines _retired = RetiredPipelines();
 
   final Set<String> _missing = <String>{};
 

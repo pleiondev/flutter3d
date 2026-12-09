@@ -179,6 +179,7 @@ final class MeshParticleContributor extends PassContributor
   static const BlendState darkening = … (913bde02)
   vm.Aabb3 boundsFor(ContributorBoundsContext context)
   void encode(ContributorFrame frame)
+  void forgetDeviceObjects()
   void relinkShaders()
 
 final class Particle
@@ -238,6 +239,7 @@ final class ParticleContributor extends PassContributor
   vm.Aabb3 boundsFor(ContributorBoundsContext context)
   void encode(ContributorFrame frame)
   void encodeReactive(ReactiveFrame frame)
+  void forgetDeviceObjects()
   void relinkShaders()
 
 final class ParticleCurve

@@ -2925,7 +2925,7 @@ final class Renderer with RenderServices {
   /// lost them. What [deviceResources] holds is left for its recipes.
   void _forgetDeviceObjects() {
     for (final contributor in renderSteps._store.contributors.all) {
-      contributor.relinkShaders();
+      contributor.forgetDeviceObjects();
     }
     _forgetPendingLinks();
     _placements.forget();

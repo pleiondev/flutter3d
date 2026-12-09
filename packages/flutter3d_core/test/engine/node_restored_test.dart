@@ -10,7 +10,9 @@
 /// and the first test finds the node's texture spent; drop it from
 /// `Renderer.create` and the second does; let a throw out of the loop in
 /// `RendererSteps._restoreNodes` and the third loses the recovery; report
-/// nothing from `_AnchoredNode.fail` and it hears no fault.
+/// nothing from `_AnchoredNode.fail` and it hears no fault. Call `relinkShaders` from
+/// `Renderer._forgetDeviceObjects` and the contributor test sees a relink
+/// where a loss asked it to forget.
 library;
 
 import 'package:flutter3d_core/flutter3d_core.dart';
@@ -93,6 +95,8 @@ void _lose(FakeBackend device) => device
   );
 
 void main() {
+  _contributorTests();
+
   test('a plugin node of a renderer recovered on the same device is told, '
       'and makes its own again', () {
     final device = FakeBackend();
@@ -173,4 +177,61 @@ void main() {
     expect(after.heard, hasLength(2));
     expect(faults, hasLength(1));
   });
+}
+
+/// Counts what the renderer asks of it about its pipelines.
+final class _Linker extends PassContributor {
+  int relinks = 0;
+  int forgets = 0;
+
+  @override
+  void encode(ContributorFrame frame) {}
+
+  @override
+  void relinkShaders() => relinks++;
+
+  @override
+  void forgetDeviceObjects() => forgets++;
+}
+
+void _contributorTests() {
+  test('a recovered renderer tells its contributors to forget, and a reload '
+      'tells them to relink', () {
+    // Mutation: call `relinkShaders` from `_forgetDeviceObjects` again, as
+    // before rc.4, and a contributor that gives its pipelines back at a
+    // reload hands the restored device handles it never made.
+    final device = FakeBackend();
+    final renderer = Renderer.create(device: device);
+    final contributor = _Linker();
+    renderer.renderSteps.addContributor(contributor);
+
+    _lose(device);
+    renderer.recoverFromLoss();
+    expect((contributor.forgets, contributor.relinks), (1, 0));
+
+    renderer.relinkShaders();
+    expect((contributor.forgets, contributor.relinks), (1, 1));
+  });
+
+  test('a contributor that only forgets is told to relink on a loss, as it '
+      'was before forgetDeviceObjects existed', () {
+    final device = FakeBackend();
+    final renderer = Renderer.create(device: device);
+    final contributor = _OnlyRelinks();
+    renderer.renderSteps.addContributor(contributor);
+
+    _lose(device);
+    renderer.recoverFromLoss();
+    expect(contributor.relinks, 1);
+  });
+}
+
+final class _OnlyRelinks extends PassContributor {
+  int relinks = 0;
+
+  @override
+  void encode(ContributorFrame frame) {}
+
+  @override
+  void relinkShaders() => relinks++;
 }

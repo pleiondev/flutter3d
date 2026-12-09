@@ -1,5 +1,12 @@
 ## 1.0.0-rc.4
 
+- **A shader reload gives the old pipelines back.** `ParticleContributor`
+  and `MeshParticleContributor` hand the pipelines `relinkShaders` drops to
+  `PipelineHandle.dispose` once the frames in flight are done with them
+  (`FramePacing.maxFramesInFlight` frames on), where they used to leave
+  them to the collector, which on WebGL2 and wgpu is a driver object alive
+  per reload. After a device loss (`forgetDeviceObjects`) they give nothing
+  back.
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
   with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
   release.

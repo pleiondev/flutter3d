@@ -95,8 +95,12 @@ dependencies:
   path: ^1.9.0
 
 dev_dependencies:
+  # No `build_web_compilers`: the server renders every page itself
+  # (`jaspr: mode: server`, no client component), so nothing here is compiled
+  # to JavaScript. Every release of it that supports Dart 3.14 needs analyzer
+  # 13, which `jaspr_builder` 0.23 does not take, and naming it left the
+  # package unresolvable on the SDK the tree builds with.
   build_runner: ^2.6.0
-  build_web_compilers: ^4.2.0
   jaspr_builder: ^0.23.4
   lints: ^6.0.0
   test: ^1.25.0

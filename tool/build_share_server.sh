@@ -15,6 +15,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../cloud/server"
 
 # Outside the pub workspace, so the repository's own `pub get` does not
-# resolve it.
-[ -f .dart_tool/package_config.json ] || dart pub get
+# resolve it. Every time rather than only when .dart_tool is missing: a
+# resolution left by an older SDK or an older pubspec builds against packages
+# the lock no longer names, and pub answers in a second when nothing changed.
+dart pub get
 dart build cli --target tool/share_server.dart --output build/share_server

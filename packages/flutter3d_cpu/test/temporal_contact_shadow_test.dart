@@ -143,14 +143,30 @@ void main() {
     for (var i = 0; i < 24; i++) {
       _ao(it, _settings(temporal: true));
     }
-    final a = _ao(it, _settings(temporal: true));
-    final b = _ao(it, _settings(temporal: true));
-    var worst = 0.0;
-    for (var i = 0; i < a.length; i += 4) {
-      final d = (a[i] - b[i]).abs();
-      if (d > worst) worst = d;
+    // Counted, not the one worst pixel, and over every pair of a whole period
+    // of the march's offsets (they repeat after 32 frames), not one pair. The
+    // accumulate clamps the history to this frame's 3 x 3 neighbourhood, as
+    // every backend's does to keep a moving edge from ghosting, so on the rim
+    // of a contact a pixel whose neighbours all missed this frame lets go of
+    // its history at once: measured, 0 to 9 of the 3072 pixels move by 0.15 or
+    // more between frames, and the worst of them by anything from 0.13 to
+    // 0.67 depending on the frame. The old check took one pair and its worst
+    // pixel, and read 0.21.
+    // Mutation: return `now` from the accumulate shader's mirror. Every pair
+    // then moves 166 to 230 pixels by 0.15 or more, most of them by a whole
+    // shadow.
+    var before = Float32List.fromList(_ao(it, _settings(temporal: true)));
+    for (var frame = 0; frame < 32; frame++) {
+      final now = Float32List.fromList(_ao(it, _settings(temporal: true)));
+      var moved = 0;
+      for (var i = 0; i < now.length; i += 4) {
+        if ((now[i] - before[i]).abs() >= 0.15) moved++;
+      }
+      // One pixel in a hundred: three times what the clamp lets go, under a
+      // fifth of what a frame with no history moves.
+      expect(moved, lessThan(now.length ~/ 4 ~/ 100), reason: 'frame $frame');
+      before = now;
     }
-    expect(worst, lessThan(0.15));
   });
 
   test('without temporal on, the shadow reads no noise and keeps no '
