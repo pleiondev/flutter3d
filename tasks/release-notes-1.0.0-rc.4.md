@@ -246,7 +246,7 @@ before anyone depends on them:
 - **The model hub.** rc.3's notes said the public hub server and its
   mirror go up in rc.4. The server is built and not deployed; the 1.0.0
   tag waits for it.
-- **Tests.** The tree has 17761 tests across 66 packages and 17
+- **Tests.** The tree has 17792 tests across 66 packages and 17
   applications. Both tests that failed at the rc.3 tag are fixed:
   `share_ghost`'s server builds again, and `temporal_contact_shadow`
   never passed its copied threshold, so it now counts the pixels that
