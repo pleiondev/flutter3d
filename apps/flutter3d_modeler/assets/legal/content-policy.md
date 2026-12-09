@@ -23,7 +23,10 @@ the public through something we operate:
 - the source repository at <https://github.com/pleiondev/flutter3d>: issues,
   discussions, pull requests and anything attached to them;
 - the website at <https://flutter3d.pleion.dev>, including the gallery, the
-  demos and the sample assets shipped with them.
+  demos and the sample assets shipped with them;
+- the model hub at <https://models.pleion.dev> and its public mirror, once it
+  is deployed: the one place where a file somebody else made does reach a
+  server we operate. Section 4a says what that changes.
 
 ## 2. What you are responsible for
 
@@ -84,6 +87,30 @@ complainant and may restore the material where the law allows.
 or over material you do not own, carries consequences under § 512(f) DMCA and
 under Article 23 of the Digital Services Act, and we treat repeat bad-faith
 notices as such.
+
+## 4a. The model hub
+
+The hub serves models that people publish to it, each under a licence the
+publisher names when publishing, and each by a reference that names one
+version and its hash. The Modeller does not publish to it.
+
+**Reporting.** Anybody may report a version, without an account, from the
+hub's report button or by sending `POST /api/v1/hub/models/<uuid>/<n>/report`
+with a reason (`copyright`, `illegal`, `abuse` or `other`) and, if they wish,
+details and a way to reach them. A report is a record a moderator reads; it
+changes nothing by itself, so a report cannot be used to take a model down.
+
+**What a moderator does.** A moderator may hide a version from the catalogue or
+withdraw it. A withdrawn version answers with the reason, its file is no longer
+served and is removed from the public mirror, and its reference stays named so
+that nobody else can be handed different bytes under it. A copyright notice
+sent as section 4 describes is handled the same way, and the publisher is told
+what was removed and why, as section 4 promises.
+
+**What the publisher confirms.** Publishing to the hub requires a signed-in
+account and a licence, and is a statement that you made the model or have the
+right to publish it under that licence. Accounts that publish infringing
+material repeatedly may be blocked.
 
 ## 5. Third-party assets we ship
 

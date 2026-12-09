@@ -1,9 +1,9 @@
-// An example's frame code, not a fixed step.
-// ignore_for_file: flutter3d_lints/step_uses_portable_math
-
 /// A day and a night: the physical sky and the sun that lights the scene
 /// turned together, a whole day in thirty seconds.
 library;
+
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
 
 import 'dart:math' as math;
 

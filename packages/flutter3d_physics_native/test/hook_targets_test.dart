@@ -4,7 +4,7 @@
 ///     dart test test/hook_targets_test.dart
 ///
 /// The list below is written out here rather than read from the table, so
-/// a line dropped from `hook/targets.dart` is a failure naming it.
+/// a line dropped from `tool/hook/targets.dart` is a failure naming it.
 /// `tool/hook_matrix.dart` builds each line a machine has a compiler for;
 /// this holds that the lines are there to build.
 library;
@@ -12,7 +12,7 @@ library;
 import 'package:code_assets/code_assets.dart';
 import 'package:test/test.dart';
 
-import '../hook/targets.dart';
+import '../tool/hook/targets.dart';
 
 /// Every target Flutter ships an engine for: Android arm, arm64 and x64;
 /// iOS on a device and in both simulators; macOS, Linux and Windows on
@@ -40,7 +40,7 @@ void main() {
         if (coreTargetFor(os, architecture, iosSdk: sdk) == null)
           '$os $architecture${sdk == null ? '' : ' $sdk'}',
     ];
-    expect(missing, isEmpty, reason: 'hook/targets.dart lacks these');
+    expect(missing, isEmpty, reason: 'tool/hook/targets.dart lacks these');
   });
 
   test('each line names its own triple, once', () {

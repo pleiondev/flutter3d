@@ -2,7 +2,7 @@
 // replay repeats.
 // ignore_for_file: flutter3d_lints/step_reads_no_clock
 
-/// Runs the build hook for every line of `hook/targets.dart` this machine has
+/// Runs the build hook for every line of `tool/hook/targets.dart` this machine has
 /// a compiler for, and says which built, which failed and which it could not
 /// try.
 ///
@@ -30,7 +30,7 @@ import 'dart:io';
 import 'package:code_assets/code_assets.dart';
 
 import '../hook/build.dart' as hook;
-import '../hook/targets.dart';
+import 'hook/targets.dart';
 
 Future<void> main(List<String> args) async {
   final strict = args.contains('--strict');

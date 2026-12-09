@@ -2150,6 +2150,9 @@ final class {{stem}}Transfer extends TransferEncoder {
 ''';
 
 const String _backendTexels = r'''
+// A backend's texel arithmetic, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 import 'dart:math' as math;
 import 'dart:typed_data';
 

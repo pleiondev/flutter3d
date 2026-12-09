@@ -1,5 +1,4 @@
-# Recorded from v1.0.0-rc.2 (b7ae75fe8149), which has no vocabulary file:
-# written from the tag's lib/src/expressions/expression_ast.dart (`ExpressionBuiltin.values`, `ExpressionType.values`; unchanged since) in a checkout of it.
+# Recorded from v1.0.0-rc.3 (20683e103645) by `dart run api_snapshot:abi_base`.
 # A language's vocabulary, one fact a line, each ending in the version
 # it arrived in; "<language> version <N>" is the newest this build
 # reads. Generated; a line new since the base recorded at the tag

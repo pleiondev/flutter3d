@@ -33,7 +33,7 @@
 #                      the golden scenes through the wgpu drawing device on
 #                      lavapipe, against the set a Mac's GPU recorded
 #     hook-matrix      the physics core's build hook for every target of
-#                      hook/targets.dart the runner has a compiler for (also
+#                      tool/hook/targets.dart the runner has a compiler for (also
 #                      on Windows and macOS)
 #   Windows, x86-64, no GPU
 #     windows-native   the native physics suite under MSVC, and the wgpu
@@ -51,10 +51,10 @@
 #                      and through Vulkan on SwiftShader
 #
 # **The runner's sandbox writes only two places**: the checkout and
-# CARGO_TARGET_DIR, a directory per repository that outlives the job (and on
+# REFCHAIN_TARGET_DIR, a directory per repository that outlives the job (and on
 # Windows the step user's own home). The home directory is read only or not
 # there at all, the runner's PATH has no Flutter, and `.git` is read only. So
-# the SDK is cloned into CARGO_TARGET_DIR at the version `.mise.toml` pins,
+# the SDK is cloned into that directory at the version `.mise.toml` pins,
 # once per version, and HOME, PUB_CACHE, TMPDIR and XDG_CONFIG_HOME live
 # beside it. The last one matters on its own: the Mac runner's sandbox points
 # XDG_CONFIG_HOME at a directory the step cannot write, and Flutter keeps its
@@ -64,7 +64,7 @@
 #
 # **The tools the jobs need come the same way**: Chrome for Testing, glslang,
 # naga, DXC, the glTF validator, Godot, a JDK and the Android SDK are
-# downloaded into CARGO_TARGET_DIR at pinned versions and held to a SHA-256
+# downloaded into that directory at pinned versions and held to a SHA-256
 # every time they are used, and dart_apitool is activated from pub at a
 # pinned version into the job's own pub cache. What cannot be had without
 # root (Xvfb, the GTK headers, the C toolchain, Chrome's shared libraries;
@@ -88,10 +88,12 @@ case "$KIND" in
   goldens-web) SCENES=("${@:3}") ;;
   *) SCENES=() ;;
 esac
-# The runner sets it, to a directory that outlives the checkout; a runner that
-# does not gets one inside the checkout's `.ci/`, which `git clean` keeps, so a
-# job still runs there rather than stopping on the first line.
-STATE="${CARGO_TARGET_DIR:-$PWD/.ci/target}"
+# The runner names that directory REFCHAIN_TARGET_DIR (and links the
+# checkout's target/ to it); on Windows it is still CARGO_TARGET_DIR. A
+# developer's own run passes CARGO_TARGET_DIR, and a run with neither gets one
+# inside the checkout's `.ci/`, which `git clean` keeps, so a job still runs
+# there rather than stopping on the first line.
+STATE="${CARGO_TARGET_DIR:-${REFCHAIN_TARGET_DIR:-$PWD/.ci/target}}"
 export CARGO_TARGET_DIR="$STATE"
 
 die() {

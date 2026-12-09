@@ -143,6 +143,8 @@ flutter:
   'analysis_options.yaml': analysisOptions,
   'lib/main.dart':
       '''
+// Material stays here while Flutter 3.47, which has no material_ui, is supported.
+// ignore: deprecated_member_use
 import '$_flutterMaterial';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';

@@ -9,7 +9,7 @@
   on the core, but `PhysicsStart.fallbackBecause` and
   `physicsFallbackReason` now name it, where they said nothing; code that
   read a non-null reason as "on the reference" checks the backend instead.
-- **The build hook names every target it is built for.** `hook/targets.dart`
+- **The build hook names every target it is built for.** `tool/hook/targets.dart`
   lists each target Flutter ships an engine for (Android arm, arm64 and
   x64; iOS device and both simulators; macOS, Linux and Windows on x64 and
   arm64) with its triple, the hook takes its deterministic flags from that

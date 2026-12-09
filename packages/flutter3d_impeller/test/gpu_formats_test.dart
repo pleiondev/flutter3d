@@ -432,7 +432,10 @@ void main() {
   checkForward(
     'TextureType',
     TextureType.values,
-    gpu.TextureType.values,
+    // Without `texture2DArray`, which Flutter 3.50 added and 3.47, the
+    // floor, lacks: the device finds it by name (`gpu_upstream.dart`) and
+    // reports texture arrays only where the running Flutter has them.
+    gpu.TextureType.values.where((t) => t.name != 'texture2DArray').toList(),
     (v) => v.toGpu(),
   );
   checkForward(

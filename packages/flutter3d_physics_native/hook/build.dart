@@ -19,7 +19,7 @@ import 'package:hooks/hooks.dart';
 import 'package:logging/logging.dart';
 import 'package:native_toolchain_c/native_toolchain_c.dart';
 
-import 'targets.dart';
+import '../tool/hook/targets.dart';
 
 /// The core's sources, as `tool/build_wasm.dart` and the C tests list them.
 const List<String> coreSources = <String>[
@@ -67,7 +67,7 @@ void main(List<String> args) async {
     if (target == null) {
       logger.warning(
         'flutter3d_physics_native: ${code.targetOS} '
-        '${code.targetArchitecture} is not a target in hook/targets.dart; '
+        '${code.targetArchitecture} is not a target in tool/hook/targets.dart; '
         'building the core with the same flags, untested.',
       );
     }
