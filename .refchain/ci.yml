@@ -55,39 +55,14 @@ jobs:
     steps:
       - tool/refchain_ci.sh goldens-web webgpu
     screenshots: [packages/flutter3d_webgpu/test/goldens/*.actual.png]
-  # The wgpu golden set drawn by Mesa's lavapipe, each frame against the set
-  # a Mac's GPU recorded through the same WGSL on Metal and against
-  # Impeller's, at the parity line. By hand: in a container on 2026-12-09
-  # (tool/wgpu_vulkan_docker.sh) three scenes were past it, all lavapipe's
-  # own (SUPPORT.md), so it holds nothing until a line for those is decided.
-  goldens-wgpu:
-    os: [linux]
-    required: false
-    when: manual
-    timeout: 150
-    steps:
-      - tool/refchain_ci.sh goldens-wgpu
-    artifacts: [build/wgpu-frames/vulkan/*]
-    expire_days: 90
 
-  # The four below hold nothing, and the forge cannot say that of a job inside
-  # a stage: every job of a stage is the stage's verdict, and a stage job
-  # carrying `required` or `when` makes the whole file unreadable, so no
+  # The three below hold nothing, and the forge cannot say that of a job
+  # inside a stage: every job of a stage is the stage's verdict, and a stage
+  # job carrying `required` or `when` makes the whole file unreadable, so no
   # pipeline starts at all. test/refchain_ci_yml_test.dart holds the rule.
   # They are by hand here, beside the browser golden sets, until a run says
-  # they can hold something and join `test`.
+  # they can hold something and join a stage.
   #
-  # The wgpu drawing device's Linux tier, on Mesa's lavapipe. In a container
-  # on 2026-12-09 it passed whole on Mesa 26.2.8; Mesa 25.0.7 (Debian
-  # trixie) failed one check, an anisotropic sampler read with no
-  # derivatives, which is that lavapipe's own. It joins `test` once the
-  # runner's Mesa is known to be past it.
-  wgpu-lavapipe:
-    os: [linux]
-    required: false
-    when: manual
-    timeout: 60
-    steps: [tool/refchain_ci.sh wgpu-lavapipe]
   # wgpu-native built with multiview from its source and a stereo pair
   # drawn in one pass on the Mac's Metal: by hand until it passes here, as
   # the runner needs cargo and libclang (Xcode's command-line tools).
@@ -179,6 +154,25 @@ pipeline:
           os: [windows]
           timeout: 60
           steps: [tool/refchain_ci.sh windows-native]
+        # The wgpu drawing device's Linux tier on Mesa's lavapipe: the
+        # contract suite, then the golden set recorded apart and held per
+        # scene to Impeller's at the parity line
+        # (flutter3d_app/test/wgpu_parity_test.dart), with three scenes held
+        # to lavapipe's own budgets there. Both need Mesa 26 or later on the
+        # runner: 25.0.7 returns the wrong texel for an anisotropic read with
+        # no derivatives, and tool/refchain_ci.sh stops on an older one before
+        # anything is built. Measured in a container on 2026-12-09
+        # (tool/wgpu_vulkan_docker.sh).
+        wgpu-lavapipe:
+          os: [linux]
+          timeout: 60
+          steps: [tool/refchain_ci.sh wgpu-lavapipe]
+        goldens-wgpu:
+          os: [linux]
+          timeout: 150
+          steps: [tool/refchain_ci.sh goldens-wgpu]
+          artifacts: [build/wgpu-frames/vulkan/*]
+          expire_days: 90
         gpu:
           os: [macos]
           timeout: 180

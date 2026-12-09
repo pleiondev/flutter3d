@@ -26,12 +26,13 @@
 #     benchmarks       the `benchmark` tag, alone on the machine
 #     tapes            the physics tapes' digest column (Linux and Windows)
 #     wgpu-lavapipe    the wgpu drawing device and its sidecar through the
-#                      contract suite on Vulkan, Mesa's lavapipe
+#                      contract suite on Vulkan, Mesa's lavapipe (Mesa 26 on)
 #     wgpu-multiview   wgpu-native built with multiview from its source (cargo,
 #                      libclang) and a stereo pair drawn in one pass on Metal
 #     goldens-wgpu [SCENE…]
 #                      the golden scenes through the wgpu drawing device on
-#                      lavapipe, against the set a Mac's GPU recorded
+#                      lavapipe (Mesa 26 on), each frame against the set a
+#                      Mac's GPU recorded and Impeller's
 #     hook-matrix      the physics core's build hook for every target of
 #                      tool/hook/targets.dart the runner has a compiler for (also
 #                      on Windows and macOS)
@@ -250,6 +251,30 @@ linux_packages() {
   if [[ ${#MISSING[@]} -gt 0 ]]; then
     die "the runner lacks what only root installs: sudo apt-get install -y ${MISSING[*]}"
   fi
+  if [[ "$KIND" == wgpu-lavapipe || "$KIND" == goldens-wgpu ]]; then
+    mesa_26
+  fi
+}
+
+# lavapipe from Mesa 26 on. Mesa 25.0.7 (Debian trixie's) returns the wrong
+# texel for an anisotropic sampler read with no derivatives, and the contract
+# suite's "a sampler asking for more anisotropy than there is is accepted"
+# fails there, the right texel on 26.2.8 and on Metal (2026-12-09,
+# tool/wgpu_vulkan_docker.sh); the lavapipe budgets in
+# flutter3d_app/test/wgpu_parity_test.dart were measured on 26.2.8 too. An
+# older Mesa is the runner's to upgrade, said before anything is built rather
+# than as one red check an hour in.
+mesa_26() {
+  local version
+  # shellcheck disable=SC2016 # dpkg's field, not the shell's
+  version="$(dpkg-query -W -f='${Version}' mesa-vulkan-drivers 2>/dev/null || true)"
+  [[ -n "$version" ]] || die "$KIND needs Mesa 26 or later, and dpkg knows no mesa-vulkan-drivers to read its version from"
+  version="${version#*:}"
+  local major="${version%%.*}"
+  if ! [[ "$major" =~ ^[0-9]+$ ]] || ((major < 26)); then
+    die "$KIND needs Mesa 26 or later for lavapipe, and this runner has mesa-vulkan-drivers $version: before 26 an anisotropic sampler read with no derivatives returns the wrong texel and the contract suite's anisotropy check fails (.refchain/README.md, Linux runner)"
+  fi
+  echo "Mesa $version (lavapipe)"
 }
 
 # Chrome for Testing, through a wrapper with the two flags a sandboxed runner
@@ -502,7 +527,9 @@ case "$KIND" in
     rm -rf "$frames"
     F3D_WGPU_BACKEND=vulkan F3D_WGPU_FALLBACK=1 xvfb-run -a \
       packages/flutter3d/tool/golden.sh --wgpu "--out=$frames" ${SCENES[@]+"${SCENES[@]}"} || STATUS=1
-    (cd packages/flutter3d_app && F3D_WGPU_FRAMES="$frames" flutter test test/wgpu_parity_test.dart) || STATUS=1
+    # Three scenes have lavapipe's own budget there, named by the adapter.
+    (cd packages/flutter3d_app && F3D_WGPU_FRAMES="$frames" F3D_WGPU_ADAPTER=lavapipe \
+      flutter test test/wgpu_parity_test.dart) || STATUS=1
     exit $STATUS
     ;;
   goldens-app)
