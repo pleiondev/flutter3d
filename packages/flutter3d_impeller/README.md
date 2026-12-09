@@ -75,6 +75,18 @@ hooks:
       impellerCompute: true
 ```
 
+A project whose engine bundle `flutter3d_build`'s hook writes (it has
+`hook/build.dart` from `flutter3d_build:init`) sets the same key under its
+own name as well, since the device loads that bundle instead of this
+package's:
+
+```yaml
+hooks:
+  user_defines:
+    my_game:
+      impellerCompute: true
+```
+
 The hook then compiles the engine's compute stages (the splat sort, the
 prefix sum) into the bundle, translated from the kernel language to GLSL,
 and the device lists `DeviceFeature.compute` on Metal and Vulkan. A frame
