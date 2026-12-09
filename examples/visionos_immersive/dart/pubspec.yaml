@@ -1,0 +1,7 @@
+name: visionos_immersive_scene
+description: The Dart side of the visionOS immersive example; dart:ffi only, no package:flutter.
+publish_to: none
+version: 0.0.1
+environment:
+  sdk: ^3.14.0
+flutter: {}

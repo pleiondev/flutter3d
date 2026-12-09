@@ -1,0 +1,35 @@
+name: VisionImmersive
+options:
+  bundleIdPrefix: dev.flutter3d
+  deploymentTarget:
+    visionOS: "2.0"
+targets:
+  VisionImmersive:
+    type: application
+    platform: visionOS
+    sources:
+      - Sources
+    dependencies:
+      - framework: vendor/Flutter.framework
+        embed: true
+        codeSign: false
+      - framework: vendor/App.framework
+        embed: true
+        link: false
+        codeSign: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.flutter3d.visionimmersive
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: flutter3d immersive
+        NSWorldSensingUsageDescription: The scene is placed in the room around the viewer.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UIApplicationPreferredDefaultSceneSessionRole: CPSceneSessionRoleImmersiveSpaceApplication
+          UISceneConfigurations: {}

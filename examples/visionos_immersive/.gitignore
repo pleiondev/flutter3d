@@ -1,0 +1,6 @@
+vendor/
+Sources/Info.plist
+*.xcodeproj/
+dart/build/
+dart/.dart_tool/
+dart/pubspec.lock
