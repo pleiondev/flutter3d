@@ -5394,7 +5394,9 @@ const Map<String, String> namesComputeBackends = <String, String>{
       'device and places no compute',
   'flutter3d_app/lib/src/backend_web.dart':
       'the web build\'s composition root: it registers WebGPU, opening its '
-      'device and presenting its frames, so nothing above it names WebGPU',
+      'device and presenting its frames, and the CPU compute executor a '
+      'WebGL2 frame computes on, so nothing above it names WebGPU or a '
+      'placement',
   'flutter3d_app/lib/src/view/runtime_shaders_web.dart':
       'the web half of the view\'s run-time shaders: WebGPU\'s material host '
       'and its fullscreen stage\'s location, which only the WebGPU package '
@@ -5407,8 +5409,8 @@ const Map<String, String> namesComputeBackends = <String, String>{
       'opens WebGPU',
   'flutter3d_app/lib/src/backend_native.dart':
       'the native build\'s composition root: it registers the wgpu drawing '
-      'device on Linux and Windows and presents its frames by copy, so '
-      'nothing above it names wgpu',
+      'device on Linux and Windows and presents its frames by copy, and the '
+      'wgpu compute sidecar on the desktops, so nothing above it names wgpu',
   'flutter3d_app/lib/src/wgpu_engine_stages.dart':
       'the engine\'s WGSL table handed to the wgpu drawing device the '
       'composition root opens; it opens nothing itself',
