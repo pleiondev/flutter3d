@@ -1,5 +1,15 @@
 ## 1.0.0-rc.4
 
+- **`ComputeKernel.toGlsl`: a kernel as one GLSL compute shader**, for
+  `impellerc`. How the engine's compute stages reach Impeller on a Flutter
+  whose flutter_gpu has the compute pass (`flutter3d_impeller`'s
+  `impellerCompute` user define). The same tree as the WGSL, with the same
+  rounding held (`f3d_exact`, RGBA8 stores ties to even), workgroup memory
+  zeroed as WGSL zeroes it, `round` as `roundEven`, and remainders that
+  truncate; a storage buffer is a block named after its binding, as
+  flutter_gpu binds it, so a binding named with a word GLSL keeps
+  (`input`, `out`) is refused with an `UnsupportedError` naming it.
+
 - **A stage of the WebGPU section names its storage (1.0.0-rc.4).**
   `WebGpuStage.storage` lists `WebGpuStorage` bindings — a storage buffer
   read or read-write, or a 2D storage texture of a format — under a

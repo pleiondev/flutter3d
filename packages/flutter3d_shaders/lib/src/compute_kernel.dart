@@ -86,6 +86,7 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 import 'kernel/kernel_ast.dart';
 import 'kernel/kernel_dart.dart';
+import 'kernel/kernel_glsl.dart';
 import 'kernel/kernel_parser.dart';
 import 'kernel/kernel_wgsl.dart';
 import 'kernel_exception.dart';
@@ -579,6 +580,13 @@ final class ComputeKernel {
 
   /// This kernel as one WGSL module.
   WgslKernel toWgsl() => WgslKernel._(emitWgsl(_tree), bindings, workgroupSize);
+
+  /// This kernel as one GLSL compute shader, for `impellerc`: how the
+  /// engine's own compute stages reach Impeller, compiled into its bundle at
+  /// build time (1.0.0-rc.4). A binding named with a word GLSL keeps for
+  /// itself is refused with an [UnsupportedError], since flutter_gpu finds a
+  /// binding by its name.
+  String toGlsl() => emitGlsl(_tree);
 
   /// This kernel as Dart.
   DartKernel toDartKernel() => DartKernel._(this, CompiledKernel(_tree));

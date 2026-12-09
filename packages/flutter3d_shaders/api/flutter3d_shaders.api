@@ -1181,6 +1181,7 @@ final class ComputeKernel
   DartKernel toDartKernel()
   KernelBinding? binding(String name)
   String get name
+  String toGlsl()
   String toString()
   WgslKernel toWgsl()
   WorkgroupSize get workgroupSize
