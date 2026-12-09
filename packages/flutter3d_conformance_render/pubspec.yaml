@@ -3,7 +3,7 @@ description: >-
   The render checks of flutter3d's conformance suite: what a plugin adds to
   the frame, drawn on a backend. Apart from flutter3d_conformance because
   it needs the renderer.
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -32,16 +32,16 @@ dependencies:
   # package is tests, and a plugin takes it as a dev dependency.
   test: ^1.25.0
   # What a check reports, `PluginCheckOutcome`, the plugin suite's own.
-  flutter3d_conformance: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_conformance: '>=1.0.0-rc.4 <1.1.0'
   # The renderer a plugin's points in the frame are drawn through, and the
   # reason this is a package of its own: the backends' contract suite does
   # not need it, so a backend's dev dependency does not pull it in.
-  flutter3d_core: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_hardware: ^1.0.0-rc.3
-  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_core: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_hardware: ^1.0.0-rc.4
+  flutter3d_plugin_api: '>=1.0.0-rc.4 <1.1.0'
   # The loop a plugin is installed into before its frame is drawn.
-  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.4 <1.1.0'
   vector_math: ^2.2.0
 
 dev_dependencies:

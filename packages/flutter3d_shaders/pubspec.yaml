@@ -1,6 +1,6 @@
 name: flutter3d_shaders
 description: The engine's shader sources, in GLSL, for every backend to compile.
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -46,16 +46,16 @@ dependencies:
   # For `typed_blocks.dart` alone, whose generated classes extend
   # `UniformBlock` — `H1`. The contract layer, pure Dart, and nothing a
   # backend brings with it.
-  flutter3d_hardware: ^1.0.0-rc.3
+  flutter3d_hardware: ^1.0.0-rc.4
 
   # `Flutter3dFormatException`, which the translator's and the WGSL tools'
   # refusals extend.
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
 
   # `NameTakenException`, what `MaterialCompilerRegistry` refuses a section
   # another backend's compiler writes with, as every registry refuses a
   # name taken.
-  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_plugin_api: '>=1.0.0-rc.4 <1.1.0'
 
 dev_dependencies:
   test: ^1.25.0

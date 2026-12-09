@@ -1,6 +1,6 @@
 name: flutter3d_plugin_api
 description: "The interfaces a flutter3d plugin is written against: the manifest, the host and its registries, the loop's phases and the event bus. Plain Dart over flutter3d_foundation."
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -23,7 +23,7 @@ environment:
 # the bus and the simulation handle), and discovery, which reads pubspecs,
 # lives in `flutter3d_build` beside the build hook that runs it.
 dependencies:
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
 
 # Declared rather than left to pub.dev's detector: plain Dart that reaches
 # no `dart:io`, `dart:isolate` or `dart:ffi` from its libraries, so every

@@ -13,39 +13,39 @@ dependencies:
 
   # The renderer, and what every application repeats over it: the device
   # `openDevice` picks, the frame surface and clock.
-  flutter3d: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_app: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_app: '>=1.0.0-rc.4 <1.1.0'
 
   # Everything that moves: the car, the crane, the stones, the river, the
   # lava and the fires.
-  flutter3d_physics_native: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_physics_native: '>=1.0.0-rc.4 <1.1.0'
 
   # The loop the world is stepped by: a fixed step at the world's rate,
   # phase by phase, and the frame after it.
-  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.4 <1.1.0'
 
   # The river, the lava and the fires, drawn, and what they sound like.
-  flutter3d_effects: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_effects: '>=1.0.0-rc.4 <1.1.0'
   # The elements' simulation the effects draw: the bodies, waters and
   # fires stepped, and their events.
-  flutter3d_elements: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_elements: '>=1.0.0-rc.4 <1.1.0'
 
   # The voices the fires, the falls and the splashes are played through.
-  flutter3d_audio: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_audio: '>=1.0.0-rc.4 <1.1.0'
 
   # The run file a played run is written into: `DemoRecording`, which
   # takes the loop's journal and each step's event digest with the input.
-  flutter3d_game: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_game: '>=1.0.0-rc.4 <1.1.0'
 
   vector_math: ^2.2.0
 
   # The show off a phone (`lib/src/show.dart`): the rings across the
   # picture as the volcano wakes, the ribbons behind its bombs, and the
   # rollers heard through the standard contact sounds.
-  flutter3d_post: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_particles: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_game_physics: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_physics: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_post: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_particles: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_game_physics: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_physics: '>=1.0.0-rc.4 <1.1.0'
 
   # The game parts other games use too (`tasks/1.0-addons.md`).
   flutter3d_game_ui:
@@ -66,7 +66,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
   # A device with no GPU behind it, for the test that mounts the valley.
-  flutter3d_cpu: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_cpu: '>=1.0.0-rc.4 <1.1.0'
 
   # Read and written by `tool/bake_ground.dart`, which lays the ground's
   # covers out into one picture; the application itself never decodes with it.

@@ -1,6 +1,6 @@
 name: flutter3d_education
 description: "Education on flutter3d: virtual laboratory simulations a server can replay, the experiment document a lesson is written in, and a lesson's steps. Plain Dart, no Flutter."
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -36,14 +36,14 @@ dependencies:
   # `Portable` (a step asks no machine for an answer), `DigestTrace`
   # (verification), `DataSourceTrace` (a value with no controller behind
   # it), `Demo`/`Snapshot`/`InputTape` (a run, wrapped as a real `.f3drun`).
-  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.4 <1.1.0'
 
   # `Flutter3dException` and its families, which a lab's and an
   # experiment's refusals are. Plain Dart over `vector_math` alone.
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
 
   # What a world is made of: its properties, the materials and the constants.
-  flutter3d_matter: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_matter: '>=1.0.0-rc.4 <1.1.0'
 
 dev_dependencies:
   test: ^1.25.0

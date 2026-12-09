@@ -9,10 +9,10 @@ environment:
 # No `flutter:` here and none anywhere below: `tool/structure.dart` holds
 # this package's graph to that, as it holds flutter3d_window's.
 dependencies:
-  flutter3d_window: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_core: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_window: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_core: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
   # `LoopPhase`, which the demo's systems are added under.
-  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_plugin_api: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.4 <1.1.0'
   vector_math: ^2.2.0

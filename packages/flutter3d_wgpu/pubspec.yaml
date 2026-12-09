@@ -1,6 +1,6 @@
 name: flutter3d_wgpu
 description: "wgpu-native for flutter3d through dart:ffi: a compute sidecar for devices without compute, and a drawing device on Direct3D 12, Vulkan or Metal."
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -28,11 +28,11 @@ platforms:
 dependencies:
   # The contract the sidecar is a device of, and where its placement is
   # named (`ComputePlacement.sidecar`).
-  flutter3d_hardware: ^1.0.0-rc.3
+  flutter3d_hardware: ^1.0.0-rc.4
   # The kernel language: a bundle's kernel section, translated to the WGSL
   # wgpu-native compiles.
-  flutter3d_shaders: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_shaders: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
   # `@internal` on `WgpuAdapterExtension`'s constructor: the two devices
   # that make one live in libraries of their own, so a private constructor
   # cannot keep it the package's.
@@ -54,4 +54,4 @@ dev_dependencies:
   test: ^1.25.0
   flutter_lints: ^6.0.0
   # The contract suite every backend passes, compute checks among it.
-  flutter3d_conformance: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_conformance: '>=1.0.0-rc.4 <1.1.0'

@@ -1,6 +1,6 @@
 name: flutter3d_post
 description: "Post-processing for flutter3d, one library per family: light, shading, reflections, atmosphere, motion and style, and a standard preset of all six. Each effect is a plugin."
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -69,23 +69,23 @@ flutter3d_plugins:
 dependencies:
   # `RenderStepAddon`, `RendererSteps.provide` and the settings this package
   # re-exports. The passes themselves are still drawn there.
-  flutter3d_core: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_core: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_plugin_api: '>=1.0.0-rc.4 <1.1.0'
 
 dev_dependencies:
   test: ^1.25.0
   flutter_lints: ^6.0.0
   # A renderer to install the plugins into and plan frames with, on the
   # software device.
-  flutter3d_cpu: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_cpu: '>=1.0.0-rc.4 <1.1.0'
   vector_math: ^2.2.0
 
   # The foundation's value types and their crossings into `vector_math`.
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
 
   # The shockwave's and the colour-vision step's stages, held to what they
   # draw: the recording device, the engine's GLSL headers a WebGL2 build is
   # translated against, and the render checks of the conformance suite.
-  flutter3d_hardware: ^1.0.0-rc.3
-  flutter3d_shaders: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_conformance_render: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_hardware: ^1.0.0-rc.4
+  flutter3d_shaders: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_conformance_render: '>=1.0.0-rc.4 <1.1.0'

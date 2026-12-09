@@ -1,6 +1,6 @@
 name: flutter3d_app
 description: "What a Flutter app on flutter3d is assembled from: the backend and its runtime fallback, the surface a frame reaches Flutter through, widgets in the scene, levels, storage."
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 resolution: workspace
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
@@ -37,50 +37,50 @@ dependencies:
 
   # The renderer: the `Scene` and `RenderSettings` a surface hands over, and
   # the mesh nodes, lights and probes a level becomes.
-  flutter3d: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d: '>=1.0.0-rc.4 <1.1.0'
   # The material language's parser and evaluator, for the software stage a
   # bundle built from a `.f3dmat` is compiled into — `P8`. `flutter3d`
   # carries it already; named here because this package imports its formats
   # library directly.
-  flutter3d_core: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_core: '>=1.0.0-rc.4 <1.1.0'
 
   # The vocabulary the backend choice is made in. Neither backend appears in
   # any signature here — `openDevice` returns a `GraphicsDevice`.
-  flutter3d_hardware: ^1.0.0-rc.3
+  flutter3d_hardware: ^1.0.0-rc.4
 
   # The two implementations the conditional export in `backend_native.dart`/
   # `backend_web.dart` picks between by `dart.library.js_interop`, because the
   # two pull in incompatible worlds — `flutter_gpu` does not compile for the
   # web and `dart:js_interop` does not compile for macOS.
-  flutter3d_impeller: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_webgl: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_impeller: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_webgl: '>=1.0.0-rc.4 <1.1.0'
 
   # Two more that are not branches of that export — each is what one half
   # falls back to, or up to, at runtime, because the question each answers is
   # one no `dart.library.*` check can see.
-  flutter3d_cpu: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_webgpu: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_cpu: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_webgpu: '>=1.0.0-rc.4 <1.1.0'
   # Since 1.0.0-rc.3: wgpu-native drawing on Linux and Windows, between
   # Impeller and the software rasteriser, over webgpu's own WGSL table.
-  flutter3d_wgpu: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_wgpu: '>=1.0.0-rc.4 <1.1.0'
 
   # The level document `LevelLoader` reads, and the collision world it builds.
   # Plain Dart, so an application that loads no level pays a resolve for it
   # and nothing else.
-  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.4 <1.1.0'
   # `P10`: `Particles3D` owns a ParticleSystem and draws it through the
   # package's contributor.
-  flutter3d_particles: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_particles: '>=1.0.0-rc.4 <1.1.0'
   # `Flutter3dPlugin` and `PluginRegistry`, which `Flutter3dView` installs
   # into the loop it owns.
-  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_plugin_api: '>=1.0.0-rc.4 <1.1.0'
 
   # `LevelScene`: the part of loading a level that needs no Flutter — brushes
   # into meshes, materials, lights and probes — which `LevelLoader` hands the
   # textures it decoded and wraps in a `LoadedLevel`. It lives there so a
   # program started by `dart run` can draw a level too, and so loading a
   # level resolves no editor.
-  flutter3d_level_scene: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_level_scene: '>=1.0.0-rc.4 <1.1.0'
 
   # The wall clock `FrameClock.tick` reads. Not a `Stopwatch`: this one is
   # what `flutter_test` fakes, so a widget test's `pump` advances the frame
@@ -95,13 +95,13 @@ dependencies:
   web: ^1.1.0
 
   # The collision world and its bodies, named here directly.
-  flutter3d_physics: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_physics: '>=1.0.0-rc.4 <1.1.0'
 
   # What a world is made of: its properties, the materials and the constants.
-  flutter3d_matter: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_matter: '>=1.0.0-rc.4 <1.1.0'
 
   # The foundation's value types and their crossings into `vector_math`.
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
 
 dev_dependencies:
   flutter_test:
@@ -115,28 +115,28 @@ dev_dependencies:
   # written in the material language, and `MaterialProgramStage` is what lets
   # the software backend draw one. Not a real dependency: nothing in `lib/`
   # reaches it.
-  flutter3d_testing: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_testing: '>=1.0.0-rc.4 <1.1.0'
 
   # `LightmapBaker`, for `level_loader_test.dart`'s maps: the baker is a
   # build step, and nothing in `lib/` bakes.
-  flutter3d_build: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_build: '>=1.0.0-rc.4 <1.1.0'
 
   # For `view_runtime_shaders_test.dart` alone: the runtime example's data
   # plugin, read as a `.f3dplugin` and installed under a bare view. Nothing
   # in `lib/` reaches it.
-  flutter3d_plugin_runtime: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_plugin_runtime: '>=1.0.0-rc.4 <1.1.0'
 
   # For `wgpu_drawing_conformance_test.dart` alone: the contract suite run on
   # the wgpu drawing device over the engine's WGSL, which meet here. Nothing
   # in `lib/` reaches it.
-  flutter3d_conformance: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_conformance: '>=1.0.0-rc.4 <1.1.0'
 
   # For the tests that drive an orbit widget and a product viewer from a
   # saved view and a navigation cube, through `OrbitPose`: the kit stays
   # free of Flutter, and nothing in `lib/` reaches it.
-  flutter3d_viewer_kit: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_viewer_kit: '>=1.0.0-rc.4 <1.1.0'
 
   # For `collider_debug_layer_test.dart` alone: a level's colliders drawn
   # over the scene on the second physics backend as on the first. Nothing
   # in `lib/` reaches it.
-  flutter3d_physics_rapier: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_physics_rapier: '>=1.0.0-rc.4 <1.1.0'

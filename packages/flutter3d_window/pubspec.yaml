@@ -1,6 +1,6 @@
 name: flutter3d_window
 description: "A window of its own for a flutter3d scene in plain Dart: GLFW through dart:ffi for the window, its events and gamepads, and wgpu drawing into it. Run with dart run, no Flutter."
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -23,18 +23,18 @@ platforms:
 
 dependencies:
   # The renderer, its scene and its camera, drawn into the window.
-  flutter3d_core: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_core: '>=1.0.0-rc.4 <1.1.0'
   # The device the renderer draws on and the requests that open one.
-  flutter3d_hardware: ^1.0.0-rc.3
+  flutter3d_hardware: ^1.0.0-rc.4
   # `ResourceException`, which `WindowUnavailableException` extends.
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
   # The engine's stages in WGSL (`engine_wgsl.dart`), which the wgpu device
   # is opened over.
-  flutter3d_shaders: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_shaders: '>=1.0.0-rc.4 <1.1.0'
   # The fixed-step loop and the input state the window's events write into.
-  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.4 <1.1.0'
   # The device that draws, and the surface it shows its frames in.
-  flutter3d_wgpu: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_wgpu: '>=1.0.0-rc.4 <1.1.0'
   vector_math: ^2.2.0
   # Memory for the calls: the event records and the title.
   ffi: ^2.1.0

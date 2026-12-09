@@ -1,6 +1,6 @@
 name: flutter3d_physics_rapier
 description: "Rapier as a flutter3d physics backend: the same bodies, queries and joints as flutter3d_physics, stepped by rapier3d through dart:ffi."
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -29,10 +29,10 @@ dependencies:
   # The contract this is a backend of: `PhysicsBackend`, `RigidDynamics`,
   # the bodies, the world and its queries, and the conformance checks the
   # tests hold it to.
-  flutter3d_physics: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_physics: '>=1.0.0-rc.4 <1.1.0'
   # What a world is made of: the default friction a level collider of no
   # material is met with.
-  flutter3d_matter: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_matter: '>=1.0.0-rc.4 <1.1.0'
   # Memory for the calls: the doubles handed across and read back.
   ffi: ^2.1.0
   vector_math: ^2.2.0

@@ -6,9 +6,9 @@ dependencies:
   flutter:
     sdk: flutter
   flame: ^1.38.2
-  flame_flutter3d: ^1.0.0-rc.3
-  flutter3d: ^1.0.0-rc.3
-  flutter3d_game: ^1.0.0-rc.3
-  flutter3d_sim: ^1.0.0-rc.3
+  flame_flutter3d: ^1.0.0-rc.4
+  flutter3d: ^1.0.0-rc.4
+  flutter3d_game: ^1.0.0-rc.4
+  flutter3d_sim: ^1.0.0-rc.4
 flutter:
   uses-material-design: true

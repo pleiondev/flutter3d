@@ -1,6 +1,6 @@
 name: flutter3d_core
 description: "The engine's rendering core with no Flutter SDK behind it: scene graph, animation, the render graph, and model and material loading over an injected reader or decoder."
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -27,24 +27,24 @@ platforms:
 dependencies:
   # `WorldPosition`, `LinearColor` and their crossings into `vector_math`,
   # which a scene's origin and every material colour speak.
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_hardware: ^1.0.0-rc.3
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_hardware: ^1.0.0-rc.4
   # The typed uniform blocks the renderer fills, generated from the compiled
   # bundle's own layout — `H1`. Pure Dart: the shader sources and two tables.
-  flutter3d_shaders: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_shaders: '>=1.0.0-rc.4 <1.1.0'
   # The plugin API, for the render anchors and the registry slot the renderer
   # fills (`RendererSteps`). Only the foundation beneath it, which this
   # package depends on anyway.
-  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_plugin_api: '>=1.0.0-rc.4 <1.1.0'
   # The hub, for `HubAssetSource`: the reference, the refusals, the cache
   # policy and the client it reads through. Over the foundation alone: the
   # client reaches the network through the SDK's own, so no HTTP package
   # comes with it.
-  flutter3d_hub: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_hub: '>=1.0.0-rc.4 <1.1.0'
   # The fields the frame carries: a field's declaration and its host values,
   # which a node holds on a device under the field's id. Plain Dart over the
   # plugin contract.
-  flutter3d_fields: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_fields: '>=1.0.0-rc.4 <1.1.0'
   vector_math: ^2.2.0
 
 dev_dependencies:

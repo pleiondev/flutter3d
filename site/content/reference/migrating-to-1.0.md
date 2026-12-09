@@ -237,7 +237,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 4 entries from 1.0.0-rc.3 to the release after 1.0.0-rc.3, 0 by hand: 2 nothing to do, 2 `migrate`, with a TODO.*
+*Generated from `flutter3d_build/lib/migrations/` — 4 entries from 1.0.0-rc.3 to 1.0.0-rc.4, 0 by hand: 2 nothing to do, 2 `migrate`, with a TODO.*
 
 ### `flutter3d_build`
 

@@ -3,7 +3,7 @@ description: >-
   The contract for a 3D grid of quantities that the simulation, the renderer
   and audio share, and for a solver that declares what it reads and writes.
   Plain Dart.
-version: 1.0.0-rc.3
+version: 1.0.0-rc.4
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -38,8 +38,8 @@ platforms:
 # **Its own version**, as the plugin contract and the hardware vocabulary
 # have: the seam grows by additions faster than the engine does.
 dependencies:
-  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
-  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.4 <1.1.0'
+  flutter3d_plugin_api: '>=1.0.0-rc.4 <1.1.0'
 
 dev_dependencies:
   test: ^1.25.0
