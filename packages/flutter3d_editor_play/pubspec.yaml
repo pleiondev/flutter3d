@@ -27,7 +27,7 @@ dependencies:
   flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
 
   # The running game's VM service, where `ext.flutter3d.level.apply` is.
-  vm_service: ^15.3.0
+  vm_service: ^15.4.0
 
   # The socket to that service, in a browser as well as on a desktop:
   # `vmServiceConnectUri` opens a `dart:io` `WebSocket`, and the web editor
@@ -35,7 +35,7 @@ dependencies:
   web_socket_channel: ^3.0.0
 
 dev_dependencies:
-  test: ^1.25.0
+  test: ^1.32.0
   flutter_lints: ^6.0.0
 
 # **Plain Dart with `dart:io` in it, and a package of its own for that.**

@@ -38,7 +38,7 @@ dependencies:
   # `<video>` element `PlatformTextures<JSObject>` copies frames from, asked
   # by `instanceOfString` as the WebGL2 device asks, so one `is` and one
   # `takesPlatformImage` ask both.
-  web: ^1.1.0
+  web: ^1.1.2
 
   # Declared before it is imported, which is deliberate. `PassEncoder` takes a
   # clear colour and a scissor as `Vector4`, so the encoder cannot be written

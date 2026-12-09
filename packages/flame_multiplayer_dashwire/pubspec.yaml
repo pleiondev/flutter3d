@@ -35,7 +35,7 @@ dependencies:
   dashwire: ^0.1.0
 
 dev_dependencies:
-  test: ^1.25.0
+  test: ^1.32.0
   flutter_lints: ^6.0.0
 
   # The plugin contract: the loop's phases, the bus and the host.

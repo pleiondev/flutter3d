@@ -40,12 +40,12 @@ dependencies:
   # prebuilt from the pinned release, its sha256 checked by `crypto`, or
   # built by cargo where a Rust toolchain is installed. `code_assets` and
   # `hooks` are what the hook speaks.
-  code_assets: ^2.1.0
+  code_assets: ^2.2.0
   hooks: ^2.0.0
-  crypto: ^3.0.6
+  crypto: ^3.0.8
 
 dev_dependencies:
-  test: ^1.25.0
+  test: ^1.32.0
   flutter_lints: ^6.0.0
 
 # The library as a WebAssembly module, for the browser, built by

@@ -52,7 +52,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # The browser test fetches the bundle from the test server, which serves
   # `test/` and not the application's assets.
-  web: ^1.1.0
+  web: ^1.1.2
 
   # `tool/build_bundle.dart`: the plugin's material compiled into the
   # three GPU sections the way a game's build hook compiles one.

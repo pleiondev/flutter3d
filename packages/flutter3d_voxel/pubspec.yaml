@@ -45,7 +45,7 @@ dependencies:
   flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
 
 dev_dependencies:
-  test: ^1.25.0
+  test: ^1.32.0
   flutter_lints: ^6.0.0
 
 # **A plain Dart package, so a server can hold the same world a player edits.**

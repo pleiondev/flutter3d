@@ -74,7 +74,7 @@ dev_dependencies:
   # `flutter3d_demo_content`'s `test/sim_mcp/`, beside the content they play,
   # because pana resolves a dev dependency against pub.dev and that package
   # is not published.
-  test: ^1.25.0
+  test: ^1.32.0
 
 # **Why this package needs Flutter, unlike `flutter3d_mcp/editor.dart` and
 # `flutter3d_mcp/model.dart`.** `frame` draws the level, and the renderer it draws

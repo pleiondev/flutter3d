@@ -46,12 +46,12 @@ dependencies:
   # The build hook (`tool/hook/openxr_sdk.dart`): `native_toolchain_c`
   # compiles `csrc/` with the target's own C compiler; `archive` unpacks the
   # pinned OpenXR SDK and Vulkan headers and `crypto` checks their sha256.
-  archive: ^4.2.0
-  code_assets: ^2.1.0
-  crypto: ^3.0.6
+  archive: ^4.7.1
+  code_assets: ^2.2.0
+  crypto: ^3.0.8
   hooks: ^2.0.0
   logging: ^1.3.0
-  native_toolchain_c: ^0.19.5
+  native_toolchain_c: ^0.19.6
 
 dev_dependencies:
   flutter_test:

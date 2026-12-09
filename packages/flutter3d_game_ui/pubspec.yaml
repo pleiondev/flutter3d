@@ -83,7 +83,7 @@ dev_dependencies:
   # A renderer with no GPU under it, so a reel can be filmed in a test.
   flutter3d_cpu: '>=1.0.0-rc.3 <1.1.0'
   # `@TestOn('vm')`: a reel's folder is a folder on disk.
-  test: ^1.25.0
+  test: ^1.32.0
   # `PadButton`, which the settings panel's tests press to rebind an action
   # to a pad.
   pad_input: '>=1.0.0-rc.3 <1.1.0'

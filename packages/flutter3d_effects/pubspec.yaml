@@ -63,7 +63,7 @@ dependencies:
   flutter3d_matter: '>=1.0.0-rc.3 <1.1.0'
 
 dev_dependencies:
-  test: ^1.25.0
+  test: ^1.32.0
   # The software device the tests draw on.
   flutter3d_cpu: '>=1.0.0-rc.3 <1.1.0'
   # The wgpu sidecar: a water's step on a real GPU beside a drawing device

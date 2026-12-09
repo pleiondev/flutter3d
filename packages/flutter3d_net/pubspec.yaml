@@ -41,7 +41,7 @@ dependencies:
   web_socket_channel: ^3.0.0
 
 dev_dependencies:
-  test: ^1.25.0
+  test: ^1.32.0
   flutter_lints: ^6.0.0
 
 # **A plain Dart package, same reasoning as `flutter3d_physics`.** A relay and

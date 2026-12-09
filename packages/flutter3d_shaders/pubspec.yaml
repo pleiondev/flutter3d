@@ -58,6 +58,6 @@ dependencies:
   flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
 
 dev_dependencies:
-  test: ^1.25.0
+  test: ^1.32.0
 
 resolution: workspace

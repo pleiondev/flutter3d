@@ -30,7 +30,7 @@ platforms:
 dependencies:
   # A test library in `dependencies`, as in `flutter3d_conformance`: this
   # package is tests, and a plugin takes it as a dev dependency.
-  test: ^1.25.0
+  test: ^1.32.0
   # What a check reports, `PluginCheckOutcome`, the plugin suite's own.
   flutter3d_conformance: '>=1.0.0-rc.3 <1.1.0'
   # The renderer a plugin's points in the frame are drawn through, and the

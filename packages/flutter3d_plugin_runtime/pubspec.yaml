@@ -40,7 +40,7 @@ dependencies:
   # render core, the simulation or the physics.
 
 dev_dependencies:
-  test: ^1.25.0
+  test: ^1.32.0
   flutter_lints: ^6.0.0
   # The engine the tests install plugins into (`EngineLoop`), and the
   # sections they read a document with: `entityKinds` from the simulation,

@@ -38,7 +38,7 @@ flutter3d_backend:
   compiler: bin/material_compiler.dart
 
 dev_dependencies:
-  test: ^1.25.0
+  test: ^1.32.0
 
   # The suite a backend is held to.
   flutter3d_conformance:

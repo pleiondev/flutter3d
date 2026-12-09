@@ -93,7 +93,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  test: ^1.25.0
+  test: ^1.32.0
   flutter_lints: ^6.0.0
   # A device with no GPU under it, for the wrecks' meshes and the elements.
   flutter3d_cpu: '>=1.0.0-rc.3 <1.1.0'
