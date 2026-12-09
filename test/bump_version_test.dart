@@ -14,7 +14,7 @@ const _siblings = <String>{'flutter3d_core', 'flutter3d_hardware'};
 
 /// A tree with two packages, an application and a fixture, committed to a git
 /// repository of its own, as `planBump` reads the tracked pubspecs.
-Directory _tree({String coreHeading = '## 1.0.0-rc.1'}) {
+Directory _tree({String coreHeading = '## 1.0.0-rc.1', String? omitFollower}) {
   final root = Directory.systemTemp.createTempSync('bump_version_');
   addTearDown(() => root.deleteSync(recursive: true));
   void write(String path, String text) => File('${root.path}/$path')
@@ -61,12 +61,20 @@ Directory _tree({String coreHeading = '## 1.0.0-rc.1'}) {
   );
   write(
     'packages/flutter3d_build/lib/migrations/1.0.0-rc.1_to_rc.2.yaml',
-    'format: 1\nfrom: 1.0.0-rc.1\nto: unchosen\n',
+    'format: 1\nfrom: 1.0.0-rc.1\nto: unchosen\n'
+        'packages:\n  constraint: ^1.0.0-rc.1\n',
   );
   write(
     'packages/flutter3d_build/lib/migrations/0.8_to_1.0.yaml',
     'format: 1\nfrom: 0.8.5\nto: unchosen\n',
   );
+  // A package whose lib/ holds followers, one of them with a version
+  // constant beside its constraints.
+  write(
+    'packages/flutter3d_build/pubspec.yaml',
+    'name: flutter3d_build\nversion: 1.0.0-rc.1\n',
+  );
+  _writeFollowers(write, '1.0.0-rc.1', omit: omitFollower);
   for (final args in <List<String>>[
     <String>['init', '-q'],
     <String>['add', '.'],
@@ -74,6 +82,25 @@ Directory _tree({String coreHeading = '## 1.0.0-rc.1'}) {
     Process.runSync('git', args, workingDirectory: root.path);
   }
   return root;
+}
+
+/// Every file of [constraintFollowers] but [omit], each asking for the
+/// engine and its Flame bridge at [at] and saying since when a name is there.
+void _writeFollowers(
+  void Function(String path, String text) write,
+  String at, {
+  String? omit,
+}) {
+  for (final path in constraintFollowers) {
+    if (path == omit) continue;
+    write(
+      path,
+      '  flutter3d: ^$at\n'
+      "  'flame_flutter3d': '^$at',\n"
+      '// Since $at.\n'
+      "const String buildMcpVersion = '$at';\n",
+    );
+  }
 }
 
 /// A library with the constants that say the package's version, at [at],
@@ -117,6 +144,7 @@ Directory _bridgeTree(String at) {
     'tool/structure/repository.dart',
     'const String? nextPublication = null;\n',
   );
+  _writeFollowers(write, at);
   for (final args in <List<String>>[
     <String>['init', '-q'],
     <String>['add', '.'],
@@ -147,6 +175,10 @@ void bridgeTests() {
       plan['apps/flutter3d_demo_river/pubspec.yaml'],
       contains('flame_flutter3d: ^1.0.0\n'),
     );
+    expect(
+      plan['packages/flutter3d_build/lib/src/template_versions.dart'],
+      contains("'flame_flutter3d': '^1.0.0',"),
+    );
   });
 
   test('after 1.0.0 a Flame bridge keeps its number and its pins', () {
@@ -167,6 +199,11 @@ void bridgeTests() {
     final river = plan['apps/flutter3d_demo_river/pubspec.yaml']!;
     expect(river, contains('flutter3d: ^1.1.0\n'));
     expect(river, contains('flame_flutter3d: ^1.0.0\n'));
+    // The templates ask for the engine's minor and keep the bridge's pin.
+    final templates =
+        plan['packages/flutter3d_build/lib/src/template_versions.dart']!;
+    expect(templates, contains('  flutter3d: ^1.1.0\n'));
+    expect(templates, contains("'flame_flutter3d': '^1.0.0',"));
   });
 
   test('only a move from a pre-release takes the bridges along', () {
@@ -228,6 +265,86 @@ void main() {
     );
   });
 
+  test('the constraints a project is told to write move; history stays', () {
+    const before =
+        'flutter pub add flutter3d:^1.0.0-rc.1 dev:flutter3d_build:^1.0.0-rc.1\n'
+        '  flutter3d_game:     ^1.0.0-rc.1\n'
+        "  'flutter3d_core': '^1.0.0-rc.1',\n"
+        'dart pub global activate flutter3d_lints 1.0.0-rc.1\n'
+        'Move a project written against flutter3d 0.8 to 1.0.0-rc.1, with\n'
+        'Your dependencies on 1.0.0-rc.1, your imports\n'
+        'Declared in flutter3d_shaders since 1.0.0-rc.1.\n'
+        '  flutter3d_sim: ^1.0.0-rc.10\n'
+        '<!-- migration-table:start -->\n'
+        'from 1.0.0-rc.1, on ^1.0.0-rc.1\n'
+        '<!-- migration-table:end -->\n'
+        '  flame_flutter3d: ^1.0.0-rc.1\n';
+    final after = bumpConstraints(
+      before,
+      '1.0.0-rc.1',
+      '1.0.0-rc.2',
+      bridgesMove: true,
+    );
+    expect(
+      after,
+      'flutter pub add flutter3d:^1.0.0-rc.2 dev:flutter3d_build:^1.0.0-rc.2\n'
+      '  flutter3d_game:     ^1.0.0-rc.2\n'
+      "  'flutter3d_core': '^1.0.0-rc.2',\n"
+      'dart pub global activate flutter3d_lints 1.0.0-rc.2\n'
+      'Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with\n'
+      'Your dependencies on 1.0.0-rc.2, your imports\n'
+      // Mutation: move every `<from>` in the file, and a sentence on since
+      // when a name is there says the wrong release.
+      'Declared in flutter3d_shaders since 1.0.0-rc.1.\n'
+      // Mutation: drop the end guard, and rc.10 reads as rc.2 then 0.
+      '  flutter3d_sim: ^1.0.0-rc.10\n'
+      // Mutation: drop the generated block's guard, and the guide's table
+      // of what changed in rc.1 says rc.2.
+      '<!-- migration-table:start -->\n'
+      'from 1.0.0-rc.1, on ^1.0.0-rc.1\n'
+      '<!-- migration-table:end -->\n'
+      '  flame_flutter3d: ^1.0.0-rc.2\n',
+    );
+    // Mutation: ignore `bridgesMove`, and a template written after 1.0 asks
+    // for a bridge at a number the bridge never takes.
+    expect(
+      bumpConstraints(
+        "  flutter3d: ^1.0.0\n  'flame_flutter3d': '^1.0.0',\n",
+        '1.0.0',
+        '1.1.0',
+        bridgesMove: false,
+      ),
+      "  flutter3d: ^1.1.0\n  'flame_flutter3d': '^1.0.0',\n",
+    );
+  });
+
+  test('the open table moves its constraint; a closed one keeps its own', () {
+    const open =
+        'from: 1.0.0-rc.2\nto: unchosen\npackages:\n  constraint: ^1.0.0-rc.2\n';
+    expect(
+      bumpOpenTable(open, '1.0.0-rc.2', '1.0.0-rc.3'),
+      'from: 1.0.0-rc.2\nto: 1.0.0-rc.3\npackages:\n  constraint: ^1.0.0-rc.3\n',
+    );
+    // The table that ends at <from> says ^<from> because that is its end.
+    const closed =
+        'from: 1.0.0-rc.1\nto: 1.0.0-rc.2\npackages:\n  constraint: ^1.0.0-rc.2\n';
+    expect(bumpOpenTable(closed, '1.0.0-rc.2', '1.0.0-rc.3'), closed);
+  });
+
+  test('a follower missing from the tree stops the run', () {
+    final root = _tree(omitFollower: constraintFollowers.first);
+    expect(
+      () => _plan(root),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains(constraintFollowers.first),
+        ),
+      ),
+    );
+  });
+
   test('a top CHANGELOG heading at another number is refused', () {
     expect(
       bumpChangelog('## 1.0.0-rc.1\n\n- x\n', '1.0.0-rc.1', '1.0.0-rc.2'),
@@ -264,6 +381,7 @@ void main() {
       final plan = _plan(_tree());
       expect(plan.keys, <String>{
         'apps/flutter3d_editor/pubspec.yaml',
+        'packages/flutter3d_build/pubspec.yaml',
         'packages/flutter3d_core/pubspec.yaml',
         'packages/flutter3d_hardware/pubspec.yaml',
         'packages/flutter3d_core/CHANGELOG.md',
@@ -271,6 +389,10 @@ void main() {
         // Mutation: leave the constants out of the plan, and the servers and
         // `init` keep saying the old number, as they did after rc.4's move.
         'packages/flutter3d_core/lib/src/versions.dart',
+        // Mutation: leave the followers out of the plan, and the templates,
+        // the tutorials and the guide keep asking for the old number, as
+        // they did after rc.4's move.
+        ...constraintFollowers,
         'tool/structure/repository.dart',
         'packages/flutter3d_build/lib/migrations/1.0.0-rc.1_to_rc.2.yaml',
       });
@@ -296,7 +418,24 @@ void main() {
       );
       expect(
         plan['packages/flutter3d_build/lib/migrations/1.0.0-rc.1_to_rc.2.yaml'],
-        'format: 1\nfrom: 1.0.0-rc.1\nto: 1.0.0-rc.2\n',
+        'format: 1\nfrom: 1.0.0-rc.1\nto: 1.0.0-rc.2\n'
+        'packages:\n  constraint: ^1.0.0-rc.2\n',
+      );
+      expect(
+        plan['site/content/core/tutorial.md'],
+        '  flutter3d: ^1.0.0-rc.2\n'
+        "  'flame_flutter3d': '^1.0.0-rc.2',\n"
+        '// Since 1.0.0-rc.1.\n'
+        "const String buildMcpVersion = '1.0.0-rc.1';\n",
+      );
+      // Mutation: edit a follower from the file rather than from its
+      // constants' edit, and one of the two moves is lost.
+      expect(
+        plan['packages/flutter3d_build/lib/src/template_versions.dart'],
+        '  flutter3d: ^1.0.0-rc.2\n'
+        "  'flame_flutter3d': '^1.0.0-rc.2',\n"
+        '// Since 1.0.0-rc.1.\n'
+        "const String buildMcpVersion = '1.0.0-rc.2';\n",
       );
     },
   );

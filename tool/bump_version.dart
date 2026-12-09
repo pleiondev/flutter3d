@@ -44,8 +44,24 @@
 ///    Each value is part of the published API, so the move still needs its
 ///    Breaking line, its `kind: none` migration entry and the API snapshots
 ///    (`dart run api_snapshot --update <package>` in `tool/api`).
+///  - **The constraints a project is told to write** move too, in the files
+///    of [constraintFollowers]: the templates of `init`, `create`, the
+///    editor's scaffold and the plugin backend, the READMEs, the tutorials and
+///    the migration guide, and the tests and the `migrate` fixture that read
+///    what those write. In them `^<from>` becomes `^<to>`, and so does a bare
+///    `<from>` after `activate <package> `, `0.8 to ` or `dependencies on `.
+///    Nothing else in them moves: a sentence saying since when something is
+///    there names its release on purpose, and the guide's generated tables
+///    (between `<!-- migration-table:start -->` and its end) are history the
+///    generator writes. The rc.4 move left them at rc.3 for
+///    `template_versions_test` to find. The root README, the quickstart and
+///    the other pages that say what is on pub.dev move on the day of the
+///    publication, by hand, with the rest of their text.
 ///  - `nextPublication` in `tool/structure/repository.dart` becomes `<to>`.
-///  - The open migration table's `to: unchosen` becomes `to: <to>`, and
+///  - The open migration table's `to: unchosen` becomes `to: <to>`, and its
+///    `packages: constraint: ^<from>` becomes `^<to>`, what `migrate` moves a
+///    project to (the structure rule holds it to the release the table ends
+///    at); and
 ///    `tool/generate_migrations.dart` in `flutter3d_build` regenerates what
 ///    it feeds (each package's `fix_data.yaml`, the lint's diagnostics, the
 ///    site's table), which name the release.
@@ -199,6 +215,31 @@ List<FileEdit> planBump(Directory root, String from, String to) {
           ),
   ];
 
+  // A follower under a package's lib/ may hold a version constant too: its
+  // one edit carries both moves.
+  final constantsByPath = <String, FileEdit>{
+    for (final edit in constantEdits) edit.path: edit,
+  };
+  final followerEdits = <FileEdit>[];
+  for (final path in constraintFollowers) {
+    final follower = File('${root.path}/$path');
+    if (!follower.existsSync()) {
+      problems.add(
+        '$path: listed in constraintFollowers and not in the tree; take it '
+        'out of the list or name where its text went',
+      );
+      continue;
+    }
+    final before = follower.readAsStringSync();
+    final after = bumpConstraints(
+      constantsByPath.remove(path)?.after ?? before,
+      from,
+      to,
+      bridgesMove: bridgesMove,
+    );
+    if (after != before) followerEdits.add(FileEdit(path, after));
+  }
+
   const repository = 'tool/structure/repository.dart';
   final repositoryFile = File('${root.path}/$repository');
   final repositoryText = repositoryFile.existsSync()
@@ -233,7 +274,8 @@ List<FileEdit> planBump(Directory root, String from, String to) {
   return <FileEdit>[
     ...pubspecEdits,
     ...changelogEdits,
-    ...constantEdits,
+    ...constantsByPath.values,
+    ...followerEdits,
     ?repositoryEdit,
     ...tableEdits,
   ];
@@ -323,6 +365,61 @@ String bumpVersionConstants(String source, String from, String to) {
       );
 }
 
+/// The files that write, or read back, the constraint a project is told to
+/// ask for, by path from the root. Each must exist: a file that moved stops
+/// the run until the list says where it went.
+const List<String> constraintFollowers = <String>[
+  'apps/flutter3d_editor/test/scaffold_test.dart',
+  'packages/flutter3d/example/example.md',
+  'packages/flutter3d_build/README.md',
+  'packages/flutter3d_build/lib/src/migrate/command.dart',
+  'packages/flutter3d_build/lib/src/plugin_template.dart',
+  'packages/flutter3d_build/lib/src/template_versions.dart',
+  'packages/flutter3d_build/test/fixtures/migrate_0_8/after/pubspec.yaml',
+  'packages/flutter3d_editor_core/lib/src/scaffold_templates.dart',
+  'packages/flutter3d_lints/README.md',
+  'site/content/core/own-material.md',
+  'site/content/core/tutorial.md',
+  'site/content/platformer/tutorial.md',
+  'site/content/racing/tutorial.md',
+  'site/content/reference/migrating-to-1.0.md',
+  'site/content/shooter/tutorial.md',
+  'tool/init/test/init_writer_test.dart',
+];
+
+/// [text], one of [constraintFollowers], with every `^<from>` at `^<to>`
+/// and every bare `<from>` after `activate <package> `, `0.8 to ` or
+/// `dependencies on ` at `<to>`. A line between
+/// `<!-- migration-table:start -->` and `<!-- migration-table:end -->` stays,
+/// and so does a line naming a Flame bridge unless [bridgesMove].
+String bumpConstraints(
+  String text,
+  String from,
+  String to, {
+  required bool bridgesMove,
+}) {
+  final escaped = RegExp.escape(from);
+  // Not a longer number that starts with this one: rc.3 is not rc.30.
+  const end = r'(?![0-9A-Za-z+-]|\.[0-9A-Za-z])';
+  final caret = RegExp('\\^$escaped$end');
+  final bare = RegExp(
+    '(activate [a-z0-9_]+ |0\\.8 to |dependencies on )$escaped$end',
+  );
+  final bridge = RegExp(r'\bflame_[a-z0-9_]*');
+  var generated = false;
+  return text
+      .split('\n')
+      .map((line) {
+        if (line.contains('<!-- migration-table:start -->')) generated = true;
+        if (line.contains('<!-- migration-table:end -->')) generated = false;
+        if (generated || (!bridgesMove && bridge.hasMatch(line))) return line;
+        return line
+            .replaceAll(caret, '^$to')
+            .replaceAllMapped(bare, (match) => '${match[1]}$to');
+      })
+      .join('\n');
+}
+
 /// `repository.dart` with `nextPublication` set to [to].
 String bumpNextPublication(String repository, String to) =>
     repository.replaceFirst(
@@ -335,17 +432,27 @@ final RegExp _nextPublicationLine = RegExp(
   multiLine: true,
 );
 
-/// A migration table with `to:` moved from `unchosen` to [to], when the
-/// table is the open one that starts at [from]; any other table as it is.
+/// A migration table with `to:` moved from `unchosen` to [to] and its
+/// `packages: constraint: ^<from>` to `^<to>`, when the table is the open one
+/// that starts at [from]; any other table as it is, an older one whose
+/// constraint is `^<from>` because it ends there among them.
 String bumpOpenTable(String table, String from, String to) =>
     RegExp(
       '^from: ${RegExp.escape(from)}[ \\t]*\$',
       multiLine: true,
     ).hasMatch(table)
-    ? table.replaceFirst(
-        RegExp(r'^to: unchosen[ \t]*$', multiLine: true),
-        'to: $to',
-      )
+    ? table
+          .replaceFirst(
+            RegExp(r'^to: unchosen[ \t]*$', multiLine: true),
+            'to: $to',
+          )
+          .replaceFirst(
+            RegExp(
+              '^  constraint: \\^${RegExp.escape(from)}[ \\t]*\$',
+              multiLine: true,
+            ),
+            '  constraint: ^$to',
+          )
     : table;
 
 /// `M.(m+1).0` for [version]: the ceiling that keeps a sibling within its
