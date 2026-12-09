@@ -959,4 +959,91 @@ void main() {
       expect(compareModelDocuments(document, reread), isEmpty);
     });
   });
+
+  group('ProjectModelDocument over a long session', () {
+    /// [project] with object [index]'s geometry replaced by a fresh cuboid,
+    /// which is what a modelling edit does: a new version, a new mesh.
+    ModelProject edited(ModelProject project, int index) => project.withObject(
+      project.objects[index].copyWith(
+        geometry: EditedGeometry(EditMesh.cuboid()),
+      ),
+    );
+
+    test('a thousand edits keep the cache under its ceiling', () {
+      // The session the ceiling is for: one document behind an MCP tool,
+      // three objects, a thousand edits, an export after each. Mutation:
+      // drop the sweep at the end of `of()`, and the cache holds a thousand
+      // meshes by the end — the first expectation in the loop fails on the
+      // seventeenth edit.
+      var project = projectOf(<ModelObject Function(int)>[
+        cube(),
+        cube(),
+        cube(),
+      ]);
+      final document = ProjectModelDocument();
+      document.of(project);
+      final perMesh = document.cachedMeshBytes ~/ 3;
+      const ceiling = 3 + ProjectModelDocument.defaultStaleVersionsKept;
+
+      for (var edit = 0; edit < 1000; edit++) {
+        project = edited(project, edit % 3);
+        document.of(project);
+        expect(document.cachedMeshes, lessThanOrEqualTo(ceiling));
+        expect(document.cachedMeshBytes, lessThanOrEqualTo(ceiling * perMesh));
+      }
+      expect(document.cachedMeshes, ceiling);
+      expect(document.evictedMeshes, 1000 - document.staleVersionsKept);
+      // What is kept is still right: the present meshes, as `of()` built them.
+      expect(document.surfaces, hasLength(3));
+    });
+
+    test('an undo inside the kept versions is still a hit', () {
+      // Why stale versions are kept at all. Mutation: keep nothing stale
+      // whatever `staleVersionsKept` says, and the undone object is rebuilt.
+      final before = projectOf(<ModelObject Function(int)>[cube()]);
+      final document = ProjectModelDocument(staleVersionsKept: 2);
+      document.of(before);
+      final original = document.surfaces.single.mesh;
+
+      document.of(edited(before, 0));
+      expect(document.surfaces.single.mesh, isNot(same(original)));
+
+      document.of(before);
+      expect(document.surfaces.single.mesh, same(original));
+    });
+
+    test('nought kept is only the present, levels of detail included', () {
+      // Mutation: leave the levels behind when their mesh goes, and the
+      // count below is the levels of every version ever exported.
+      var project = projectOf(<ModelObject Function(int)>[
+        (int id) => ModelObject(
+          id: id,
+          name: 'ball',
+          geometry: EditedGeometry(
+            const ParametricSphere(segments: 12, rings: 6).toEditMesh(),
+          ),
+          transform: Matrix4.identity(),
+          lods: const <LodSettings>[
+            LodSettings(ratio: 0.5, maxScreenFraction: 0.4),
+          ],
+        ),
+      ]);
+      final document = ProjectModelDocument(staleVersionsKept: 0);
+      document.of(project, withLods: true);
+      expect(document.cachedMeshes, 2);
+
+      for (var edit = 0; edit < 10; edit++) {
+        project = project.withObject(
+          project.objects.single.copyWith(
+            geometry: EditedGeometry(
+              const ParametricSphere(segments: 12, rings: 6).toEditMesh(),
+            ),
+          ),
+        );
+        document.of(project, withLods: true);
+        expect(document.cachedMeshes, 2);
+      }
+      expect(document.evictedMeshes, 20);
+    });
+  });
 }

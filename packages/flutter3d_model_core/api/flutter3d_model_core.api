@@ -1611,8 +1611,13 @@ final class ProjectModelDocument extends ModelDocument
   List<SurfaceMaterial> materials
   List<int> roots
   ModelDocument of(ModelProject project, {bool withLods = false})
-  ProjectModelDocument()
+  ProjectModelDocument({this.staleVersionsKept = defaultStaleVersionsKept})
   String toString()
+  final int staleVersionsKept
+  int get cachedMeshBytes
+  int get cachedMeshes
+  int get evictedMeshes
+  static const int defaultStaleVersionsKept = 16
 
 final class ProjectOpened extends ProjectRead
   const ProjectOpened(this.project, {this.warnings = const <String>[], this.history = const <HistoryStep>[]})

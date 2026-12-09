@@ -389,11 +389,39 @@ final class FrameCapture extends FormatDocument {
     this.draws = const <DrawRecord>[],
     this.undetailedDraws = const <String, int>{},
     this.notes,
+    this.imagesOverBudget = 0,
     super.unknown,
   });
 
   @override
   FormatSpec get spec => format;
+
+  /// The budget a capture is taken with unless a caller says — see
+  /// [FrameCaptureBuilder.imageBudgetBytes]: 64 MiB, eight 1080p targets'
+  /// worth of RGBA8, the frame of an ordinary game whole and the start of a
+  /// frame that writes dozens of HDR targets.
+  static const int defaultImageBudgetBytes = 64 * 1024 * 1024;
+
+  /// How many images the capture's budget kept as a thumbnail instead of
+  /// their pixels — see [FrameCaptureBuilder.imageBudgetBytes]. Nought for a
+  /// capture that kept everything it read, which is every capture of a
+  /// frame the size of a test's.
+  final int imagesOverBudget;
+
+  /// What the images' [CapturedImage.pixels] and [CapturedImage.floats] take,
+  /// in bytes: the memory the capture holds beyond its bookkeeping, and what
+  /// the budget was held against.
+  int get imageBytes {
+    var bytes = 0;
+    for (final pass in passes) {
+      for (final image in pass.images) {
+        bytes +=
+            (image.pixels?.lengthInBytes ?? 0) +
+            (image.floats?.lengthInBytes ?? 0);
+      }
+    }
+    return bytes;
+  }
 
   /// Width of the frame in pixels.
   final int width;
@@ -468,6 +496,7 @@ final class FrameCapture extends FormatDocument {
     'passes',
     'draws',
     'undetailedDraws',
+    'imagesOverBudget',
   };
 
   /// The whole frame as JSON — `A5.23`: a file to attach to a bug report
@@ -507,6 +536,7 @@ final class FrameCapture extends FormatDocument {
       for (final draw in draws) draw.toCaptureJson(),
     ],
     'undetailedDraws': undetailedDraws,
+    if (imagesOverBudget > 0) 'imagesOverBudget': imagesOverBudget,
   });
 
   /// A capture read back from [toJson] — `A5.23`.
@@ -536,6 +566,10 @@ final class FrameCapture extends FormatDocument {
       notes: switch (json['notes']) {
         final String text => text,
         _ => null,
+      },
+      imagesOverBudget: switch (json['imagesOverBudget']) {
+        final int n when n > 0 => n,
+        _ => 0,
       },
       unknown: FormatDocument.unknownIn(json, known: _known, spec: format),
       passes: List<CapturedPass>.unmodifiable(<CapturedPass>[
@@ -592,13 +626,32 @@ final class FrameCapture extends FormatDocument {
 /// not be handed a half-filled capture.
 final class FrameCaptureBuilder {
   /// A builder for a [width] by [height] frame, journalling draws into
-  /// [journal] and reading floats through [readFloats] when they are given.
+  /// [journal] and reading floats through [readFloats] when they are given,
+  /// keeping no more than [imageBudgetBytes] of pixels.
   FrameCaptureBuilder({
     required this.width,
     required this.height,
     this.journal,
     this.readFloats,
-  });
+    this.imageBudgetBytes = FrameCapture.defaultImageBudgetBytes,
+  }) : assert(imageBudgetBytes >= 0, 'a budget is a number of bytes');
+
+  /// The most bytes of [CapturedImage.pixels] and [CapturedImage.floats] the
+  /// capture keeps.
+  ///
+  /// **A ceiling, because a capture holds every pass's every image whole.** A
+  /// 1080p HDR frame writes dozens of targets, each read back in full, and a
+  /// session that captures frame after frame — an inspector, an MCP tool —
+  /// holds each capture until the next replaces it. Past the budget an image
+  /// keeps its 128-pixel [CapturedImage.thumbnail], which is what a capture
+  /// file keeps by default anyway, and says so in [CapturedImage.refused];
+  /// [FrameCapture.imagesOverBudget] counts them. The images that fit are the
+  /// ones whose readbacks answered first — on every backend here, the passes
+  /// in the order they ran.
+  final int imageBudgetBytes;
+
+  int _keptBytes = 0;
+  int _overBudget = 0;
 
   /// Width of the frame being captured, in pixels.
   final int width;
@@ -697,13 +750,46 @@ final class FrameCaptureBuilder {
       return refusing('the backend refused the read: $error');
     }
 
+    final floats = _floatsOf(texture);
+    final cost = bytes.lengthInBytes + (floats?.lengthInBytes ?? 0);
+    if (_keptBytes + cost > imageBudgetBytes) {
+      _overBudget++;
+      return CapturedImage(
+        resource: id.name,
+        width: texture.width,
+        height: texture.height,
+        format: texture.format,
+        refused:
+            'over the capture budget of $imageBudgetBytes bytes: '
+            'the thumbnail is kept, the pixels are not',
+        thumbnail: _thumbnailOf(bytes, texture.width, texture.height),
+      );
+    }
+    _keptBytes += cost;
     return CapturedImage(
       resource: id.name,
       width: texture.width,
       height: texture.height,
       format: texture.format,
       pixels: bytes,
-      floats: _floatsOf(texture),
+      floats: floats,
+    );
+  }
+
+  /// The thumbnail a capture file would keep of [bytes], or null when they
+  /// are fewer than a [width] by [height] RGBA8 image.
+  static CaptureThumbnail? _thumbnailOf(ByteData bytes, int width, int height) {
+    if (bytes.lengthInBytes < width * height * 4) return null;
+    final shrunk = shrinkRgba(
+      Uint8List.sublistView(bytes, 0, width * height * 4),
+      width,
+      height,
+      128,
+    );
+    return CaptureThumbnail(
+      width: shrunk.width,
+      height: shrunk.height,
+      pixels: ByteData.sublistView(shrunk.rgba),
     );
   }
 
@@ -739,6 +825,7 @@ final class FrameCaptureBuilder {
     ],
     draws: journal?.records ?? const <DrawRecord>[],
     undetailedDraws: journal?.undetailed ?? const <String, int>{},
+    imagesOverBudget: _overBudget,
   );
 }
 

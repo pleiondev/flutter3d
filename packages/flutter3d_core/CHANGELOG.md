@@ -1,5 +1,30 @@
 ## 1.0.0-rc.4
 
+- **A frame capture has a budget for its pixels.**
+  `Renderer.captureNextFrame(imageBudgetBytes:)` and
+  `FrameCaptureBuilder.imageBudgetBytes`, 64 MiB unless a caller says
+  (`FrameCapture.defaultImageBudgetBytes`), cap the RGBA and floats
+  a capture keeps; an image past it keeps its 128-pixel thumbnail and says
+  so in `refused`. `FrameCapture.imagesOverBudget` counts them, the file
+  writes the count when it is not nought and reads it back, and
+  `FrameCapture.imageBytes` is what the kept images take. A session that
+  captures frame after frame no longer holds every pass whole: a 1080p HDR
+  frame of dozens of targets was hundreds of megabytes a capture.
+- **`MemoryReport.counters`: what the bounded caches hold and let go.**
+  `Renderer.memoryReport` names `anisotropicSamplers`,
+  `anisotropicSamplersReleased` and `captureImagesOverBudget`, counts beside
+  the lines rather than among them, so no category's total moves; the JSON
+  (and `ext.flutter3d.render.memory`) carries them under `counters`.
+- **The anisotropic sampler variants are bounded.**
+  `Renderer.anisotropicSamplerLimit`, 64 by default, caps them; past it the
+  oldest goes, and it and a variant a new `RenderSettings.anisotropy`
+  replaces are given back through `GraphicsDevice.releaseSampler`, as are
+  all of them at `dispose`.
+- **`FieldPass` keeps at most `maxPipelines` kernels linked**, 16 by
+  default (`FieldPass.defaultMaxPipelines`): the kernel stepped least
+  recently gives its pipeline back through `GraphicsDevice.releasePipeline`,
+  and `dispose` releases the rest, which it did not before.
+  `pipelineCount` and `evictedPipelines` say what it holds and let go.
 - **Breaking: `ShadowCasterFaces` is an open set.** It is a class with
   constants rather than an enum, so a minor can add a value that is a
   policy rather than a fixed set of faces: the faces each material's own

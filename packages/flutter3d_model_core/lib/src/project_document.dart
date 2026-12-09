@@ -109,9 +109,54 @@ ModelDocument toModelDocument(ModelProject project, {bool withLods = false}) =>
 /// that a shared mesh is written once. Reusing the exact instance is what lets
 /// those caches work across an edit that touched a different object entirely.
 ///
+/// **Old versions are let go.** A key that names a version no object has any
+/// more can never hit again, except through an undo that hands the earlier
+/// object back; a document that lives for a whole MCP session and an edit
+/// that bumps a version every time would otherwise keep every mesh the
+/// session ever built. So each [of] keeps what the project's objects are now
+/// and the [staleVersionsKept] most recently built of the rest, and drops the
+/// others; [evictedMeshes] counts what went.
+///
 /// An application makes one with `ProjectModelDocument()` to export a project.
 final class ProjectModelDocument extends ModelDocument {
+  /// A document whose caches keep, beyond the meshes of the objects as they
+  /// stand, the [staleVersionsKept] most recent meshes of versions no object
+  /// has any more — what an undo or two asks for again.
+  ProjectModelDocument({this.staleVersionsKept = defaultStaleVersionsKept})
+    : assert(staleVersionsKept >= 0, 'staleVersionsKept is a count');
+
+  /// What [staleVersionsKept] is unless a caller says: enough for a few undos
+  /// over the objects a person is working on, and a ceiling a session of a
+  /// thousand edits stays under.
+  static const int defaultStaleVersionsKept = 16;
+
+  /// How many `(id, version)` meshes of versions no object has now survive an
+  /// [of] — each with its levels of detail. Nought keeps only the present.
+  final int staleVersionsKept;
+
   final Map<(int, int), MeshData> _meshCache = <(int, int), MeshData>{};
+
+  int _evicted = 0;
+
+  /// How many meshes the cache holds now, levels of detail included.
+  int get cachedMeshes => _meshCache.length + _lodCache.length;
+
+  /// What the cached meshes' vertices and indices take, in bytes: the
+  /// number a ceiling on a long session is held against. A mesh shared by two
+  /// keys counts once.
+  int get cachedMeshBytes {
+    final seen = Set<MeshData>.identity();
+    var bytes = 0;
+    for (final mesh in <MeshData>[..._meshCache.values, ..._lodCache.values]) {
+      if (!seen.add(mesh)) continue;
+      bytes += mesh.vertexBytes.lengthInBytes + mesh.indices.lengthInBytes;
+    }
+    return bytes;
+  }
+
+  /// How many meshes, levels of detail included, an [of] has let go since
+  /// this document was made: the overflow of the cache's ceiling.
+  int get evictedMeshes => _evicted;
 
   @override
   List<ModelSurface> surfaces = const <ModelSurface>[];
@@ -475,7 +520,44 @@ final class ProjectModelDocument extends ModelDocument {
           ],
         ),
     ];
+    _evictStale(objects);
     return this;
+  }
+
+  /// Drops every cached mesh whose version no object in [objects] has, but
+  /// the [staleVersionsKept] built last, and each dropped mesh's levels with
+  /// it.
+  ///
+  /// **After the walk, not before**, so the meshes this call reused are the
+  /// present ones by construction. Insertion order is build order — a hit is
+  /// `putIfAbsent` finding the key, which moves nothing — so the stale keys
+  /// at the end of the map are the newest ones, which is what an undo wants.
+  /// An object no longer in the project at all also has the modifier fold
+  /// kept for it forgotten, once its last mesh goes.
+  void _evictStale(List<ModelObject> objects) {
+    final live = <(int, int)>{
+      for (final ModelObject object in objects) (object.id, object.version),
+    };
+    final stale = <(int, int)>[
+      for (final (int, int) key in _meshCache.keys)
+        if (!live.contains(key)) key,
+    ];
+    final dropped = stale.length - staleVersionsKept;
+    if (dropped <= 0) return;
+    final gone = stale.sublist(0, dropped).toSet();
+    for (final (int, int) key in gone) {
+      _meshCache.remove(key);
+    }
+    final lodsBefore = _lodCache.length;
+    _lodCache.removeWhere(
+      ((int, int, int) key, MeshData _) => gone.contains((key.$1, key.$2)),
+    );
+    _evicted += gone.length + lodsBefore - _lodCache.length;
+    final present = <int>{for (final ModelObject object in objects) object.id};
+    final cached = <int>{for (final (int id, int _) in _meshCache.keys) id};
+    for (final (int id, int _) in gone) {
+      if (!present.contains(id) && !cached.contains(id)) _modifiers.forget(id);
+    }
   }
 
   @override

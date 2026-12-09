@@ -223,6 +223,16 @@ extension _MemoryAccount on Renderer {
             (_debugLinePipeline == null ? 0 : 1),
       ),
     ]);
-    return MemoryReport(entries);
+
+    // The bounded caches and what their ceilings let go: counters, beside
+    // the lines, since none of them is memory the report could weigh.
+    return MemoryReport(
+      entries,
+      counters: <String, int>{
+        'anisotropicSamplers': _anisotropicSamplers.length,
+        'anisotropicSamplersReleased': _samplersReleased,
+        'captureImagesOverBudget': _captureImagesOverBudget,
+      },
+    );
   }
 }
