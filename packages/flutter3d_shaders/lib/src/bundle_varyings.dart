@@ -4,7 +4,7 @@
 /// bundle's fragment stage runs against the engine's vertex stages, WebGPU
 /// does not link, and the two modules are joined by `@location` alone — so a
 /// varying's number has to be the number the engine already committed to
-/// `flutter3d_webgpu`'s `lib/engine_shaders.dart`. Numbering a bundle on its
+/// `lib/engine_wgsl.dart`. Numbering a bundle on its
 /// own would give `v_normal` whatever index its own family handed out, the
 /// pipeline would still build, and the fragment stage would read normals out
 /// of some other varying's slot.

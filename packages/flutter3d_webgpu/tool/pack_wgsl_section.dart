@@ -43,7 +43,7 @@
 /// example's `ExampleStripes` is a fragment shader and the renderer runs it
 /// against the engine's own vertex stages; WebGPU does not link, so the two
 /// modules are joined by `@location` alone and a varying's number has to be the
-/// number the engine already committed to `lib/engine_shaders.dart`. Numbering
+/// number the engine already committed to `engine_wgsl.dart`. Numbering
 /// this bundle's stages on their own would give `v_normal` whatever index its
 /// own family happened to hand out, the pipeline would still build, and the
 /// fragment stage would read the vertex stage's normals out of some other
@@ -93,7 +93,7 @@ void main(List<String> args) {
 
   // The engine's own shaders, read the way `generate_shaders.dart` reads them,
   // because the numbering below has to be the numbering that generated
-  // `lib/engine_shaders.dart`.
+  // `flutter3d_shaders`' `lib/engine_wgsl.dart`.
   final ShaderSet engine;
   try {
     engine = loadShaders();

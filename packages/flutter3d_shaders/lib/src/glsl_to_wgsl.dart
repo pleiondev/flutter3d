@@ -426,7 +426,7 @@ const int maxInterStageVariables = 16;
 /// ## The order bindings and locations are handed out
 ///
 /// Written down because two runs over one source must produce the same bytes:
-/// `tool/ci.sh` regenerates `lib/engine_shaders.dart` and diffs it, and a
+/// `tool/ci.sh` regenerates `lib/engine_wgsl.dart` and diffs it, and a
 /// numbering that depended on a hash seed or a map iteration would fail that
 /// step on a day nothing had changed.
 ///

@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **The engine's WGSL table lives here: `engine_wgsl.dart`.**
+  `webGpuEngineShaders`, every stage the engine asks for in WGSL with its
+  reflection, was declared in `flutter3d_webgpu`, a package that declares
+  the Flutter SDK; a program that draws through the native wgpu device in a
+  window of its own has no Flutter to resolve. `flutter3d_webgpu`'s
+  generator writes it here now, byte for byte the table it wrote there, and
+  `flutter3d_webgpu/engine_shaders.dart` exports it under the same name.
 - **`SampleLight` reads a point light's radius**, from the cone a point has
   no use for: the specular direction is the sphere's point nearest the
   mirror, and `LightSample.spread` says how far the lobe widens, which

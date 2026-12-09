@@ -123,8 +123,10 @@ guarded, because nobody looks behind it.
 
 ## The shaders, and the two programs that make them
 
-`lib/engine_shaders.dart` is generated and committed, like the other two
-backends' tables:
+The table is generated and committed, like the other two backends' tables,
+into `flutter3d_shaders`' `lib/engine_wgsl.dart` (plain Dart, so the native
+wgpu device reads it without Flutter); `lib/engine_shaders.dart` here exports
+it:
 
     dart run tool/generate_shaders.dart
 

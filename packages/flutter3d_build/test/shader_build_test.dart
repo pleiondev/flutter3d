@@ -287,7 +287,7 @@ done
           compileStage(stage.glsl, name: name, fragment: fragment),
     );
     final table = File(
-      '../flutter3d_webgpu/lib/engine_shaders.dart',
+      '../flutter3d_shaders/lib/engine_wgsl.dart',
     ).readAsStringSync();
     final document = webGpuDocument();
     for (final kind in const <String>['vertex', 'fragment']) {

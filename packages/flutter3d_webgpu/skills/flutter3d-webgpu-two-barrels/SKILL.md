@@ -29,7 +29,7 @@ keeps both reachable, and dart2js ships what it can reach, 376,649 bytes of
 ## The generated WGSL, and three flags that are not optional
 
 ```
-dart run tool/generate_shaders.dart     # writes lib/engine_shaders.dart
+dart run tool/generate_shaders.dart     # writes ../flutter3d_shaders/lib/engine_wgsl.dart
 ```
 
 It rewrites each stage's GLSL declarations, then runs `glslangValidator -V

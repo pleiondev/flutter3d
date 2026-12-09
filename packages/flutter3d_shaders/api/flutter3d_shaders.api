@@ -452,6 +452,10 @@ WebGpuSectionStages webGpuStagesOf(ShaderBundle bundle)
 
 String wgslSectionDocument({required Map<String, PackedStage> vertex, required Map<String, PackedStage> fragment})
 
+library package:flutter3d_shaders/engine_wgsl.dart
+
+final WebGpuSectionStages webGpuEngineShaders
+
 library package:flutter3d_shaders/flutter3d_shaders.dart
 
 final class EngineBundleStamp

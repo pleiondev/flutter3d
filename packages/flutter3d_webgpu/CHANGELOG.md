@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `webGpuEngineShaders` is declared in `flutter3d_shaders`**
+  (`engine_wgsl.dart`), and this package's `engine_shaders.dart` exports
+  it. `tool/generate_shaders.dart` writes the table there, which is plain
+  Dart, so the native wgpu device is opened over it without Flutter. Code
+  importing `engine_shaders.dart` compiles and runs unchanged, and every
+  stage in it is the same; what moved is the declaring library, which a
+  tool reading declarations sees.
 - **The engine table carries `EyeDome` and `Point`**, regenerated from
   the bundle.
 - **Breaking: `WebGpuSectionStages` and `decodeWebGpuSection` are

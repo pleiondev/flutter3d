@@ -4,7 +4,8 @@
 
 library package:flutter3d_webgpu/engine_shaders.dart
 
-final WebGpuSectionStages webGpuEngineShaders
+export package:flutter3d_shaders/engine_wgsl.dart show webGpuEngineShaders
+  webGpuEngineShaders
 
 library package:flutter3d_webgpu/flutter3d_webgpu.dart
 

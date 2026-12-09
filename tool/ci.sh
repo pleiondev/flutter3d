@@ -304,7 +304,7 @@ step "webgl shaders" bash -c 'cd packages/flutter3d_webgl && dart run tool/gener
 # It needs those two on `PATH` and fails rather than skips without them, for the
 # reason the shader bundle step does: a check that quietly does nothing is worse
 # than no check, because it reports green.
-step "webgpu shaders" bash -c 'cd packages/flutter3d_webgpu && dart run tool/generate_shaders.dart >/dev/null && git diff --exit-code -- lib/engine_shaders.dart'
+step "webgpu shaders" bash -c 'cd packages/flutter3d_webgpu && dart run tool/generate_shaders.dart >/dev/null && git diff --exit-code -- ../flutter3d_shaders/lib/engine_wgsl.dart'
 # `H6`: the compute stages, from their own manifest, through the same glslang
 # and naga. The same shape of check: regenerate, and fail on any difference.
 step "webgpu compute shaders" bash -c 'cd packages/flutter3d_webgpu && dart run tool/generate_compute_shaders.dart >/dev/null && git diff --exit-code -- lib/src/engine_compute_shaders.dart'
