@@ -571,6 +571,20 @@ F3D_WGPU_EXPORT int f3d_wgpu_target_draw(F3dWgpuTarget *target, F3dWgpuImage *fr
                                          F3dWgpuImage *color, F3dWgpuImage *depth,
                                          uint32_t layer, float clear_depth);
 
+/* f3d_wgpu_target_draw, with the layer of [depth] written rather than
+ * cleared: from [view_depth], an image whose alpha holds each pixel's
+ * distance along the view axis in metres and nought where nothing was
+ * drawn (the engine's surface buffer), sampled stretched as [frame] is,
+ * turned into reverse Z between [near_plane] and [far_plane] (one at the
+ * near plane, nought at the far one; a far plane of nought is at
+ * infinity), as CompositorServices reads a drawable's depth. Both draws
+ * decode [frame] from sRGB into a [color] whose format encodes it, since
+ * the engine's frame holds sRGB bytes already. */
+F3D_WGPU_EXPORT int f3d_wgpu_target_draw_depth(F3dWgpuTarget *target, F3dWgpuImage *frame,
+                                               F3dWgpuImage *color, F3dWgpuImage *depth,
+                                               uint32_t layer, F3dWgpuImage *view_depth,
+                                               float near_plane, float far_plane);
+
 F3D_WGPU_EXPORT void f3d_wgpu_target_release(F3dWgpuTarget *target);
 
 #ifdef __cplusplus

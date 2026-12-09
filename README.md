@@ -302,7 +302,7 @@ Or one package at a time:
 (cd packages/flutter3d_physics && dart test)   # plain Dart, no Flutter needed
 ```
 
-There are 17698 tests across 66 packages and 17 applications. The
+There are 17700 tests across 66 packages and 17 applications. The
 only ones that need a GPU are the Impeller half of the golden set. The other
 half is rendered by the software backend, which is what makes 130 scenes
 checkable in a headless run. The wgpu drawing device is checked headless

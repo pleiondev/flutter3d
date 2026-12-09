@@ -34,12 +34,16 @@ import 'src/sidecar_native.dart'
     if (dart.library.js_interop) 'src/sidecar_web.dart';
 import 'src/wgpu_adapter.dart';
 import 'src/wgpu_adapter_extension.dart';
+import 'src/wgpu_compositor_target.dart';
 import 'src/wgpu_surface.dart';
 
 export 'src/wgpu_adapter.dart';
 
 /// What a wgpu device offers beyond the HAL, through any wrapper.
 export 'src/wgpu_adapter_extension.dart';
+
+/// A compositor's textures the drawing device draws its frames into.
+export 'src/wgpu_compositor_target.dart';
 
 /// A window's native handle, and the surface the drawing device shows its
 /// frames in.
@@ -178,6 +182,26 @@ abstract final class WgpuDrawing {
       height: height,
       usesVsync: usesVsync,
     );
+  }
+
+  /// A target that draws [device]'s frames into the textures a compositor
+  /// hands out each frame — since 1.0.0-rc.4, experimental: how an
+  /// immersive space on visionOS, which has no window and no surface,
+  /// shows what the device drew. See [WgpuCompositorTarget]. Answered
+  /// through any wrapper.
+  ///
+  /// Throws [DeviceUnavailableException] saying why for a device that is
+  /// not the wgpu drawing device.
+  static WgpuCompositorTarget createCompositorTarget(GraphicsDevice device) {
+    final extension = device.extension<WgpuAdapterExtension>();
+    if (extension == null) {
+      throw DeviceUnavailableException(
+        '${device.backendName} is not the wgpu drawing device, and only '
+        'that one draws into a compositor\'s textures',
+        backend: device.backendName,
+      );
+    }
+    return extension.createCompositorTarget();
   }
 }
 

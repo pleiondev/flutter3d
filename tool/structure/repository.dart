@@ -2441,6 +2441,7 @@ const Map<String, String> interfaceClassAllowed = <String, String>{
       'has a body, so a clock mixed in keeps compiling when one is added; '
       '`HasFixedStep` is in this package and moves with it',
   'WgpuSurface': 'flutter3d_wgpu: a handle the drawing device hands out from `createSurface` and implements itself, in the library that holds its images; an application calls it and never writes one, so a member added later breaks no implementation outside the package',
+  'WgpuCompositorTarget': 'flutter3d_wgpu: a handle the drawing device hands out from `createCompositorTarget` and implements itself, as it does `WgpuSurface`; an application calls it and never writes one, so a member added later breaks no implementation outside the package',
 };
 
 /// The bases code outside this repository implements, by name, with the

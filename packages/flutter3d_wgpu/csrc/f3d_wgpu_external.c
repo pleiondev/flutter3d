@@ -26,12 +26,74 @@
 struct F3dWgpuTarget {
   F3dWgpu *gpu;
   /* The pipeline for the colour and depth formats it was last drawn into,
-   * made again when either changes. */
+   * and whether it writes the depth from a view depth, made again when any
+   * of the three changes. */
   WGPUTextureFormat color;
   WGPUTextureFormat depth;
+  int writes_depth;
   WGPURenderPipeline pipeline;
   WGPUSampler sampler;
+  /* The near and far planes f3d_wgpu_target_draw_depth turns a distance
+   * into a depth by, a uniform of four floats. */
+  WGPUBuffer planes;
 };
+
+/* The surface's full-screen triangle (f3d_wgpu_blit_wgsl's vertex stage),
+ * with four fragment stages: the frame as it is, or decoded from sRGB for
+ * a target whose format encodes it again (the engine's frame holds sRGB
+ * bytes already, and a compositor's colour texture is often an sRGB one),
+ * each either leaving the depth as the pass cleared it or writing the
+ * depth a view depth gives: [view_depth]'s alpha holds the distance along
+ * the view axis in metres, nought where nothing was drawn (the engine's
+ * surface buffer), turned into reverse Z, one at the near plane and nought
+ * at the far one, as CompositorServices reads it. A far plane of nought is
+ * at infinity. */
+static const char *const target_wgsl =
+    "@group(0) @binding(0) var frame: texture_2d<f32>;\n"
+    "@group(0) @binding(1) var frame_sampler: sampler;\n"
+    "@group(0) @binding(2) var view_depth: texture_2d<f32>;\n"
+    "@group(0) @binding(3) var<uniform> planes: vec4<f32>;\n"
+    "struct Out { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f32> };\n"
+    "struct Written { @location(0) color: vec4<f32>, @builtin(frag_depth) depth: f32 };\n"
+    "@vertex fn vertex_main(@builtin(vertex_index) i: u32) -> Out {\n"
+    "  let x = f32((i << 1u) & 2u);\n"
+    "  let y = f32(i & 2u);\n"
+    "  var out: Out;\n"
+    "  out.position = vec4<f32>(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0);\n"
+    "  out.uv = vec2<f32>(x, y);\n"
+    "  return out;\n"
+    "}\n"
+    "fn decoded(c: vec3<f32>) -> vec3<f32> {\n"
+    "  return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));\n"
+    "}\n"
+    "fn depth_at(uv: vec2<f32>) -> f32 {\n"
+    "  let size = textureDimensions(view_depth);\n"
+    "  let texel = min(vec2<u32>(uv * vec2<f32>(size)), size - vec2<u32>(1u));\n"
+    "  let z = textureLoad(view_depth, texel, 0).a;\n"
+    "  if (z <= 0.0) { return 0.0; }\n"
+    "  let n = planes.x;\n"
+    "  let f = planes.y;\n"
+    "  if (f <= 0.0) { return clamp(n / z, 0.0, 1.0); }\n"
+    "  return clamp(n * (f - z) / (z * (f - n)), 0.0, 1.0);\n"
+    "}\n"
+    "@fragment fn fragment_main(in: Out) -> @location(0) vec4<f32> {\n"
+    "  return vec4<f32>(textureSample(frame, frame_sampler, in.uv).rgb, 1.0);\n"
+    "}\n"
+    "@fragment fn fragment_decode(in: Out) -> @location(0) vec4<f32> {\n"
+    "  return vec4<f32>(decoded(textureSample(frame, frame_sampler, in.uv).rgb), 1.0);\n"
+    "}\n"
+    "@fragment fn fragment_depth(in: Out) -> Written {\n"
+    "  return Written(vec4<f32>(textureSample(frame, frame_sampler, in.uv).rgb, 1.0), depth_at(in.uv));\n"
+    "}\n"
+    "@fragment fn fragment_decode_depth(in: Out) -> Written {\n"
+    "  return Written(vec4<f32>(decoded(textureSample(frame, frame_sampler, in.uv).rgb), 1.0),\n"
+    "                 depth_at(in.uv));\n"
+    "}\n";
+
+/* Whether [format] stores its bytes sRGB-encoded. */
+static int encodes_srgb(WGPUTextureFormat format) {
+  return format == WGPUTextureFormat_RGBA8UnormSrgb || format == WGPUTextureFormat_BGRA8UnormSrgb;
+}
 
 static void keep(F3dWgpu *gpu, const Scope *scope, const char *otherwise) {
   snprintf(gpu->error, sizeof gpu->error, "%s",
@@ -100,9 +162,14 @@ F3dWgpuTarget *f3d_wgpu_target_create(F3dWgpu *gpu) {
 }
 
 /* The pipeline that draws a frame into [color], with [depth] attached
- * (WGPUTextureFormat_Undefined: none) and left as the pass cleared it. */
-static int prepare(F3dWgpuTarget *t, WGPUTextureFormat color, WGPUTextureFormat depth) {
-  if (t->pipeline != NULL && t->color == color && t->depth == depth) return 1;
+ * (WGPUTextureFormat_Undefined: none), either left as the pass cleared it
+ * or, with [writes_depth], written from a view depth. */
+static int prepare(F3dWgpuTarget *t, WGPUTextureFormat color, WGPUTextureFormat depth,
+                   int writes_depth) {
+  if (t->pipeline != NULL && t->color == color && t->depth == depth &&
+      t->writes_depth == writes_depth) {
+    return 1;
+  }
   if (t->pipeline != NULL) {
     wgpuRenderPipelineRelease(t->pipeline);
     t->pipeline = NULL;
@@ -111,7 +178,7 @@ static int prepare(F3dWgpuTarget *t, WGPUTextureFormat color, WGPUTextureFormat 
   WGPUShaderSourceWGSL source;
   memset(&source, 0, sizeof source);
   source.chain.sType = WGPUSType_ShaderSourceWGSL;
-  source.code = f3d_wgpu_view_of(f3d_wgpu_blit_wgsl);
+  source.code = f3d_wgpu_view_of(target_wgsl);
   WGPUShaderModuleDescriptor md;
   memset(&md, 0, sizeof md);
   md.nextInChain = &source.chain;
@@ -121,16 +188,19 @@ static int prepare(F3dWgpuTarget *t, WGPUTextureFormat color, WGPUTextureFormat 
   memset(&target, 0, sizeof target);
   target.format = color;
   target.writeMask = WGPUColorWriteMask_All;
+  const int decodes = encodes_srgb(color);
+  const char *entry = writes_depth ? (decodes ? "fragment_decode_depth" : "fragment_depth")
+                                   : (decodes ? "fragment_decode" : "fragment_main");
   WGPUFragmentState fragment;
   memset(&fragment, 0, sizeof fragment);
   fragment.module = module;
-  fragment.entryPoint = f3d_wgpu_view_of("fragment_main");
+  fragment.entryPoint = f3d_wgpu_view_of(entry);
   fragment.targetCount = 1;
   fragment.targets = &target;
   WGPUDepthStencilState stencil;
   memset(&stencil, 0, sizeof stencil);
   stencil.format = depth;
-  stencil.depthWriteEnabled = WGPUOptionalBool_False;
+  stencil.depthWriteEnabled = writes_depth ? WGPUOptionalBool_True : WGPUOptionalBool_False;
   stencil.depthCompare = WGPUCompareFunction_Always;
   stencil.stencilFront.compare = WGPUCompareFunction_Always;
   stencil.stencilBack.compare = WGPUCompareFunction_Always;
@@ -157,9 +227,16 @@ static int prepare(F3dWgpuTarget *t, WGPUTextureFormat color, WGPUTextureFormat 
     sd.maxAnisotropy = 1;
     t->sampler = wgpuDeviceCreateSampler(gpu->device, &sd);
   }
+  if (t->planes == NULL) {
+    WGPUBufferDescriptor bd;
+    memset(&bd, 0, sizeof bd);
+    bd.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+    bd.size = 16;
+    t->planes = wgpuDeviceCreateBuffer(gpu->device, &bd);
+  }
   Scope scope;
-  const int failed =
-      f3d_wgpu_pop_failed(gpu, &scope) || t->pipeline == NULL || t->sampler == NULL;
+  const int failed = f3d_wgpu_pop_failed(gpu, &scope) || t->pipeline == NULL ||
+                     t->sampler == NULL || t->planes == NULL;
   if (module != NULL) wgpuShaderModuleRelease(module);
   if (failed) {
     keep(gpu, &scope, "wgpu made no pipeline to draw a frame into the target");
@@ -169,6 +246,7 @@ static int prepare(F3dWgpuTarget *t, WGPUTextureFormat color, WGPUTextureFormat 
   }
   t->color = color;
   t->depth = depth;
+  t->writes_depth = writes_depth;
   return 1;
 }
 
@@ -185,32 +263,47 @@ static WGPUTextureView layer_view(F3dWgpuImage *image, uint32_t layer) {
   return wgpuTextureCreateView(image->texture, &vd);
 }
 
-int f3d_wgpu_target_draw(F3dWgpuTarget *t, F3dWgpuImage *frame, F3dWgpuImage *color,
-                         F3dWgpuImage *depth, uint32_t layer, float clear_depth) {
+/* Both draws: [view_depth] NULL clears the depth to [clear_depth], an
+ * image writes it from the distances it holds and [planes]. */
+static int draw(F3dWgpuTarget *t, F3dWgpuImage *frame, F3dWgpuImage *color,
+                F3dWgpuImage *depth, uint32_t layer, float clear_depth,
+                F3dWgpuImage *view_depth, const float planes[4]) {
   F3dWgpu *gpu = t->gpu;
   if (layer >= color->depth_or_layers ||
       (depth != NULL && layer >= depth->depth_or_layers)) {
     snprintf(gpu->error, sizeof gpu->error, "the target has no layer %u", layer);
     return -1;
   }
+  const int writes_depth = view_depth != NULL;
+  if (writes_depth && depth == NULL) {
+    snprintf(gpu->error, sizeof gpu->error, "a view depth is written into a depth image");
+    return -1;
+  }
   const WGPUTextureFormat depth_format =
       depth != NULL ? (WGPUTextureFormat)depth->format : WGPUTextureFormat_Undefined;
-  if (!prepare(t, (WGPUTextureFormat)color->format, depth_format)) return -1;
+  if (!prepare(t, (WGPUTextureFormat)color->format, depth_format, writes_depth)) return -1;
   f3d_wgpu_push_scope(gpu);
+  if (writes_depth) wgpuQueueWriteBuffer(gpu->queue, t->planes, 0, planes, 16);
   WGPUTextureView source = layer_view(frame, 0);
+  WGPUTextureView distances = writes_depth ? layer_view(view_depth, 0) : NULL;
   WGPUTextureView target = layer_view(color, layer);
   WGPUTextureView depth_view = depth != NULL ? layer_view(depth, layer) : NULL;
-  WGPUBindGroupEntry entries[2];
+  WGPUBindGroupEntry entries[4];
   memset(entries, 0, sizeof entries);
   entries[0].binding = 0;
   entries[0].textureView = source;
   entries[1].binding = 1;
   entries[1].sampler = t->sampler;
+  entries[2].binding = 2;
+  entries[2].textureView = distances;
+  entries[3].binding = 3;
+  entries[3].buffer = t->planes;
+  entries[3].size = 16;
   WGPUBindGroupLayout layout = wgpuRenderPipelineGetBindGroupLayout(t->pipeline, 0);
   WGPUBindGroupDescriptor bd;
   memset(&bd, 0, sizeof bd);
   bd.layout = layout;
-  bd.entryCount = 2;
+  bd.entryCount = writes_depth ? 4 : 2;
   bd.entries = entries;
   WGPUBindGroup group = wgpuDeviceCreateBindGroup(gpu->device, &bd);
   WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(gpu->device, NULL);
@@ -242,6 +335,7 @@ int f3d_wgpu_target_draw(F3dWgpuTarget *t, F3dWgpuImage *frame, F3dWgpuImage *co
   if (group != NULL) wgpuBindGroupRelease(group);
   if (layout != NULL) wgpuBindGroupLayoutRelease(layout);
   if (source != NULL) wgpuTextureViewRelease(source);
+  if (distances != NULL) wgpuTextureViewRelease(distances);
   if (target != NULL) wgpuTextureViewRelease(target);
   if (depth_view != NULL) wgpuTextureViewRelease(depth_view);
   if (!submitted) {
@@ -251,9 +345,28 @@ int f3d_wgpu_target_draw(F3dWgpuTarget *t, F3dWgpuImage *frame, F3dWgpuImage *co
   return 1;
 }
 
+int f3d_wgpu_target_draw(F3dWgpuTarget *t, F3dWgpuImage *frame, F3dWgpuImage *color,
+                         F3dWgpuImage *depth, uint32_t layer, float clear_depth) {
+  return draw(t, frame, color, depth, layer, clear_depth, NULL, NULL);
+}
+
+int f3d_wgpu_target_draw_depth(F3dWgpuTarget *t, F3dWgpuImage *frame, F3dWgpuImage *color,
+                               F3dWgpuImage *depth, uint32_t layer, F3dWgpuImage *view_depth,
+                               float near_plane, float far_plane) {
+  if (view_depth == NULL || !(near_plane > 0.0f) ||
+      (far_plane != 0.0f && !(far_plane > near_plane))) {
+    snprintf(t->gpu->error, sizeof t->gpu->error,
+             "a depth is written from a view depth with 0 < near < far, or far 0");
+    return -1;
+  }
+  const float planes[4] = {near_plane, far_plane, 0.0f, 0.0f};
+  return draw(t, frame, color, depth, layer, 0.0f, view_depth, planes);
+}
+
 void f3d_wgpu_target_release(F3dWgpuTarget *t) {
   if (t == NULL) return;
   if (t->pipeline != NULL) wgpuRenderPipelineRelease(t->pipeline);
   if (t->sampler != NULL) wgpuSamplerRelease(t->sampler);
+  if (t->planes != NULL) wgpuBufferRelease(t->planes);
   free(t);
 }

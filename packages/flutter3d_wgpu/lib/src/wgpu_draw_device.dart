@@ -70,6 +70,7 @@ import 'package:flutter3d_shaders/translate.dart';
 import 'wgpu_adapter.dart';
 import 'wgpu_adapter_extension.dart';
 import 'wgpu_bindings.dart' as w;
+import 'wgpu_compositor_target.dart';
 import 'wgpu_draw_bindings.dart' as d;
 import 'wgpu_formats.dart';
 import 'wgpu_kernels.dart';
@@ -351,6 +352,7 @@ final class WgpuDevice extends GraphicsDevice
       _metalTextureOf,
       draws: true,
       surfaceOf: createSurface,
+      compositorTargetOf: createCompositorTarget,
     ),
     if (_passedOver.isNotEmpty) AdaptersPassedOver(_passedOver),
   ];
@@ -2490,11 +2492,31 @@ final class WgpuDevice extends GraphicsDevice
     return surface;
   }
 
+  // ------------------------------------------------- compositor targets
+
+  final Set<_WgpuCompositorTarget> _targets = <_WgpuCompositorTarget>{};
+
+  /// A target drawing this device's frames into a compositor's textures —
+  /// since 1.0.0-rc.4. Reached through any wrapper as
+  /// `WgpuAdapterExtension.createCompositorTarget`.
+  WgpuCompositorTarget createCompositorTarget() {
+    final pointer = d.f3d_wgpu_target_create(_live);
+    if (pointer == nullptr) {
+      throw refuseResource('createCompositorTarget', 'no memory for a target');
+    }
+    final target = _WgpuCompositorTarget(this, pointer);
+    _targets.add(target);
+    return target;
+  }
+
   @override
   void dispose() {
     if (_gpu == nullptr) return;
     for (final surface in _surfaces.toList()) {
       surface.dispose();
+    }
+    for (final target in _targets.toList()) {
+      target.dispose();
     }
     _dropBindGroups();
     for (final sampler in _samplers.values) {
@@ -2620,6 +2642,151 @@ final class _WgpuSurface implements WgpuSurface {
     d.f3d_wgpu_surface_release(_pointer);
     _pointer = nullptr;
     _device._surfaces.remove(this);
+  }
+}
+
+/// A compositor's textures on [WgpuDevice]: see [WgpuCompositorTarget].
+final class _WgpuCompositorTarget implements WgpuCompositorTarget {
+  _WgpuCompositorTarget(this._device, this._pointer);
+
+  final WgpuDevice _device;
+  Pointer<d.F3dWgpuTarget> _pointer;
+
+  Pointer<d.F3dWgpuTarget> get _live {
+    if (_pointer == nullptr) {
+      throw StateError('the wgpu compositor target was disposed');
+    }
+    return _pointer;
+  }
+
+  /// [texture]'s image, which the target samples.
+  _Image _sampled(TextureHandle texture, String name) {
+    final image = texture.backend;
+    if (image is! _Image || !_device._images.contains(image)) {
+      throw ArgumentError.value(
+        texture,
+        name,
+        'is not a texture of the device this target draws for',
+      );
+    }
+    if (!texture.usage.contains(TextureUsage.sampled) ||
+        texture.sampleCount != 1 ||
+        image.isDepth) {
+      throw ArgumentError.value(
+        texture,
+        name,
+        'is sampled by the target: a single-sample colour texture made '
+        'with TextureUsage.sampled',
+      );
+    }
+    return image;
+  }
+
+  /// [texture] as wgpu sees it for this one draw.
+  Pointer<d.F3dWgpuImage> _wrap(WgpuMetalTexture texture, String name) {
+    final format = wgpuTextureFormat(texture.format);
+    if (format == null || texture.address == 0) {
+      throw ArgumentError.value(
+        texture.format,
+        name,
+        texture.address == 0
+            ? 'has no Metal texture behind it'
+            : 'is a format wgpu has no name for',
+      );
+    }
+    final image = d.f3d_wgpu_image_from_metal(
+      _device._live,
+      Pointer<Void>.fromAddress(texture.address),
+      wgpuTextureDimension(TextureDimension.d2),
+      format,
+      WgpuTextureUsage.renderAttachment,
+      texture.width,
+      texture.height,
+      texture.layers,
+      1,
+    );
+    if (image == nullptr) {
+      throw _device._refuseResource(
+        'drawIntoCompositor',
+        'wgpu would not wrap the $name texture: ${_device._takeError()}',
+      );
+    }
+    return image;
+  }
+
+  @override
+  void draw(
+    TextureHandle frame, {
+    required WgpuMetalTexture color,
+    WgpuMetalTexture? depth,
+    int layer = 0,
+    TextureHandle? viewDepth,
+    double near = 0.1,
+    double far = double.infinity,
+  }) {
+    final target = _live;
+    final image = _sampled(frame, 'frame');
+    final distances = viewDepth == null
+        ? null
+        : _sampled(viewDepth, 'viewDepth');
+    if (distances != null && depth == null) {
+      throw ArgumentError.value(
+        viewDepth,
+        'viewDepth',
+        'is written into a depth texture, and none was given',
+      );
+    }
+    if (!(near > 0.0) || !(far > near)) {
+      throw ArgumentError(
+        'the planes are 0 < near < far, given near=$near far=$far',
+      );
+    }
+    final into = _wrap(color, 'colour');
+    try {
+      final depthInto = depth == null ? nullptr : _wrap(depth, 'depth');
+      try {
+        final drawn = distances == null
+            ? d.f3d_wgpu_target_draw(
+                target,
+                image.pointer,
+                into,
+                depthInto,
+                layer,
+                0.0,
+              )
+            : d.f3d_wgpu_target_draw_depth(
+                target,
+                image.pointer,
+                into,
+                depthInto,
+                layer,
+                distances.pointer,
+                near,
+                far.isInfinite ? 0.0 : far,
+              );
+        if (drawn != 1) {
+          throw _device._refuseResource(
+            'drawIntoCompositor',
+            _device._takeError(),
+          );
+        }
+      } finally {
+        if (depthInto != nullptr) d.f3d_wgpu_image_release(depthInto);
+      }
+    } finally {
+      d.f3d_wgpu_image_release(into);
+    }
+  }
+
+  @override
+  void finish() => w.f3d_wgpu_finish(_device._live);
+
+  @override
+  void dispose() {
+    if (_pointer == nullptr) return;
+    d.f3d_wgpu_target_release(_pointer);
+    _pointer = nullptr;
+    _device._targets.remove(this);
   }
 }
 
