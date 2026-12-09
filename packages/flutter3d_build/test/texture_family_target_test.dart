@@ -43,6 +43,22 @@ void main() {
     expect(familyForTargetOS(null), TextureFamily.auto);
   });
 
+  test('a target an embedder names, as tvOS or visionOS, does not throw', () {
+    // `package:code_assets` has no constant for Apple's embedded platforms;
+    // a third-party embedder that builds for one names it, and `OS.fromString`
+    // makes an OS of that name rather than throwing. The table has to take it
+    // and choose nothing, as for any platform nobody has checked. A visionOS
+    // app built the way Flutter builds one is an iPad app, and its hook sees
+    // `OS.iOS`.
+    for (final name in const <String>['tvos', 'visionos', 'watchos']) {
+      expect(
+        familyForTargetOS(OS.fromString(name)),
+        TextureFamily.auto,
+        reason: name,
+      );
+    }
+  });
+
   test('and neither does anything else', () {
     // The web is the one target where a choice would be a guess: a browser is
     // whatever machine it runs on. `ap-09`'s answer is to ship both sets and

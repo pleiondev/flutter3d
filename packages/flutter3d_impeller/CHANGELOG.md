@@ -1,5 +1,14 @@
 ## 1.0.0-rc.4
 
+- **visionOS, as an iPad app: Best effort.** The bundle this package builds
+  holds the iOS Metal variant, which is the one an iOS app loads on Apple
+  Vision Pro in its iPad compatibility mode, so nothing is compiled for
+  visionOS of its own and `impellerc` has no such target to ask for. Checked
+  in the visionOS 27.0 simulator on 2026-12-09: the dungeon demo, built for
+  the iOS simulator, installs and draws through Impeller. tvOS stays No:
+  Flutter builds no tvOS app, and the iOS one does not install there
+  (`SUPPORT.md`).
+
 - **Compute on Impeller, on Flutter beta, behind a flag.** With
   `hooks: user_defines: flutter3d_impeller: impellerCompute: true` and a
   Flutter whose flutter_gpu has the compute pass (flutter/flutter#193805,

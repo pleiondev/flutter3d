@@ -45,6 +45,8 @@ done. It is read as Best effort until that run says otherwise.
 |---|---|---|---|---|---|---|
 | macOS | Supported | No | No | | | Supported |
 | iOS | Best effort | No | No | | | Best effort |
+| visionOS (as an iPad app) | Best effort | No | No | | | Best effort |
+| tvOS | No | No | No | | | No |
 | Android | No | Supported | Best effort | | | Best effort |
 | Windows | No | Best effort | Best effort | | | Best effort |
 | Linux | No | No | No | | | CI |
@@ -84,6 +86,22 @@ What sits behind each level:
   They run clean in the simulator; no physical device has run them. The
   release IPA of `flutter3d_app/example` is 12.1 MiB against a 25 MB
   target (`tool/ipa_size.sh`, 2026-10-27; the quickstart has the bytes).
+- **visionOS, Metal, as an iPad app.** Flutter builds no visionOS target of
+  its own; an iOS app runs on Apple Vision Pro in its iPad compatibility
+  mode, with the iOS engine, so the shader bundle's iOS Metal variant is the
+  one it loads and the build hooks see an iOS target. Nothing in the bundle
+  or the hooks is visionOS's own. Checked on 2026-12-09 with Flutter 3.50.2
+  and Xcode 27.0: `apps/flutter3d_demo_dungeon` built with
+  `flutter build ios --simulator --debug`, installed with `simctl install`
+  in the visionOS 27.0 simulator (Apple Vision Pro) and played its first
+  room through Impeller; no headset has run it. A visionOS-native app
+  (immersive space, RealityKit) is not what this is.
+- **tvOS: no.** Flutter has no tvOS target and ships no tvOS engine, and an
+  iOS app does not install on Apple TV: the tvOS 27.0 simulator refuses the
+  same `Runner.app` because it declares device families 1 and 2 and the
+  device is family 3 (2026-12-09). The shader bundle itself would serve a
+  third-party tvOS embedder through the iOS Metal variant; nobody has tried
+  one.
 - **Android, Vulkan.** CI builds four demos as APKs. The release APK of
   `flutter3d_app/example` for arm64 is 29.8 MiB against a 32 MiB target,
   raised from 20 MiB because on mobile the app links wgpu-native beside
