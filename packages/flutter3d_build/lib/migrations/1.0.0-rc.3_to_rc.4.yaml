@@ -151,6 +151,13 @@ entries:
       the constant reads the newer number; a project on Flutter 3.47 to 3.49
       moves to 3.50 or newer to take this release.
 
+  - id: build-flutter3dBuildVersionConstraint-rc.4
+    package: flutter3d_build
+    symbol: flutter3dBuildVersionConstraint
+    kind: none
+    reason: >-
+      The constraint `init` writes follows the package's version.
+
   - id: build-dartFloor-3.14
     package: flutter3d_build
     symbol: dartFloor

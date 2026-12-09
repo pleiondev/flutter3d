@@ -1,5 +1,9 @@
 ## 1.0.0-rc.4
 
+- **Breaking: `init` asks for this release.**
+  `flutter3dBuildVersionConstraint` is `'^1.0.0-rc.4'`, the pubspec's,
+  where it said rc.3; a client that compared it with a literal reads the
+  new number.
 - **Breaking: `flutterFloor` is `'3.50.0'`**, the floor every package of
   the shelf names now; it was `'3.47.0'`. `doctor` reports a Flutter below
   3.50.0 as too old, and the projects `init` writes ask for `>=3.50.0`.
