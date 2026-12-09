@@ -508,8 +508,10 @@ names no `flutter_soloud` type and keeps the engine's promise.
 A fix to an older minor is a patch, so it keeps that minor's Flutter floor,
 except for the `flutter3d_impeller` repair under "Flutter GPU" below.
 
-No release gets a longer window today. If one ever does, it is named here
-and in its CHANGELOG on the day it ships, with the date its fixes stop.
+**There is no LTS in 1.x** unless users ask for one: no 1.x minor gets a
+longer window than the two above. If one is ever named, it is named here and
+in its CHANGELOG on the day it ships, with the date its fixes stop, and its
+fixes are patches like any other, so they do not raise its Flutter floor.
 
 **Deprecations.** A deprecated name stays until the next major, and at least
 six months after the release that deprecated it: a major that comes sooner
