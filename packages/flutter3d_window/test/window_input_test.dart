@@ -2,7 +2,8 @@
 /// each event presses, releases and turns, without a window.
 library;
 
-import 'package:flutter3d_sim/flutter3d_sim.dart' show GameAction, InputState;
+import 'package:flutter3d_sim/flutter3d_sim.dart'
+    show GameAction, InputState, KeyCode;
 import 'package:flutter3d_window/flutter3d_window.dart';
 import 'package:test/test.dart';
 
@@ -235,5 +236,26 @@ void main() {
     );
     expect(pad.isDown(WindowGamepadButton.a), isTrue);
     expect(pad.isDown(WindowGamepadButton.dpadLeft), isFalse);
+  });
+
+  test('a binding is by the one key table, which a Flutter view shares', () {
+    // Mutation: look the GLFW number up in the bindings rather than its
+    // KeyCode, and a table written for Flutter binds nothing here.
+    final bound = WindowInput(
+      input,
+      keys: <int, GameAction>{KeyCode.of('J'): GameAction.jump},
+    );
+    final glfwJ = WindowKey.of('J');
+    expect(KeyCode.of('J'), isNot(glfwJ));
+    bound.handle(WindowKeyEvent(glfwJ, isDown: true));
+    expect(input.held(GameAction.jump), isTrue);
+    expect(
+      const WindowKeyEvent(WindowKey.escape, isDown: true).code,
+      KeyCode.escape,
+    );
+    expect(const WindowKeyEvent(-1, isDown: true).code, isNull);
+    bound.handle(const WindowKeyEvent(-1, isDown: true));
+    bound.handle(WindowKeyEvent(glfwJ, isDown: false));
+    expect(input.held(GameAction.jump), isFalse);
   });
 }

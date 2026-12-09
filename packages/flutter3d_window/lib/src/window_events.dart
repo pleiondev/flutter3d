@@ -5,6 +5,8 @@
 /// to `WindowInput` without a window.
 library;
 
+import 'package:flutter3d_sim/flutter3d_sim.dart' show KeyCode;
+
 /// One thing the window reported since the last poll.
 ///
 /// **An abstract final hierarchy, opened by a minor.** A kind a later
@@ -29,6 +31,10 @@ final class WindowKeyEvent extends WindowEvent {
   /// The key, by GLFW's code: a [WindowKey] constant, or the upper-case
   /// letter's or digit's character code.
   final int key;
+
+  /// The key in the engine's one table, [KeyCode], which a Flutter view
+  /// numbers its keys by too; null for a key the table does not hold.
+  int? get code => KeyCode.fromGlfw(key);
 
   /// Whether the key went down (or repeated) rather than up.
   final bool isDown;
@@ -115,6 +121,9 @@ final class WindowFocusEvent extends WindowEvent {
 
 /// Key codes, as GLFW numbers them: a letter or a digit is its upper-case
 /// character code (`'W'.codeUnitAt(0)`), and the keys below have their own.
+///
+/// What [WindowKeyEvent.key] holds. A binding is written in [KeyCode], the
+/// table a Flutter view shares, and [KeyCode.fromGlfw] crosses from these.
 abstract final class WindowKey {
   /// The key for [character], a letter or a digit, upper or lower case.
   static int of(String character) {

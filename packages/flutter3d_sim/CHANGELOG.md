@@ -3,6 +3,11 @@
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
   with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
   release.
+- **One table of keyboard keys for every host.** `KeyCode` numbers a key as
+  Flutter's `LogicalKeyboardKey.keyId` does, so the `key:<id>` a player's
+  saved bindings hold means the same key in a Flutter view and in a window
+  under `dart run`; `KeyCode.fromGlfw` and `toGlfw` cross to GLFW's numbers,
+  and `KeyCode.named` and `nameOf` give a person the key's name.
 
 ## 1.0.0-rc.3
 

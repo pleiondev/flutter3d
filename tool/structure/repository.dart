@@ -313,6 +313,11 @@ const Map<String, String> flatDartPackages = <String, String>{
   'flutter3d_conformance_render':
       'a plugin author holds render steps to these checks on the software '
       'device with `dart test`, and nothing in them needs a window',
+  'flutter3d_samples':
+      'fixtures a test reads from disk and a demo bundles, so a plain '
+      'package\'s suite under `dart test` may take them too; its `flutter: '
+      'assets:` key only lists the files for an application, and names no '
+      'SDK, as `flutter3d_physics_native`\'s does',
 };
 
 /// Programs with a window of their own, in plain Dart, by directory, with
@@ -435,9 +440,6 @@ const Map<String, String> flutterLeaks = <String, String>{
   'flutter3d_webgpu':
       'the device is core; `WebgpuFramePresenter` is its one Flutter seam, '
       'as for `flutter3d_webgl`',
-  'flutter3d_samples':
-      'fixtures, and the SDK is declared only for `flutter.assets`, which '
-      '`flutter3d_physics_native` shows needs none',
 };
 
 /// Dev dependencies published after the package that names them, as
@@ -3069,6 +3071,10 @@ const String _ownStateKey =
 /// stays the path it reads. `ProjectToolRun` and `OfferedTool.run` were
 /// given a `ToolCall`.
 const Map<String, String> hookValueParameters = <String, String>{
+  'ValueSignal.listen':
+      'flutter3d_foundation: a value shape, as `ValueListenable` is: the '
+      'listener is handed the one thing that changed, the value, and a '
+      'caller that wants more reads it off the signal it holds',
   'PadDevice.rumble':
       'flutter3d_game: the command itself, as `read` is handed the reading '
       'it writes: a final value class of the two motors\' strengths and a '
@@ -3770,6 +3776,10 @@ const Map<String, String> nameCollisionAllowed = <String, String>{
 /// the whole document over, or text a person typed that `double.tryParse`
 /// would answer null for too.
 const Map<String, String> nullAsErrorAllowed = <String, String>{
+  'KeyCode.fromGlfw':
+      'absent: a key GLFW numbers that the one table does not hold (a media '
+      'key, a key of another layout), which the window drops as a Flutter '
+      'view drops a key nothing is bound to; nothing failed',
   'NavLinkDef.fromEntity': 'absent: the entity is not a `nav_link`, or names no `to`; a level keeps every other entity, and a link it cannot read is one it does not have',
   'HubCache.read': 'absent: the file is not in the cache, which the client then fetches; a file that is there and short fails the hash the client checks',
   'MemoryHubCache.read': 'absent: as HubCache.read',

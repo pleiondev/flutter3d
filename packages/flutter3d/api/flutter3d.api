@@ -53,6 +53,15 @@ final class LayerImages
 extension LinearColorToFlutter on LinearColor
   Color toColor()
 
+extension LogicalPointToFlutter on LogicalPoint
+  Offset toOffset()
+
+extension LogicalRectToFlutter on LogicalRect
+  Rect toRect()
+
+extension LogicalSizeToFlutter on LogicalSize
+  Size toSize()
+
 final class MaterialDecodeContext
   const MaterialDecodeContext({required this.bytes, required this.fileName})
   final String fileName
@@ -145,6 +154,21 @@ final class ModelWardrobe<K>
   void dress(SceneNode visual, K key)
   void forget(SceneNode visual)
   void put(K key, ModelAsset asset)
+
+extension OffsetToLogical on Offset
+  LogicalPoint toLogicalPoint()
+
+extension RectToLogical on Rect
+  LogicalRect toLogicalRect()
+
+extension SizeToLogical on Size
+  LogicalSize toLogicalSize()
+
+extension ValueListenableToSignal<T> on ValueListenable<T>
+  ValueSignal<T> asSignal()
+
+extension ValueSignalToListenable<T> on ValueSignal<T>
+  ValueListenable<T> asListenable()
 
 AssetUriResolver assetUriResolver(String baseAssetPath, {AssetBundle? bundle})
 
@@ -905,7 +929,7 @@ export package:flutter3d_fields/flutter3d_fields.dart show FieldAccess, FieldCoo
   SubsystemDeclaration
   SubsystemRegistry
 
-export package:flutter3d_foundation/flutter3d_foundation.dart show AssetNotFoundException, Capability, CapabilityException, CompiledExpression, CrashContext, CrashReporter, Dimension, DocumentFormatException, EngineLog, Expression, ExpressionBinary, ExpressionBuiltin, ExpressionCall, ExpressionConditional, ExpressionConstant, ExpressionConstruct, ExpressionNegate, ExpressionNot, ExpressionScope, ExpressionSwizzle, ExpressionSyntaxException, ExpressionType, ExpressionVariable, ExpressionVisitor, Flutter3dException, Flutter3dFormatException, FormatDocument, FormatMigration, FormatRefusal, FormatSpec, Issue, IssueSink, LightType, LinearColor, LinearColorVector, LogLevel, LogListener, LogRecord, MaterialParameterException, MaterialParameterSchema, MaterialParameters, ParameterDeclaration, ParameterKey, ParameterType, PluginException, Quantity, Registration, ResourceException, RigidPose, Severity, ShaderCompileException, ShaderDiagnostic, SrgbColor, Unit, UnitFormatException, UnitMismatchException, UnsupportedCapabilityException, Vector3Foundation, Vector4Foundation, WorldOffset, WorldPosition, WorldPositionVector
+export package:flutter3d_foundation/flutter3d_foundation.dart show AssetNotFoundException, Capability, CapabilityException, CompiledExpression, CrashContext, CrashReporter, Dimension, DocumentFormatException, EngineLog, Expression, ExpressionBinary, ExpressionBuiltin, ExpressionCall, ExpressionConditional, ExpressionConstant, ExpressionConstruct, ExpressionNegate, ExpressionNot, ExpressionScope, ExpressionSwizzle, ExpressionSyntaxException, ExpressionType, ExpressionVariable, ExpressionVisitor, Flutter3dException, Flutter3dFormatException, FormatDocument, FormatMigration, FormatRefusal, FormatSpec, Issue, IssueSink, LightType, LinearColor, LinearColorVector, LogLevel, LogListener, LogRecord, LogicalPoint, LogicalRect, LogicalSize, MaterialParameterException, MaterialParameterSchema, MaterialParameters, ParameterDeclaration, ParameterKey, ParameterType, PluginException, Quantity, Registration, ResourceException, RigidPose, SettableSignal, Severity, ShaderCompileException, ShaderDiagnostic, SrgbColor, Unit, UnitFormatException, UnitMismatchException, UnsupportedCapabilityException, ValueSignal, Vector3Foundation, Vector4Foundation, WorldOffset, WorldPosition, WorldPositionVector
   AssetNotFoundException
   Capability
   CapabilityException
@@ -944,6 +968,9 @@ export package:flutter3d_foundation/flutter3d_foundation.dart show AssetNotFound
   LogLevel
   LogListener
   LogRecord
+  LogicalPoint
+  LogicalRect
+  LogicalSize
   MaterialParameterException
   MaterialParameterSchema
   MaterialParameters
@@ -955,6 +982,7 @@ export package:flutter3d_foundation/flutter3d_foundation.dart show AssetNotFound
   Registration
   ResourceException
   RigidPose
+  SettableSignal
   Severity
   ShaderCompileException
   ShaderDiagnostic
@@ -963,6 +991,7 @@ export package:flutter3d_foundation/flutter3d_foundation.dart show AssetNotFound
   UnitFormatException
   UnitMismatchException
   UnsupportedCapabilityException
+  ValueSignal
   Vector3Foundation
   Vector4Foundation
   WorldOffset

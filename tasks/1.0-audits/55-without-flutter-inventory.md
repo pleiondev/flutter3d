@@ -197,3 +197,38 @@ vector_math already exports`, which rules out `Size`, `Rect`, `Offset`,
   usages, as Flutter's physical keys, or GLFW's, as `WindowKey`).
 - **F10.** The release: the plan assumes the breaks land in rc.4 with the
   migration table. After 1.0 they would need a 2.0.
+
+## 8. What branch rc4-k14 did after the approval
+
+Decisions F1–F10 approved on 2026-12-09. Done, a commit each, every touched
+suite green and `tool/structure.dart` holding all 180 rules:
+
+- **S2, F4 and F5.** `LogicalPoint`, `LogicalSize`, `LogicalRect` and
+  `ValueSignal`/`SettableSignal` in `flutter3d_foundation`; the crossings
+  (`toOffset`/`toLogicalPoint`, `toSize`, `toRect`, `asListenable`,
+  `asSignal`) in the shell, which re-exports the five. Additive, no
+  migration entry. `ValueSignal` is an abstract base class (the hook rule),
+  and `listen` stands in `hookValueParameters`.
+- **F9.** `KeyCode` in `flutter3d_sim`, numbered as Flutter's
+  `LogicalKeyboardKey.keyId` so saved `key:<id>` bindings keep their meaning,
+  with the GLFW crossing beside it. `flutter3d_window` binds by it
+  (`WindowInput.keys`, `WindowKeyEvent.code`; new in rc.4, so no published
+  caller changes), and `DesktopInput` writes its defaults in it.
+- **S1, samples.** `flutter3d_samples` declares no SDK and is in
+  `flatDartPackages`.
+
+Left, in the plan's order:
+
+- **S1, strategy.** Blocked by its own dev dependencies: `combined_genres_test`
+  takes the platformer and racing genres, which resolve Flutter until S6.
+- **S3 (F1, F3, F8).** `flutter3d_runtime`, re-exported by `flutter3d_app`.
+  The level loader, hot swap, storage, diagnostics and the XR session each
+  reach Flutter or the shell through at least one file, so they move with
+  the swaps of §4 (13 lines, 23 with F8's gestures and orbit), each
+  through the rc.3→rc.4 table. A new package also takes the README and site
+  package tables, `SUPPORT.md`, the publishing order, the layers and the
+  package counts in prose. F3 (`ModelAsset`, `loadMaterial`, `bindMaterial`
+  to `flutter3d_core`) needs the core's default decoder decided first: the
+  pure decoder is slower than `dart:ui`'s, so the shell keeping the default
+  means a seam, not a re-export.
+- **S4–S8** as §4, after S3; F2 makes `flutter3d_genre_ui` in S6.

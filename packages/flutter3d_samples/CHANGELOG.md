@@ -4,6 +4,10 @@
   Flutter; it was 3.47.0, and the Dart floor is the 3.14.0 that Flutter 3.50
   comes with; it was 3.12.0. A project on an older Flutter moves to 3.50 to
   take this release.
+- **Plain Dart.** The package declares no Flutter SDK, which it held only for
+  its `flutter: assets:` key: a program under `dart run`, a server or a test
+  resolves it with no Flutter, and an application bundles the files as
+  before.
 
 ## 1.0.0-rc.3
 

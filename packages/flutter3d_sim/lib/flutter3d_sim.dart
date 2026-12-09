@@ -73,6 +73,7 @@ export 'src/input/game_action.dart';
 export 'src/input/hand_status.dart';
 export 'src/input/input_state.dart';
 export 'src/input/input_tape.dart';
+export 'src/input/key_code.dart';
 export 'src/input/tunables.dart';
 export 'src/input/xr_input.dart';
 export 'src/input/xr_scene.dart';

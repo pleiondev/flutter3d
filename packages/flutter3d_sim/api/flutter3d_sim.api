@@ -1701,6 +1701,60 @@ final class JumpReach
   final double runSpeed
   int get hashCode
 
+abstract final class KeyCode
+  static String? nameOf(int code)
+  static const Map<String, int> named = … (47 elements, d58aa5b3)
+  static const int altLeft = 0x00200000104
+  static const int altRight = 0x00200000105
+  static const int arrowDown = 0x00100000301
+  static const int arrowLeft = 0x00100000302
+  static const int arrowRight = 0x00100000303
+  static const int arrowUp = 0x00100000304
+  static const int backquote = 0x60
+  static const int backslash = 0x5c
+  static const int backspace = 0x00100000008
+  static const int bracketLeft = 0x5b
+  static const int bracketRight = 0x5d
+  static const int capsLock = 0x00100000104
+  static const int comma = 0x2c
+  static const int controlLeft = 0x00200000100
+  static const int controlRight = 0x00200000101
+  static const int delete = 0x0010000007f
+  static const int end = 0x00100000305
+  static const int enter = 0x0010000000d
+  static const int equal = 0x3d
+  static const int escape = 0x0010000001b
+  static const int f1 = 0x00100000801
+  static const int f10 = 0x0010000080a
+  static const int f11 = 0x0010000080b
+  static const int f12 = 0x0010000080c
+  static const int f2 = 0x00100000802
+  static const int f3 = 0x00100000803
+  static const int f4 = 0x00100000804
+  static const int f5 = 0x00100000805
+  static const int f6 = 0x00100000806
+  static const int f7 = 0x00100000807
+  static const int f8 = 0x00100000808
+  static const int f9 = 0x00100000809
+  static const int home = 0x00100000306
+  static const int insert = 0x00100000407
+  static const int metaLeft = 0x00200000106
+  static const int metaRight = 0x00200000107
+  static const int minus = 0x2d
+  static const int pageDown = 0x00100000307
+  static const int pageUp = 0x00100000308
+  static const int period = 0x2e
+  static const int quoteSingle = 0x27
+  static const int semicolon = 0x3b
+  static const int shiftLeft = 0x00200000102
+  static const int shiftRight = 0x00200000103
+  static const int slash = 0x2f
+  static const int space = 0x20
+  static const int tab = 0x00100000009
+  static int of(String character)
+  static int? fromGlfw(int glfwKey)
+  static int? toGlfw(int code)
+
 abstract base mixin class KeyHolder
   KeyHolder()
   Set<String> get keys

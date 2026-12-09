@@ -4,6 +4,12 @@
   Flutter; it was 3.47.0, and the Dart floor is the 3.14.0 that Flutter 3.50
   comes with; it was 3.12.0. A project on an older Flutter moves to 3.50 to
   take this release.
+- **The crossings to the foundation's new values.** `toLogicalPoint`,
+  `toLogicalSize` and `toLogicalRect` take Flutter's `Offset`, `Size` and
+  `Rect` into `LogicalPoint`, `LogicalSize` and `LogicalRect`, and `toOffset`,
+  `toSize` and `toRect` bring them back; `ValueSignal.asListenable` hands an
+  engine signal to a widget and `ValueListenable.asSignal` the other way. The
+  five types are re-exported.
 
 ## 1.0.0-rc.3
 

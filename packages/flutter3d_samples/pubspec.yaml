@@ -32,11 +32,9 @@ resolution: workspace
 # which travels with them. Everything there is CC0 or public domain.
 environment:
   sdk: ">=3.14.0 <4.0.0"
-  flutter: '>=3.50.0'
 
-# Declared rather than left to pub.dev's detector: Flutter with nothing in
-# reach of its libraries that a browser lacks, so every platform Flutter builds
-# for.
+# Declared rather than left to pub.dev's detector: plain Dart with nothing in
+# reach of its libraries that a browser lacks, so every platform.
 platforms:
   android:
   ios:
@@ -45,15 +43,12 @@ platforms:
   web:
   windows:
 
-dependencies:
-  # For `flutter.assets` below, and for nothing else: there is no Dart here
-  # beyond the two paths in `lib/flutter3d_samples.dart`.
-  flutter:
-    sdk: flutter
-
+# **No dependency at all, the Flutter SDK included.** There is no Dart here
+# beyond the two paths in `lib/flutter3d_samples.dart`, and the `flutter:
+# assets:` key below names no SDK: an application that depends on this
+# package bundles the files, and a test or a command line reads them from
+# disk, as `flutter3d_physics_native`'s web files are.
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
   flutter_lints: ^6.0.0
 
 flutter:

@@ -62,49 +62,19 @@ final class DesktopInput {
   /// it for the menu, the second window and the next level too.
   static ActionMap addDefaultsTo(ActionMap map) {
     map.buttons
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.keyW.keyId),
-        GameAction.moveForward,
-      )
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.keyS.keyId),
-        GameAction.moveBack,
-      )
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.keyA.keyId),
-        GameAction.moveLeft,
-      )
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.keyD.keyId),
-        GameAction.moveRight,
-      )
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.arrowUp.keyId),
-        GameAction.moveForward,
-      )
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.arrowDown.keyId),
-        GameAction.moveBack,
-      )
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.arrowLeft.keyId),
-        GameAction.moveLeft,
-      )
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.arrowRight.keyId),
-        GameAction.moveRight,
-      )
-      ..bind(InputSource.key(LogicalKeyboardKey.space.keyId), GameAction.jump)
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.shiftLeft.keyId),
-        GameAction.sprint,
-      )
-      ..bind(
-        InputSource.key(LogicalKeyboardKey.shiftRight.keyId),
-        GameAction.sprint,
-      )
-      ..bind(InputSource.key(LogicalKeyboardKey.keyE.keyId), GameAction.use)
-      ..bind(InputSource.key(LogicalKeyboardKey.keyF.keyId), GameAction.use);
+      ..bind(InputSource.key(KeyCode.of('W')), GameAction.moveForward)
+      ..bind(InputSource.key(KeyCode.of('S')), GameAction.moveBack)
+      ..bind(InputSource.key(KeyCode.of('A')), GameAction.moveLeft)
+      ..bind(InputSource.key(KeyCode.of('D')), GameAction.moveRight)
+      ..bind(InputSource.key(KeyCode.arrowUp), GameAction.moveForward)
+      ..bind(InputSource.key(KeyCode.arrowDown), GameAction.moveBack)
+      ..bind(InputSource.key(KeyCode.arrowLeft), GameAction.moveLeft)
+      ..bind(InputSource.key(KeyCode.arrowRight), GameAction.moveRight)
+      ..bind(InputSource.key(KeyCode.space), GameAction.jump)
+      ..bind(InputSource.key(KeyCode.shiftLeft), GameAction.sprint)
+      ..bind(InputSource.key(KeyCode.shiftRight), GameAction.sprint)
+      ..bind(InputSource.key(KeyCode.of('E')), GameAction.use)
+      ..bind(InputSource.key(KeyCode.of('F')), GameAction.use);
     // The number row picks whatever the game numbers — weapons in a shooter,
     // blocks in a hotbar — as plain actions a player can move.
     addSlotsTo(map, const <LogicalKeyboardKey>[
