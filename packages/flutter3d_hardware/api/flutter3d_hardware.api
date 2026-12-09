@@ -1715,8 +1715,9 @@ final class TextureType
   String toString()
   final String name
   static TextureType? byName(String name)
-  static const List<TextureType> values = <TextureType>[texture2D, texture2DMultisample, textureCube, textureExternalOES]
+  static const List<TextureType> values = <TextureType>[texture2D, texture2DMultisample, textureCube, textureExternalOES, texture2DArray]
   static const TextureType texture2D = TextureType._('texture2D')
+  static const TextureType texture2DArray = TextureType._('texture2DArray')
   static const TextureType texture2DMultisample = TextureType._('texture2DMultisample')
   static const TextureType textureCube = TextureType._('textureCube')
   static const TextureType textureExternalOES = TextureType._('textureExternalOES')

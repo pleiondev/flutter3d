@@ -476,13 +476,19 @@ goes in, and its replacement, and a structure rule checks the wording.
 ## The Flutter and Dart SDKs
 
 - **The floor** every pubspec declares is Dart `>=3.12.0 <4.0.0` and, where a
-  package names Flutter, `flutter: '>=3.47.0'`. A structure rule keeps every
-  package on the same floor. It was 3.44.0 until 1.0.0-rc.3, when the
-  Impeller backend, which needs flutter_gpu API from 3.47, brought the rest
-  up with it.
+  package names Flutter, `flutter: '>=3.50.0'`: the repository builds on
+  Flutter 3.50. The Dart floor stays below the Dart 3.14 that Flutter 3.50
+  comes with, because raising it moves every package's language version,
+  and `dart format` lays out code differently from language 3.13 on. A
+  structure rule keeps every package, and `doctor`'s `flutterFloor` and
+  `dartFloor`, on the same floor. It was 3.44.0 until 1.0.0-rc.3, when the Impeller backend, which
+  needs flutter_gpu API from 3.47, brought the rest up to 3.47.0; after
+  rc.3 it moved to 3.50.0, whose flutter_gpu has 2D texture arrays and
+  binding sets, so no part of the backend asks the running Flutter whether
+  it has them.
 - **What CI runs** is Flutter 3.50.2 on the stable channel, and Dart 3.13.0
   with no Flutter for the plain Dart packages (the `flat-dart` job). The
-  floor itself, Flutter 3.47.0, has a job of its own (`floor`): analysis and
+  floor itself, Flutter 3.50.0, has a job of its own (`floor`): analysis and
   the plain-Dart suites, through `tool/ci.sh --fast`. The applications, the
   browser suites and the goldens run on 3.50.2 only.
 - **The next Flutter** is watched by a weekly canary

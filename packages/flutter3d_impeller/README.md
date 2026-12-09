@@ -65,10 +65,10 @@ A new game starts from the editor's scaffold, which writes one from a template:
 ## No multiview
 
 Impeller does not list `DeviceFeature.multiview`, and with the flutter_gpu this
-release builds against (Flutter 3.47) it cannot. `TextureType` is `texture2D`,
-`texture2DMultisample`, `textureCube` or `textureExternalOES`, so there is no 2D
-array texture to hold a layer per view; `ColorAttachment.slice` picks one face
-of a cube; `GpuContext.createRenderPipeline` takes two shaders and a vertex
+release builds against (Flutter 3.50) it cannot. 3.50 has a 2D array texture
+(`TextureType.texture2DArray`) that could hold a layer per view, but nothing
+renders into all its layers at once: `ColorAttachment.slice` picks one layer;
+`GpuContext.createRenderPipeline` takes two shaders and a vertex
 layout and no view count; and `impellerc` gives a stage no view index to read.
 A headset's two eyes are drawn a viewport at a time here. Where both eyes
 should share one pass, `xrDevices()` in `flutter3d_app` opens the wgpu device

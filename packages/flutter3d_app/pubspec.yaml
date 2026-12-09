@@ -18,7 +18,7 @@ topics:
 # loading. What they had that only a game needs went to `flutter3d_game`.
 environment:
   sdk: ">=3.12.0 <4.0.0"
-  flutter: '>=3.47.0'
+  flutter: '>=3.50.0'
 
 # The web too: `src/storage/atomic_write.dart` chooses its filesystem half by
 # `if (dart.library.js_interop)`, as `storage.dart` does for the rest, and

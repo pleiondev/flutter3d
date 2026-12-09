@@ -139,8 +139,8 @@ fast_step() {
 
 # A step in a workspace member that `tool/floor_workspace.sh` took out of
 # the workspace, which the floor job does for the packages whose own
-# Flutter floor is above the one it runs (`flutter3d_impeller` and what
-# depends on it, on 3.44), is skipped and says so: nothing in it resolves.
+# Flutter floor is above the one it runs (as `flutter3d_impeller` and what
+# depended on it were on 3.44, before rc.3), is skipped and says so: nothing in it resolves.
 # The script moves such a member's pubspec aside, which is what this reads;
 # everywhere else there is none and this skips nothing.
 in_dir() {

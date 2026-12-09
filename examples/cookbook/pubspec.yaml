@@ -6,7 +6,7 @@ resolution: workspace
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
-  flutter: '>=3.47.0'
+  flutter: '>=3.50.0'
 
 # **Every engine package by path, as a project outside the repository would
 # name them from pub.dev.** No `src/` import anywhere here: the structure

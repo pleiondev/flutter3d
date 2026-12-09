@@ -209,7 +209,7 @@ pipeline:
         floor:
           os: [linux]
           timeout: 90
-          env: { FLUTTER_VERSION: 3.47.0 }
+          env: { FLUTTER_VERSION: 3.50.0 }
           steps: [tool/refchain_ci.sh floor]
         flat-dart:
           os: [linux]

@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the Flutter floor is 3.50.0**, in every package that names
+  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
+  this release.
 - **The runner's `rampLoss` is gone**, with the slope that needed it: the
   controller no longer takes speed off a walk up a ramp. A save no longer
   carries the key.

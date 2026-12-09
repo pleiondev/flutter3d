@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the Flutter floor is 3.50.0**, in every package that names
+  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
+  this release.
 - **A model's instanced node draws in one call.** `ModelAsset.instantiate`
   builds an `InstancedMeshNode` for each surface of a node with
   `ModelNode.instances` (glTF's `EXT_mesh_gpu_instancing`), a copy at each

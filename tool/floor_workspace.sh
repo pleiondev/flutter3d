@@ -3,12 +3,12 @@
 #
 #   tool/floor_workspace.sh            narrow this checkout, and say what went
 #   tool/floor_workspace.sh --dry-run  say what would go, change nothing
-#   tool/floor_workspace.sh --flutter 3.47.0
+#   tool/floor_workspace.sh --flutter 3.50.0
 #                                      as if that Flutter were running
 #   tool/floor_workspace.sh --restore  put the checkout back as it was
 #
-# **Why the floor job needs it.** Every package names Flutter `>=3.47.0`
-# since 1.0.0-rc.3, so on the floor this drops nothing. It stays for the
+# **Why the floor job needs it.** Every package names Flutter `>=3.50.0`
+# since the release after 1.0.0-rc.3, so on the floor this drops nothing. It stays for the
 # day SUPPORT.md's patch exception lets one floor move alone, as
 # `flutter3d_impeller`'s did before rc.3. One `flutter pub get` resolves the
 # whole workspace against one lock file, so on the floor a single member with a higher floor

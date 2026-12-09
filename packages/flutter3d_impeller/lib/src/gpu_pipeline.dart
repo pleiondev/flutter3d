@@ -104,40 +104,6 @@ final class GpuPipeline<T extends Object> {
       );
 }
 
-/// The texture units a draw may use on Impeller's OpenGL ES backend in
-/// Flutter 3.47, the vertex and the fragment stage together.
-///
-/// That backend hands the fragment stage the units after the vertex stage's
-/// and checks the running unit against the per-stage limit, which a driver
-/// may report as sixteen and ANGLE on Direct3D 11 does; a draw past it fails
-/// validation and aborts the render pass, as a skinned mesh did on Windows
-/// (flutter/flutter#189332, fixed in 3.50, which checks the combined limit).
-// TODO(impeller): drop with the Flutter 3.50 floor.
-const int glesTextureUnits = 16;
-
-/// Why a pipeline of [vertex] and [fragment], the stages' kept bindings, is
-/// refused on the OpenGL ES path, or null when it fits in
-/// [glesTextureUnits] or a stage's bindings are not known (an application's
-/// own bundle). [name] is the pipeline's, `vertex+fragment`.
-///
-/// Refused at `createPipeline`, so the draws through it are skipped and the
-/// refusal is told, where the pass would otherwise be aborted with every
-/// other draw in it.
-String? glesTextureUnitProblem(
-  String name,
-  StageBindings? vertex,
-  StageBindings? fragment,
-) {
-  if (vertex == null || fragment == null) return null;
-  final units = vertex.samplers.length + fragment.samplers.length;
-  if (units <= glesTextureUnits) return null;
-  return '$name samples $units textures (${vertex.samplers.length} in the '
-      'vertex stage, ${fragment.samplers.length} in the fragment stage), and '
-      'Impeller\'s OpenGL ES backend on this Flutter allows '
-      '$glesTextureUnits across both: a draw past that aborts its render '
-      'pass (flutter/flutter#189332, fixed in Flutter 3.50)';
-}
-
 /// Whether [error], thrown by flutter_gpu's `draw` or `drawIndexed`, is the
 /// driver refusing the bound pipeline rather than a mistake in the bindings.
 ///

@@ -4029,7 +4029,53 @@ List<Finding> _versionsAgree() {
     }
   }
 
+  found.addAll(_floorAgreesWithDoctor(wantedSdk, flutterFloor));
   return found;
+}
+
+/// The floor the pubspecs agree on is the one `doctor` holds a project to.
+///
+/// **One number, said in three places.** Every pubspec names it, SUPPORT.md
+/// states it (`doctor_test.dart` reads that section against the
+/// constants), and `flutterFloor` and `dartFloor` in flutter3d_build's
+/// `doctor.dart` are what `doctor` and `init` hold a project to. A floor
+/// raised in every pubspec and not in `doctor` passes a project on a Flutter
+/// none of the packages resolves on; read as text, like the pubspecs.
+List<Finding> _floorAgreesWithDoctor(String wantedSdk, String? flutterFloor) {
+  final build = packages['flutter3d_build'];
+  if (build == null) return const <Finding>[];
+  const where = 'flutter3d_build/lib/src/doctor.dart';
+  final doctor = File('${build.path}/lib/src/doctor.dart');
+  if (!doctor.existsSync()) {
+    return const <Finding>[Finding(where, 'is not there')];
+  }
+  final text = doctor.readAsStringSync();
+  String? constant(String name) => RegExp(
+    "^const String ${RegExp.escape(name)} = '([^']+)';",
+    multiLine: true,
+  ).firstMatch(text)?.group(1);
+  final dart = constant('dartFloor');
+  final flutter = constant('flutterFloor');
+  return <Finding>[
+    if (dart == null || flutter == null)
+      const Finding(where, 'names no dartFloor or no flutterFloor to compare')
+    else ...<Finding>[
+      if (wantedSdk != '>=$dart <4.0.0')
+        Finding(
+          where,
+          "says dartFloor = '$dart' where the workspace's pubspec says "
+          '`sdk: $wantedSdk`: `doctor` would hold a project to another '
+          'Dart than every package asks for',
+        ),
+      if (flutterFloor != null && flutterFloor != '>=$flutter')
+        Finding(
+          where,
+          "says flutterFloor = '$flutter' where every package says "
+          '`flutter: $flutterFloor`: `doctor` would hold a project to '
+          'another Flutter than every package asks for',
+        ),
+    ],
+  ];
 }
 
 /// The value of a one-line `key: value` under `environment:` or at the top
@@ -6158,8 +6204,8 @@ String? _frontmatterValue(String text, String key) {
 
 /// The fragment stages that sample and also leave `main` early, as they stood
 /// when the rule below was written. **A list that only shrinks**: each is
-/// rewritten to a single path and drops off it, and all of it goes with the
-/// Flutter 3.50 floor (flutter/flutter#191969, fixed in 3.50).
+/// rewritten to a single path and drops off it. The 3.50 floor did not retire
+/// it: flutter/flutter#191969 only taught impellerc to warn.
 const Set<String> _earlyReturnKnown = <String>{
   'post/bloom_threshold.frag',
   'post/camera_velocity.frag',
@@ -6187,14 +6233,15 @@ const Set<String> _earlyReturnKnown = <String>{
 
 /// A new fragment stage that samples a texture returns once, at the end of `main`.
 ///
-/// **A guard that comes off at the 3.50 floor.** Flutter 3.47 aborts a
-/// fragment stage that samples and leaves `main` early on ANGLE over
-/// Direct3D 11 (flutter/flutter#191969, fixed in 3.50), so a stage written
-/// today takes one path, as `post/eye_dome.frag` and `post/fog_sky.frag` say,
+/// **A guard that stays at the 3.50 floor.** ANGLE over Direct3D 11 aborts a
+/// fragment stage that samples and leaves `main` early. Flutter 3.50 did not
+/// fix that: flutter/flutter#191969 only makes impellerc warn about such a
+/// stage, so the abort is still there on Windows. A stage written today
+/// takes one path, as `post/eye_dome.frag` and `post/fog_sky.frag` say,
 /// with a pixel that has nothing to do taking the same path with a response
 /// of nought. The stages that already return early are in
-/// `_earlyReturnKnown`, which only shrinks; with the 3.50 floor the rule and
-/// the list are removed together.
+/// `_earlyReturnKnown`, which only shrinks; the rule and the list go together
+/// when a Flutter on the floor stops the abort itself.
 ///
 /// Comments do not count: both shaders named above explain the rule in a
 /// sentence that contains the word.
@@ -6226,10 +6273,10 @@ List<Finding> _noEarlyReturnWhereSampling() {
       found.add(
         Finding(
           'flutter3d_shaders/shaders/$name',
-          'samples a texture and returns early from main, which Flutter 3.47 '
-              'aborts on ANGLE over Direct3D 11 (flutter/flutter#191969, '
-              'fixed in 3.50). Take one path to the end, as '
-              'post/eye_dome.frag does',
+          'samples a texture and returns early from main, which ANGLE over '
+              'Direct3D 11 aborts (flutter/flutter#191969: impellerc warns '
+              'from Flutter 3.50, nothing fixes it). Take one path to the '
+              'end, as post/eye_dome.frag does',
         ),
       );
     }

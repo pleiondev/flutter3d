@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
+
 import 'gpu_refusal.dart' show impellerRefusal;
 
 /// Maps the engine's [StorageMode] to its `package:flutter_gpu` equivalent.
@@ -47,6 +48,7 @@ extension TextureTypeToGpu on TextureType {
     TextureType.texture2DMultisample => gpu.TextureType.texture2DMultisample,
     TextureType.textureCube => gpu.TextureType.textureCube,
     TextureType.textureExternalOES => gpu.TextureType.textureExternalOES,
+    TextureType.texture2DArray => gpu.TextureType.texture2DArray,
     _ => throw impellerRefusal(
       'toGpu',
       'flutter_gpu has no texture type for $this',

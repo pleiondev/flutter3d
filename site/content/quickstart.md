@@ -22,8 +22,8 @@ Words that look familiar but mean something specific here are in the [glossary](
 
 | | |
 |---|---|
-| Flutter | 3.47 or newer; CI runs 3.50.2 stable. The shader bundle is compiled for the SDK that builds the app |
-| Dart | 3.12 or newer (comes with the SDK above) |
+| Flutter | 3.50 or newer; CI runs 3.50.2 stable. The shader bundle is compiled for the SDK that builds the app |
+| Dart | 3.12 or newer (Flutter 3.50 comes with 3.14) |
 | Platform | macOS and the browser are supported and exercised. Android is played on a real handset (Impeller Vulkan); iOS runs clean in the simulator on Metal; Windows and Linux go through Impeller and are unverified. [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) has the table |
 | Impeller | Required on a device. Flutter GPU refuses to start on Skia, and the view then draws through the software rasteriser and says so |
 
@@ -285,4 +285,4 @@ tool/ci.sh                                   # shaders, analyze, every test
 (cd packages/flutter3d_physics && dart test) # plain Dart, no Flutter needed
 ```
 
-There are 17661 tests across 66 packages and 17 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 130 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.
+There are 17658 tests across 66 packages and 17 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 130 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.

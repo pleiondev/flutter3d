@@ -237,7 +237,7 @@ const ExternalTool fbx2gltf = … (5ddec689)
 
 const String flutter3dUsage = … (c248c31b)
 
-const String flutterFloor = '3.47.0'
+const String flutterFloor = '3.50.0'
 
 const String flutterTested = '3.50.2'
 

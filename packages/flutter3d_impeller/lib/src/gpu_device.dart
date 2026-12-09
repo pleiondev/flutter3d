@@ -294,7 +294,6 @@ final class GpuRenderBackend extends GraphicsDevice
   /// written against, asked once — see `gpu_upstream.dart`.
   late final FlutterGpuReach _reach = FlutterGpuReach.probe(
     gpu.gpuContext,
-    textureTypes: gpu.TextureType.values.map((gpu.TextureType t) => t.name),
     // Any stage of the engine's: the probe makes two slots on it and binds
     // neither.
     shader: _library['DebugLine']?.backend,
@@ -305,8 +304,9 @@ final class GpuRenderBackend extends GraphicsDevice
   /// has the compute pass of flutter/flutter#193805,
   /// [DeviceFeature.textureArrays] where it has the 2D texture arrays of
   /// flutter/flutter#190036, and [DeviceFeature.bindingSets] where it has
-  /// the binding sets of flutter/flutter#190400. Empty on the supported
-  /// Flutter stable, which has none of them; Flutter 3.50 has the last two.
+  /// the binding sets of flutter/flutter#190400. Flutter 3.50, the floor,
+  /// has the last two, the arrays where the device can make one; no stable
+  /// has the compute pass yet.
   ///
   /// None of these is in [features], and a call gated by one is refused
   /// with words that say this Flutter has it and when it lights up: the
@@ -775,39 +775,13 @@ final class GpuRenderBackend extends GraphicsDevice
       backend: pipeline,
       name: pipeline.name,
     );
-    // The OpenGL ES path, told as `impellerLimits` tells it. A pair past the
-    // units Flutter 3.47's GLES backend allows is left refused before it is
-    // linked: no rebuild changes how many textures it samples.
-    //
-    // **Only on the Flutter that has the bug.** 3.50 checks the combined
-    // limit the driver reports instead (flutter/flutter#189332), and carries
-    // binding sets (flutter/flutter#190400) too, which is how this knows it
-    // is on one: a 17-sampler pair that is refused here would link there.
-    final units =
-        features.has(DeviceFeature.renderToMipLevel) ||
-            upstreamFeatures.contains(DeviceFeature.bindingSets)
-        ? null
-        : glesTextureUnitProblem(pipeline.name, vertex.kept, fragment.kept);
-    if (units != null) {
-      pipelineRefusals.report(
-        handle,
-        PipelineRefusedException(
-          pipeline: pipeline.name,
-          backend: impellerBackendName,
-          reason: PipelineRefusalReason.other,
-          detail: units,
-        ),
-        retry: false,
-      );
-      return handle;
-    }
-    // Linked when it is made, not at its first draw: on Flutter 3.47
-    // flutter_gpu looks pipelines and samplers up on the UI thread while
-    // Impeller's raster thread inserts into the same unlocked maps, which is
-    // a crash when the two meet (flutter/flutter#193722 and #193738, fixed
-    // in 3.50). With `Renderer.warmUp` making and drawing every pipeline and
-    // sampler a scene uses while it loads, the maps have stopped growing
-    // before its frames run.
+    // Linked when it is made, not at its first draw. It began as a fence
+    // for Flutter 3.47, whose flutter_gpu looked pipelines and samplers up
+    // on the UI thread while Impeller's raster thread inserted into the same
+    // unlocked maps (flutter/flutter#193722 and #193738, fixed in 3.50, the
+    // floor); it stays because a pipeline the driver refuses is then
+    // reported while the scene loads, with `Renderer.warmUp` making every
+    // pipeline it uses, and not in the middle of its frames.
     pipeline.linked(handle, pipelineRefusals, deviceLost: isLost);
     return handle;
   }
@@ -1401,12 +1375,11 @@ final class GpuRenderBackend extends GraphicsDevice
       ),
     };
     if (shape != null) {
-      // TODO(impeller): on the supported Flutter stable flutter_gpu's
-      // TextureType is texture2D, texture2DMultisample, textureCube and
-      // textureExternalOES. 2D arrays merged as flutter/flutter#190036
-      // (TextureType.texture2DArray, a layer count) and light up when the
-      // floor carries it; 3D and cube-array textures still wait on upstream
-      // TextureType values for them.
+      // TODO(impeller): flutter_gpu on the floor, 3.50, has
+      // TextureType.texture2DArray with a layer count
+      // (flutter/flutter#190036), which TextureType.texture2DArray maps onto;
+      // 2D arrays light up when this creates one. 3D and cube-array textures
+      // still wait on upstream TextureType values for them.
       features.require(
         shape,
         backend: impellerBackendName,

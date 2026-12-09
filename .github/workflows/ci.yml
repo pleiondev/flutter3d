@@ -247,7 +247,7 @@ jobs:
 
   # **The floor SUPPORT states, which every pubspec declares and the jobs
   # here never ran.** Every other job pins 3.50.2, so a package that reached
-  # for something newer than 3.47 would be green here and broken for a user
+  # for something newer than 3.50.0 would be green here and broken for a user
   # on the oldest Flutter it says it supports. Analysis and the plain-Dart
   # suites, in `fast_suites.yml`, which the weekly beta canary calls too.
   # When this goes red, either the package moves back inside the floor or
@@ -255,7 +255,7 @@ jobs:
   floor:
     uses: ./.github/workflows/fast_suites.yml
     with:
-      flutter-version: '3.47.0'
+      flutter-version: '3.50.0'
       channel: stable
 
   # **A second engine opens the files this one writes, which nothing here had

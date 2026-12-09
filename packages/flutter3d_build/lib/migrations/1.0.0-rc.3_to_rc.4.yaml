@@ -1,0 +1,162 @@
+# How code written against flutter3d 1.0.0-rc.3, as published, moves to the
+# next publication: the open table, whose `to:` moves with the release it
+# ends at. While that release's number is not chosen, `to:` is `unchosen`
+# (the structure rule holds it to `nextPublication` in
+# tool/structure/repository.dart), and the tools call it the release after
+# `from:`.
+#
+# The one source of every migration: `tool/generate_migrations.dart` in
+# flutter3d_build turns it into each package's `lib/fix_data.yaml` (for
+# `dart fix`), into the `flutter3d_lints` migration diagnostics and their
+# quick fixes, and into the table on the site's migration guide; the
+# `migrate` command reads `packages:` and the `import` entries itself.
+#
+# Layout, which `tool/structure/migration.dart` reads without a YAML parser
+# (the generator refuses a file the two readers see differently):
+#
+#   - every entry starts `  - id: <unique-id>` and its keys sit at four
+#     spaces; a long text is a `>-` block under its key;
+#   - `package` is the package that declared `symbol` at the `from` release;
+#   - `symbol` is `Name`, which covers every member of it, or `Name.member`;
+#     a whole library gone is its URI.
+#
+# Kinds, and what each becomes:
+#
+#   rename            `to: NewName` (or `to: Type.newMember`)      dart fix
+#                     (and flutter3d_lints, for a class named in a
+#                     `const` creation, which `dart fix` misses;
+#                     `on:` the type an extension's renamed member
+#                     is on, which the lints match it by)
+#   moved            `to: <library uri>`, optional `name:`        dart fix
+#                     (and `migrate` adds the dependency it needs)
+#   parameters        `changes:` — a list of `rename:`/`to:`,       dart fix
+#                     `remove:`, `add:` with `named`, `required`,
+#                     `value:` (the argument old callers get), and
+#                     `toNamed: <name>` with `index: <n>` for the
+#                     positional argument n that became named (also
+#                     flutter3d_lints, which writes `name: ` before it)
+#   rewrite          `template:` with `{target}` for the receiver, flutter3d_lints
+#                     `{0}`, `{1}`… for a call's arguments,
+#                     `{arguments}` for all of them as written and
+#                     `{typeArguments}` for its type arguments;
+#                     `imports:` the libraries it names. A symbol
+#                     with no member is a top-level function; `on:`
+#                     the type a gone extension's member was on;
+#                     `static: true` for a static that is an
+#                     instance's member now, rewritten only where
+#                     it is named through the class
+#   implementsToWith  a type that became a `base mixin class`:      flutter3d_lints
+#                     `implements X` becomes `with X` on a base class
+#   subclassModifier  a class that became `base` or `final`: `to:`   flutter3d_lints
+#                     the modifier. Under `base`, a project's class
+#                     below it (directly or through its own classes)
+#                     gains `base`, and `implements X` becomes
+#                     `extends X` where nothing else is the
+#                     superclass; under `final`, each clause that
+#                     extends or implements it gets a TODO
+#   regroup         named arguments that moved into an options    flutter3d_lints
+#                     object: `into:` the parameter that takes it,
+#                     `options:` its class, `arguments:` the names
+#                     that move, optional `imports:`
+#   enumToClass       a type that stopped being an enum or sealed:  flutter3d_lints
+#                     a `switch` over it with no wildcard gains
+#                     one that throws, with a TODO
+#   recordToClass     a record that became a class: `fields:` maps  flutter3d_lints
+#                     each old field (`$1`, `name`) to its getter;
+#                     destructuring patterns are left to a person
+#   nullToThrow       a call that answered null and now throws:     flutter3d_lints
+#                     `exception:` the type; a null check right
+#                     beside a call becomes `try … on` with a TODO
+#   argument          a parameter or a field that changed name,     flutter3d_lints
+#                     type or unit: `arguments:` the names, `to:`
+#                     a new name, `template:` the value written,
+#                     with `{value}` for the old one and
+#                     `{components}` for a vector's; `types:` the
+#                     old types it rewrites, `on:` the class's 1.0
+#                     name where it was renamed, `reads:` a map from
+#                     a member of the old type read off the field to
+#                     the new one's (`{x: r}`). A value it cannot
+#                     write once, and a read used as the old type,
+#                     keep the TODO
+#   subscription      a slot (a field or a setter holding one        flutter3d_lints
+#                     handler) that became a method answering a
+#                     `Registration`: `to:` the method. `x.slot =
+#                     handler` becomes `x.to(handler)`; a `null`
+#                     set and a read of the slot keep the TODO
+#   internal          a name public at `from` that is the owning    flutter3d_lints
+#                     package's own now, with nothing to replace it;
+#                     optional `instead:`. One diagnostic per import
+#                     of the package naming every such name the file
+#                     uses, a TODO at each use, one line per package
+#                     in the guide. It names a top-level name or a
+#                     library (with the names it took, `members:`).
+#   manual            `guidance:` — the diagnostic and the TODO     flutter3d_lints
+#                     `migrate` leaves at each use (for a library
+#                     gone whole, at its import and at each use of
+#                     the names `members:` lists). Their count is
+#                     held to a ceiling (`manualCeiling` in
+#                     `tool/structure/migration.dart`): prefer a kind
+#                     above, or allowlist the entry with a reason
+#   none              `reason:` — a break no caller has to act on   the guide only
+#   import            `from:`/`to:` library URIs, for a library     migrate
+#                     that moved; no `symbol`
+#
+# Every entry may add `guidance:` (shown in the guide and the report) and
+# `wave:` (which piece of the 1.0 work added it). What a person reads —
+# `guidance:`, `reason:`, `instead:` — names no wave, plan or review: it
+# lands in their TODOs. A break the structure rule
+# `every break since the last release has its migration` finds with no entry
+# is drafted by `dart run api_snapshot:migration_seed --append` in tool/api.
+# Later work appends entries at the end; nothing here is renumbered.
+#
+# The tables are a chain, each starting where the one before ends. Once the
+# release in `to:` is tagged, this table is closed: the structure rule `a
+# migration table is closed once its release is tagged` holds it to the
+# text at the tag. The next one is started then, by hand, as
+# `<to>_to_<next>.yaml`: this header with `from:` this table's `to:`, `to:
+# unchosen`, its `packages:` constraint at that release, and `entries:`
+# empty. The constraint here moves on by hand to the release this table
+# ends at once its number is chosen, before the tag: code rewritten to that
+# release's API does not compile against 1.0.0-rc.3.
+# `migration_seed` writes into whichever table is open, `migrate` applies
+# every table after the release a project's `pubspec.lock` resolves, and
+# the generator folds them all into each package's one `fix_data.yaml`.
+
+format: 1
+from: 1.0.0-rc.3
+to: unchosen
+# The date `dart fix` shows on every fix generated from this table.
+date: 2026-12-09
+guide: https://flutter3d.pleion.dev/reference/migrating-to-1.0/
+
+# `migrate` moves every dependency on a package of this repository to
+# `constraint`, or to its own line under `versions:` for a package that is
+# not on the engine's number. `renamed:` is old name to new; `removed:` is a
+# name and what to use instead. The structure rule holds `versions:` to the
+# pubspecs.
+packages:
+  constraint: ^1.0.0-rc.3
+  versions:
+  renamed:
+  removed:
+
+entries:
+  - id: build-flutterFloor-3.50
+    package: flutter3d_build
+    symbol: flutterFloor
+    kind: none
+    reason: >-
+      Every package names Flutter >=3.50.0 now, where it named 3.47.0, so
+      `doctor` holds a project to 3.50.0. Code that compared a Flutter with
+      the constant reads the newer number; a project on Flutter 3.47 to 3.49
+      moves to 3.50 or newer to take this release.
+
+  - id: hardware-TextureType-values
+    package: flutter3d_hardware
+    symbol: TextureType.values
+    kind: none
+    reason: >-
+      texture2DArray joins the end of the list, flutter_gpu's own value from
+      Flutter 3.50, and every type before keeps its name. TextureType is an
+      open set, so a switch over it already has a default; code that held a
+      copy of the list adds it.

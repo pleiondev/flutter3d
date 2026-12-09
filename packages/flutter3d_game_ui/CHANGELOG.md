@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the Flutter floor is 3.50.0**, in every package that names
+  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
+  this release.
 - **An effect given up inside a frame is told after it.** Auto quality
   gives an effect up while a frame is drawn, inside layout where a host
   builds, and `PlayerSettings` called the game's `onChanged` there, whose

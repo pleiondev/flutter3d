@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3289 places,
+only in a major version. To get there, and on to this release, the API changed in 3291 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -236,6 +236,16 @@ carried out:
   can write is affected. It is listed so you know it was checked.
 
 <!-- migration-table:start -->
+
+*Generated from `flutter3d_build/lib/migrations/` — 2 entries from 1.0.0-rc.3 to the release after 1.0.0-rc.3, 0 by hand: 2 nothing to do.*
+
+### `flutter3d_build`
+
+- <a id="build-flutterFloor-3.50"></a>**`flutterFloor`** (nothing to do). Every package names Flutter >=3.50.0 now, where it named 3.47.0, so `doctor` holds a project to 3.50.0. Code that compared a Flutter with the constant reads the newer number; a project on Flutter 3.47 to 3.49 moves to 3.50 or newer to take this release.
+
+### `flutter3d_hardware`
+
+- <a id="hardware-TextureType-values"></a>**`TextureType.values`** (nothing to do). texture2DArray joins the end of the list, flutter_gpu's own value from Flutter 3.50, and every type before keeps its name. TextureType is an open set, so a switch over it already has a default; code that held a copy of the list adds it.
 
 *Generated from `flutter3d_build/lib/migrations/` — 58 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 57 nothing to do, 1 by hand.*
 

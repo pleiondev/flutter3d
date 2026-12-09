@@ -16,15 +16,17 @@ resolution: workspace
 # and it is the property a second backend needs: writing one means implementing
 # `flutter3d_hardware`, not understanding the renderer.
 #
-# **Flutter 3.47, the floor of every package since 1.0.0-rc.3.** This backend
+# **Flutter 3.50, the floor of every package after 1.0.0-rc.3.** This backend
 # calls flutter_gpu API that exists only from 3.47 (`drawIndexed`'s instance
 # count, `ShaderLibrary.fromBytes`, `Texture.fromImage`,
-# `maxSamplerAnisotropy`, `copyBufferToTexture`, `VertexLayout`), so 3.44
-# never compiled it, and the rest of the shelf moved up to it rather than
-# keep a floor that never ran the backend a phone draws through.
+# `maxSamplerAnisotropy`, `copyBufferToTexture`, `VertexLayout`), and 3.50
+# adds 2D texture arrays (`TextureType.texture2DArray`) and binding sets,
+# and fixes the GLES texture-unit check this backend used to work around;
+# the whole shelf moved to 3.50 with it, so no package keeps a floor of its
+# own.
 environment:
   sdk: ">=3.12.0 <4.0.0"
-  flutter: '>=3.47.0'
+  flutter: '>=3.50.0'
 
 # Declared rather than left to pub.dev's detector, because the answer is a
 # design fact: Flutter GPU is Metal and Vulkan, so this backend runs on every

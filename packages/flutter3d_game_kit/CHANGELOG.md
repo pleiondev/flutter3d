@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the Flutter floor is 3.50.0**, in every package that names
+  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
+  this release.
 - **`GrassField`: grass over a terrain, streamed round the eye.** Blades
   are scattered where a `GrassGround` lets them grow, by the three rules a
   terrain's layers blend by (the steepest slope, a band of heights, the

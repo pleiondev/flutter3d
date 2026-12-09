@@ -63,9 +63,10 @@ library;
 ///
 /// Only two of these are reachable through this package today.
 /// [texture2DMultisample] is expressed by `sampleCount` on the handle rather
-/// than by this, and [textureExternalOES] has no call site at all — both are
-/// here because the two sets must line up one for one, which is what the test
-/// asserts and what makes the mapping worth trusting.
+/// than by this, [texture2DArray] by `TextureDimension.d2Array`, and
+/// [textureExternalOES] has no call site at all — all three are here because
+/// the two sets must line up one for one, which is what the test asserts and
+/// what makes the mapping worth trusting.
 ///
 /// A class with constants rather than an enum, so a value added in a minor
 /// release does not break a `switch` written against it: [name] is what a
@@ -94,6 +95,12 @@ final class TextureType {
     'textureExternalOES',
   );
 
+  /// Several same-size 2D layers, sampled as a `sampler2DArray`: flutter_gpu's
+  /// value from Flutter 3.50, the floor. Not chosen through this type here: a
+  /// handle's `TextureDimension.d2Array` says it, as `sampleCount` says
+  /// [texture2DMultisample].
+  static const TextureType texture2DArray = TextureType._('texture2DArray');
+
   /// Every value this version names, in declaration order. A later version
   /// appends; nothing is removed or renamed within a major.
   static const List<TextureType> values = <TextureType>[
@@ -101,6 +108,7 @@ final class TextureType {
     texture2DMultisample,
     textureCube,
     textureExternalOES,
+    texture2DArray,
   ];
 
   /// The value called [name], or null for a name this version does not know,

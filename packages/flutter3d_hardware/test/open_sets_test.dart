@@ -195,6 +195,7 @@ void main() {
         'texture2DMultisample',
         'textureCube',
         'textureExternalOES',
+        'texture2DArray',
       ],
       (v) => (v as TextureType).name,
       TextureType.byName,

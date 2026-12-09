@@ -55,7 +55,7 @@ version: 0.1.0+1
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
@@ -94,7 +94,9 @@ String sceneTest(String name) =>
 ///     flutter test
 library;
 
-// Material stays here while Flutter 3.47, which has no material_ui, is supported.
+// package:flutter/material.dart is deprecated for material_ui, which comes
+// from pub.dev and not with the SDK; a new project keeps the SDK's library
+// until it takes that dependency.
 // ignore: deprecated_member_use
 import '${_flutter}material.dart';
 import 'package:flutter3d/flutter3d.dart';
@@ -151,7 +153,9 @@ ${dependencyLine('flutter3d_app')}
 /// and the wheel itself, the sun, and a `Model3D`.
 library;
 
-// Material stays here while Flutter 3.47, which has no material_ui, is supported.
+// package:flutter/material.dart is deprecated for material_ui, which comes
+// from pub.dev and not with the SDK; a new project keeps the SDK's library
+// until it takes that dependency.
 // ignore: deprecated_member_use
 import '${_flutter}material.dart';
 import 'package:flutter3d/flutter3d.dart';
@@ -350,7 +354,9 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart' show KeyboardEvents;
 import 'package:flame/game.dart';
 import 'package:flame_flutter3d/flame_flutter3d.dart';
-// Material stays here while Flutter 3.47, which has no material_ui, is supported.
+// package:flutter/material.dart is deprecated for material_ui, which comes
+// from pub.dev and not with the SDK; a new project keeps the SDK's library
+// until it takes that dependency.
 // ignore: deprecated_member_use
 import '${_flutter}material.dart';
 import '${_flutter}services.dart';

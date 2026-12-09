@@ -8,17 +8,19 @@
 /// 2026-10-26, on no stable before 3.53), 2D texture arrays
 /// (flutter/flutter#190036), binding sets (flutter/flutter#190400) and
 /// uniform slots that cache their reflection index
-/// (flutter/flutter#189820), the last three in Flutter 3.50. None is on the
-/// supported Flutter stable yet, and naming any here would raise the floor
-/// for every app. So the backend asks the running SDK instead: by the enum
-/// value, the context member or the behaviour each one added, never by a
-/// type it cannot import. What it finds is reported as [DeviceFeature]s in
-/// `GpuRenderBackend.upstreamFeatures` and in the words of every refusal;
-/// what the backend drives stays in `GpuRenderBackend.features`, which on
-/// the floor has none of them. When the floor reaches a Flutter that
-/// carries them, texture arrays and binding sets move into `features`
-/// (3.50), and `ComputeEncoder` maps onto the merged `ComputePass` (3.53),
-/// with no HAL change.
+/// (flutter/flutter#189820), the last three in Flutter 3.50. The floor is
+/// 3.50 now, so the last three are in every SDK this package resolves on:
+/// `TextureType.texture2DArray` is named directly, and what is left to ask
+/// is whether the device can make an array (`doesSupportTextureArrays`).
+/// The compute pass is still past the floor, and naming it would raise the
+/// floor for every app, so it is asked by the context member it added,
+/// never by a type this package cannot import. What the probe finds is
+/// reported as [DeviceFeature]s in `GpuRenderBackend.upstreamFeatures` and
+/// in the words of every refusal; what the backend drives stays in
+/// `GpuRenderBackend.features`, which has none of them yet. Texture arrays
+/// and binding sets move into `features` when the backend drives them, and
+/// `ComputeEncoder` maps onto the merged `ComputePass` when the floor
+/// reaches 3.53, with no HAL change.
 library;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
@@ -47,40 +49,39 @@ final class FlutterGpuReach {
     this.cachedSlots = false,
   });
 
-  /// Asks [context], a `gpu.GpuContext`, the names of flutter_gpu's
-  /// `TextureType` values and, where one is handed in, [shader], a
-  /// `gpu.Shader`: a compute pass where the context answers
-  /// `supportsCompute` true, texture arrays where `TextureType` has
-  /// `texture2DArray` and the context answers `doesSupportTextureArrays`
-  /// true, binding sets where the context has `createBindingSet`, and cached
+  /// Asks [context], a `gpu.GpuContext`, and, where one is handed in,
+  /// [shader], a `gpu.Shader`: a compute pass where the context answers
+  /// `supportsCompute` true, texture arrays where it answers
+  /// `doesSupportTextureArrays` true (flutter_gpu has `texture2DArray` on
+  /// every Flutter from the floor, so the device is the whole question),
+  /// binding sets where the context has `createBindingSet`, and cached
   /// slots where the shader hands out the same `UniformSlot` twice for one
-  /// name. A member the SDK does not have is an answer of no, and so is a
-  /// missing [shader].
-  factory FlutterGpuReach.probe(
-    Object context, {
-    required Iterable<String> textureTypes,
-    Object? shader,
-  }) => FlutterGpuReach(
-    // Dynamic on purpose: the floor's GpuContext has none of these members,
-    // so a typed call would not compile there, and a missing one is the
-    // answer.
-    // ignore: avoid_dynamic_calls
-    computePass: _answers(context, (dynamic c) => c.supportsCompute),
-    textureArrays:
-        textureTypes.contains('texture2DArray') &&
+  /// name. A member the object does not have is an answer of no, and so is
+  /// a missing [shader].
+  factory FlutterGpuReach.probe(Object context, {Object? shader}) =>
+      FlutterGpuReach(
+        // Dynamic on purpose: the floor's GpuContext has no `supportsCompute`,
+        // so a typed call would not compile there, and a missing member is the
+        // answer. The others are asked the same way so that a stand-in context
+        // answers them in a test on the VM.
         // ignore: avoid_dynamic_calls
-        _answers(context, (dynamic c) => c.doesSupportTextureArrays),
-    // The tear-off, never the call: making a set needs slots and buffers,
-    // and having the method is the whole question.
-    // ignore: avoid_dynamic_calls
-    bindingSets: _has(context, (dynamic c) => c.createBindingSet),
-    // 3.50 memoizes the slot per name so its cached index survives from one
-    // draw to the next; the floor makes a new slot at every call. Neither
-    // call reaches the native side.
-    cachedSlots: shader != null && _answers(shader, _slotsMemoized),
-  );
+        computePass: _answers(context, (dynamic c) => c.supportsCompute),
+        textureArrays: _answers(
+          context,
+          // ignore: avoid_dynamic_calls
+          (dynamic c) => c.doesSupportTextureArrays,
+        ),
+        // The tear-off, never the call: making a set needs slots and buffers,
+        // and having the method is the whole question.
+        // ignore: avoid_dynamic_calls
+        bindingSets: _has(context, (dynamic c) => c.createBindingSet),
+        // 3.50 memoizes the slot per name so its cached index survives from one
+        // draw to the next; a flutter_gpu before it made a new slot at every
+        // call. Neither call reaches the native side.
+        cachedSlots: shader != null && _answers(shader, _slotsMemoized),
+      );
 
-  /// The floor's answer: nothing past it.
+  /// The answer of a context that has none of them: nothing to drive.
   static const FlutterGpuReach floor = FlutterGpuReach();
 
   /// flutter_gpu here has a compute pass and the context can run one.
@@ -124,12 +125,10 @@ final class FlutterGpuReach {
   /// Why the backend refuses a 2D texture array, as [computeRefusal] does.
   String get textureArraysRefusal => textureArrays
       ? 'this Flutter\'s flutter_gpu has 2D texture arrays '
-            '($flutterGpuTextureArraysPr), and this release is built for the '
-            'supported Flutter stable, which does not; they light up when '
-            'that stable carries $flutterGpuTextureArraysPr'
-      : 'flutter_gpu has no 2D texture array on this Flutter; '
-            '$flutterGpuTextureArraysPr adds it and is not yet on the '
-            'supported Flutter stable, and arrays light up when it is';
+            '($flutterGpuTextureArraysPr) and this device can make one, and '
+            'this backend does not create one yet; they light up when it does'
+      : 'this device\'s flutter_gpu context cannot make a 2D texture array '
+            '(doesSupportTextureArrays is false; $flutterGpuTextureArraysPr)';
 
   @override
   bool operator ==(Object other) =>

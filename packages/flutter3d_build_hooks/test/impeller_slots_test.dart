@@ -73,43 +73,4 @@ void main() {
     expect(text, contains('MaterialParams'));
     expect(text, contains('material_fur'));
   }, timeout: const Timeout(Duration(minutes: 1)));
-
-  test('a texture of the material\'s own that no stage reads fails the '
-      'build, since binding it crashes Metal on Flutter 3.47', () {
-    // Mutation: drop `_checkMetalBindings`, and this bundle builds; the
-    // renderer then binds `material_fur`, which the Metal function dropped,
-    // and flutter/flutter#190040 ends the process on the first frame.
-    final scratch = Directory.systemTemp.createTempSync('f3d_slots_');
-    addTearDown(() => scratch.deleteSync(recursive: true));
-    final MaterialCompilers located;
-    try {
-      located = MaterialCompilers.locate();
-    } on MaterialBuildException catch (error) {
-      markTestSkipped('no impellerc in this SDK: $error');
-      return;
-    }
-    expect(
-      () => compileMaterial(
-        _hair.replaceFirst(
-          'let strands = sample(fur, uv).rgb;',
-          'let strands = vec3(1.0);',
-        ),
-        source: 'acme_sample/hair.f3dmat',
-        engine: loadShaders(),
-        compilers: MaterialCompilers(
-          impellerc: located.impellerc,
-          impellerIncludes: located.impellerIncludes,
-          sdk: located.sdk,
-        ),
-        scratch: scratch,
-      ),
-      throwsA(
-        isA<MaterialBuildException>().having(
-          (MaterialBuildException e) => e.message,
-          'message',
-          allOf(contains('"material_fur"'), contains('#190040')),
-        ),
-      ),
-    );
-  }, timeout: const Timeout(Duration(minutes: 1)));
 }

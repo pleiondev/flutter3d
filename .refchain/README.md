@@ -20,7 +20,7 @@ them, which a job cannot install for itself because it is not root.
 | `windows-native` | windows | the native physics suite under MSVC, the wgpu sidecar and drawing device (the contract suite among it) on WARP | heads of main, 1.0.0, R3 |
 | `gpu` | macos | the Impeller goldens, the conformance harness, the sample plugin on WebGL2, WebGPU and Impeller | heads of main, 1.0.0, R3 |
 | `goldens-modeler`, `goldens-showcase` | linux | the applications' `golden` tag | heads of main, 1.0.0 |
-| `floor` | linux | `tool/ci.sh --fast` on Flutter 3.47.0 | heads of main, 1.0.0 |
+| `floor` | linux | `tool/ci.sh --fast` on Flutter 3.50.0 | heads of main, 1.0.0 |
 | `flat-dart` | linux | `tool/flat_dart_check.sh` with Dart alone | heads of main, 1.0.0 |
 | `builds-web` | linux | every application's web build | heads of main, 1.0.0 |
 | `desktop-linux`, `desktop-windows` | linux, windows | six desktop applications | heads of main, 1.0.0 |

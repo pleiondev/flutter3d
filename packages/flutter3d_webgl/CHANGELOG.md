@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the Flutter floor is 3.50.0**, in every package that names
+  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
+  this release.
 - **An out-of-focus highlight is grained as on Impeller.** The depth of
   field's spiral was turned over against its Bayer turn on this backend's
   bottom-up rows; `dof-hexagon` lands 0.000% from Impeller, from 2.893%.

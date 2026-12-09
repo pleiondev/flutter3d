@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the Flutter floor is 3.50.0**, in every package that names
+  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
+  this release.
 - **The colour vision setting reads by code.** `colorVisionCodes` maps the
   number `settings.json` keeps to a kind (1 protan, 2 deutan, 3 tritan),
   where `colorVisionOf` read `ColorVisionDeficiency.values` by position, so

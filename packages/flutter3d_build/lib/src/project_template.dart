@@ -124,7 +124,7 @@ version: 0.1.0+1
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
@@ -143,7 +143,9 @@ flutter:
   'analysis_options.yaml': analysisOptions,
   'lib/main.dart':
       '''
-// Material stays here while Flutter 3.47, which has no material_ui, is supported.
+// package:flutter/material.dart is deprecated for material_ui, which comes
+// from pub.dev and not with the SDK; a new project keeps the SDK's library
+// until it takes that dependency.
 // ignore: deprecated_member_use
 import '$_flutterMaterial';
 import 'package:flutter3d/flutter3d.dart';

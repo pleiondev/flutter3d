@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the Flutter floor is 3.50.0**, in every package that names
+  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
+  this release.
+- **The 16-texture limit on OpenGL ES is gone with the 3.50 floor.**
+  Flutter 3.50 checks the combined limit the driver reports
+  (flutter/flutter#189332), so `createPipeline` no longer counts the two
+  stages' textures against sixteen; `TextureType.texture2DArray` maps onto
+  flutter_gpu's, and the texture-array probe asks the device alone.
 - **On OpenGL ES a pipeline past sixteen textures is refused, not
   drawn.** Flutter 3.47's GLES backend checks the vertex and fragment
   stages' texture units together against the per-stage limit, and a draw

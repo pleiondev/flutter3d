@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the Flutter floor is 3.50.0**, in every package that names
+  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
+  this release.
 - **`OpenXrRuntime.destroySwapchain` takes an `OpenXrSwapchainRef`**, as
   `swapchainFence` does, so every member of the extendable runtime takes a
   value it can grow.

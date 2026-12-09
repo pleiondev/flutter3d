@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `flutterFloor` is `'3.50.0'`**, the floor every package of
+  the shelf names now; it was `'3.47.0'`. `doctor` reports a Flutter below
+  3.50.0 as too old, and the projects `init` writes ask for `>=3.50.0`.
 - **Breaking: `flutterFloor` is `'3.47.0'`**, the floor every package of the
   shelf names since this release; it was `'3.44.0'`, which the Impeller
   backend never compiled on. `doctor` reports a Flutter below 3.47.0 as too
