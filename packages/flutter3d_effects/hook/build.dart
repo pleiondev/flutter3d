@@ -16,7 +16,12 @@ void main(List<String> arguments) async {
     );
     final List<File> sources;
     try {
-      sources = buildMaterialBundles(package);
+      sources = buildMaterialBundles(
+        package,
+        // Under the application's `.dart_tool/`: its package config, for a
+        // package in the pub cache, which has none above it.
+        application: Directory.fromUri(input.outputDirectory),
+      );
     } on MaterialBuildException catch (error, stackTrace) {
       Error.throwWithStackTrace(BuildError(message: '$error'), stackTrace);
     }

@@ -1,5 +1,15 @@
 ## 1.0.0-rc.4
 
+- **An application that takes this package from pub.dev builds again.**
+  1.0.0-rc.3's build hook looked for `.dart_tool/package_config.json` above
+  the package's own directory, to compile its materials, and in the pub
+  cache there is none, so every `flutter build` and `flutter run` stopped at
+  "Bad state: no .dart_tool/package_config.json above
+  ~/.pub-cache/hosted/pub.dev/flutter3d_effects-1.0.0-rc.3". Installed, the
+  hook now keeps the `assets/*.f3dshaders` the archive carries and writes
+  nothing into the pub cache; only a package without them, a git
+  dependency, is compiled, through the application's package config above
+  the hook's output directory.
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
   with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
   release.
