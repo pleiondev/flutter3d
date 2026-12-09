@@ -278,6 +278,7 @@ final class ViewSettings {
     this.frames = FrameDemand.continuous,
     this.frameRateCap,
     this.lowPowerFrameRateCap,
+    this.pacing,
     this.quality,
     this.placeholder = const SizedBox.expand(),
     this.errorBuilder,
@@ -336,6 +337,20 @@ final class ViewSettings {
   /// changes either.
   final double? lowPowerFrameRateCap;
 
+  /// How far the view's renderer lets the CPU run ahead of the GPU — the
+  /// frames in flight, whether a frame is held while the GPU is behind, the
+  /// pipeline-stall threshold — set on `Renderer.pacing` before each frame
+  /// is drawn; since 1.0.0-rc.4.
+  ///
+  /// **On the view, because the view owns the renderer.** A game that wanted
+  /// two frames in flight on a phone had to reach into
+  /// `Flutter3dEngine.renderer` from `onCreated`, and a later change of mind
+  /// had nowhere to go. Read before every frame, so a rebuild with another
+  /// pacing takes effect on the next one. Null, the default, leaves the
+  /// renderer's own pacing alone, which is how a renderer shared through a
+  /// `Flutter3dScope` keeps what its owner set.
+  final FramePacing? pacing;
+
   /// The controller that picks the quality row of every frame this view
   /// draws, or null, the default, to draw [settings] as they are — since
   /// 1.0.0-rc.3.
@@ -385,6 +400,7 @@ final class ViewSettings {
     FrameDemand? frames,
     double? frameRateCap,
     double? lowPowerFrameRateCap,
+    FramePacing? pacing,
     AdaptiveQuality? quality,
     Widget? placeholder,
     Widget Function(BuildContext context, Flutter3dViewFailure failure)?
@@ -394,6 +410,7 @@ final class ViewSettings {
     bool clearViews = false,
     bool clearFrameRateCap = false,
     bool clearLowPowerFrameRateCap = false,
+    bool clearPacing = false,
     bool clearQuality = false,
     bool clearErrorBuilder = false,
     bool clearOnWarmUpProgress = false,
@@ -407,6 +424,7 @@ final class ViewSettings {
     lowPowerFrameRateCap: clearLowPowerFrameRateCap
         ? null
         : lowPowerFrameRateCap ?? this.lowPowerFrameRateCap,
+    pacing: clearPacing ? null : pacing ?? this.pacing,
     quality: clearQuality ? null : quality ?? this.quality,
     placeholder: placeholder ?? this.placeholder,
     errorBuilder: clearErrorBuilder ? null : errorBuilder ?? this.errorBuilder,
@@ -427,6 +445,7 @@ final class ViewSettings {
           other.frames == frames &&
           other.frameRateCap == frameRateCap &&
           other.lowPowerFrameRateCap == lowPowerFrameRateCap &&
+          other.pacing == pacing &&
           identical(other.quality, quality) &&
           other.placeholder == placeholder &&
           other.warmUp == warmUp;
@@ -440,6 +459,7 @@ final class ViewSettings {
     frames,
     frameRateCap,
     lowPowerFrameRateCap,
+    pacing,
     quality == null ? null : identityHashCode(quality),
     placeholder,
     warmUp,

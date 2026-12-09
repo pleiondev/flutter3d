@@ -8,6 +8,14 @@
   the software rasteriser; rc.3 tried Impeller first. wgpu-native is the
   path the engine stands behind on Windows (SUPPORT.md). Linux keeps
   Impeller, then wgpu, then the software rasteriser.
+- **`ViewSettings.pacing`** sets the view's `Renderer.pacing` before each
+  frame: the frames in flight, whether a frame is held while the GPU is
+  behind, and the pipeline-stall threshold. A phone's game asks for two
+  frames in flight beside its frame-rate cap instead of reaching into
+  `Flutter3dEngine.renderer` from `onCreated`. Null, the default, leaves
+  the renderer's own pacing alone, so a renderer shared through a
+  `Flutter3dScope` keeps what its owner set. `copyWith` takes `pacing`
+  and `clearPacing`, and the settings compare by it.
 
 ## 1.0.0-rc.3
 

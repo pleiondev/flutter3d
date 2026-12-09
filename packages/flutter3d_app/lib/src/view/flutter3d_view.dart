@@ -1713,7 +1713,13 @@ class _Flutter3dViewState extends State<Flutter3dView>
                 view: views?.first ?? engine.view,
                 moreViews: views?.skip(1).toList() ?? const <CameraView>[],
                 settings: () => _frameSettings(eyes),
-                onBeforeDraw: () {},
+                onBeforeDraw: () {
+                  // Every frame rather than once, so a rebuild with another
+                  // pacing reaches the renderer on the next frame.
+                  if (widget.view.pacing case final pacing?) {
+                    engine.renderer.pacing = pacing;
+                  }
+                },
                 onFrameDrawn: (FrameInfo frame) {
                   _drawn = frame.result;
                   if (_warmUpWaiting case (final int w, final int h)) {
