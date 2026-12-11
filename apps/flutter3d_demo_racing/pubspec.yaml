@@ -90,7 +90,7 @@ dependencies:
   # object per simulation step is an allocation and a rebuild sixty times a
   # second, and keeping the renderer's frame rate out of the fixed step is
   # the whole point of `GameSimulation`.
-  flutter_bloc: ^9.1.1
+  flutter_bloc: ^9.1.3
 
   # The game parts other games use too (`tasks/1.0-addons.md`).
   flutter3d_game_ui:

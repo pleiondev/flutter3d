@@ -122,7 +122,7 @@ dependencies:
   # `doc/tooling-plan.md`. Not a plugin: this package speaks the VM service
   # protocol over a plain WebSocket, opened by `flutter3d_editor_play`'s
   # `connectVmService` so the same code reaches a game from a browser.
-  vm_service: ^15.3.0
+  vm_service: ^15.4.0
 
   # State management — see the note in `packages/flutter3d_game/pubspec.yaml`.
   # What goes through it is the screen: which document is open, why one is
@@ -130,7 +130,7 @@ dependencies:
   # camera, the scene and the gizmos the render loop reads every frame; a
   # state object per frame is an allocation and a rebuild sixty times a
   # second, which is the whole reason `EditorCubit` stops where it does.
-  flutter_bloc: ^9.1.1
+  flutter_bloc: ^9.1.3
 
   # **The browser's half of the disk** — see `src/disk/disk_web.dart`. `web`
   # for the anchor a save is downloaded through and the session storage the
@@ -138,7 +138,7 @@ dependencies:
   # project becomes, since a browser asked to download a dozen files at once
   # asks the person whether to allow it, file by file.
   web: ^1.1.0
-  archive: ^4.0.0
+  archive: ^4.7.1
 
   # One GET to a telemetry server (`src/telemetry_fetch.dart`), the same
   # lines on a desktop and in a browser where `dart:io`'s client is absent.
