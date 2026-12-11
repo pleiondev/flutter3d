@@ -38,7 +38,7 @@ dependencies:
   # against, handed to `openSpeakers` as the audio core's scene takes it.
   flutter3d_matter: '>=1.0.0-rc.4 <1.1.0'
   vector_math: ^2.2.0
-  flutter_soloud: ^5.1.2
+  flutter_soloud: ^5.5.2
 
 dev_dependencies:
 
