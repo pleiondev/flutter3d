@@ -70,7 +70,7 @@ dev_dependencies:
 
   # Read and written by `tool/bake_ground.dart`, which lays the ground's
   # covers out into one picture; the application itself never decodes with it.
-  image: ^4.10.1
+  image: ^4.13.1
 
 flutter:
   # The ground baked by `tool/bake_ground.dart`, the photographs the huts,

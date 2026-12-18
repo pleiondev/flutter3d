@@ -56,7 +56,7 @@ dependencies:
 
   # Fetching a platform's JWKS, posting to its token and AGS endpoints, and
   # PUTting xAPI statements to an LRS.
-  http: ^1.2.0
+  http: ^1.7.0
 
 dev_dependencies:
   test: ^1.25.0
