@@ -37,7 +37,7 @@ dependencies:
 
   # The twin's one real source is a REST endpoint, polled in this example's
   # own code; `http` runs the same on a desktop, a phone and the web.
-  http: ^1.4.0
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:
