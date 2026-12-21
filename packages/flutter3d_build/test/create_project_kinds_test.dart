@@ -67,12 +67,16 @@ void main() {
           ], workingDirectory: project.path);
           expect(run.exitCode, 0, reason: '${run.stdout}\n${run.stderr}');
           // The summary line is the reporter's, not the run's: stable prints
-          // "All tests passed!" and beta prints "🎉 1 test passed." (the
-          // canary run of 2026-12-14). The exit code above already says the
-          // widget test passed; this says a test actually ran.
+          // "All tests passed!" and beta prints "🎉 1 test passed." or
+          // "🎉 2 tests passed." (the canary runs of 2026-12-14 and
+          // 2026-12-21). The exit code above already says the widget test
+          // passed; this says a test actually ran.
           expect(
             '${run.stdout}',
-            anyOf(contains('All tests passed'), contains('test passed.')),
+            anyOf(
+              contains('All tests passed'),
+              contains(RegExp(r'\d+ tests? passed\.')),
+            ),
             reason: '${run.stdout}\n${run.stderr}',
           );
         },
