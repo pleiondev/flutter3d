@@ -48,6 +48,10 @@ analyzer:
     - packages/flutter3d_build/test/fixtures/migrate_kinds/**
   errors:
     public_member_api_docs: error
+    # Until the move to `material_ui`: the SDK deprecates
+    # `package:flutter/material.dart` and `cupertino.dart`, and the
+    # applications and widget packages of this tree import them.
+    deprecated_member_use: ignore
 include: package:flutter_lints/flutter.yaml
 
 linter:
