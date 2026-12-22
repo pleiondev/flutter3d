@@ -662,7 +662,7 @@ final class PluginManifest
   final String? description
   final int simulationVersion
   static const Map<String, PluginApiVersion> manifestKeysSince = <String, PluginApiVersion>{}
-  static const Set<String> engineNamespaces = … (70 elements, f9315956)
+  static const Set<String> engineNamespaces = … (71 elements, 7725bfde)
   static const Set<String> reservedAreas = … (75 elements, 5bbae010)
   static const Set<String> reservedKeys = <String>{}
   static const String reservedNamespace = 'f3d'

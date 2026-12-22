@@ -30,7 +30,7 @@ import 'dart:io';
 // Nullable for the stretch before a number is chosen; `tool/bump_version.dart`
 // writes the number in.
 // ignore: unnecessary_nullable_for_final_variable_declarations
-const String? nextPublication = '1.0.0-rc.4';
+const String? nextPublication = null;
 
 /// Lines of the shader ABI a release candidate may drop from the base
 /// recorded at a tag, by that tag, each list with the reason it may.

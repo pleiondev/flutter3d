@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.4, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3305 places,
+only in a major version. To get there, and on to this release, the API changed in 3306 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -236,6 +236,12 @@ carried out:
   can write is affected. It is listed so you know it was checked.
 
 <!-- migration-table:start -->
+
+*Generated from `flutter3d_build/lib/migrations/` — 1 entries from 1.0.0-rc.4 to the release after 1.0.0-rc.4, 0 by hand: 1 nothing to do.*
+
+### `flutter3d_plugin_api`
+
+- <a id="plugin-engine-namespaces-window"></a>**`PluginManifest.engineNamespaces`** (nothing to do). The set holds `flutter3d_window` now: the engine's package of that name was missing from it. A plugin from outside that took the namespace renames its id and the names it registers under it.
 
 *Generated from `flutter3d_build/lib/migrations/` — 16 entries from 1.0.0-rc.3 to 1.0.0-rc.4, 0 by hand: 12 nothing to do, 4 `migrate`, with a TODO.*
 

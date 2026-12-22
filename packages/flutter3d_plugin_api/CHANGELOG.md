@@ -1,3 +1,10 @@
+## Unreleased
+
+- **Breaking: `PluginManifest.engineNamespaces` holds
+  `flutter3d_window`.** The package joined the tree
+  without joining `PluginManifest.engineNamespaces`, so a plugin from
+  outside could have taken its namespace.
+
 ## 1.0.0-rc.4
 
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes

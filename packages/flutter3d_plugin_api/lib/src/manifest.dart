@@ -687,6 +687,7 @@ final class PluginManifest {
     'flutter3d_webgl',
     'flutter3d_webgpu',
     'flutter3d_wgpu',
+    'flutter3d_window',
     'pad_input',
     'pointer_lock',
   };
