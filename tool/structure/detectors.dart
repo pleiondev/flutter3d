@@ -7717,13 +7717,20 @@ List<String> bridgesLastProblems(
     for (final name in graph.keys.toList()..sort())
       if (!isFlameBridge(name))
         for (final need in <String>{
+          // `name` is a key of `graph`: a null here is a bug, not an empty set.
+          // ignore: prefer-null-aware-spread
           ...graph[name]!.runtime,
+          // ignore: prefer-null-aware-spread
           ...graph[name]!.dev,
         }.where(isFlameBridge).toList()..sort())
+          // One element, wrapped to the line.
+          // ignore: no_adjacent_strings_in_list
           '$name depends on $need: nothing of the engine needs a Flame '
               'bridge, so a release of Flame holds no engine package back',
     for (final name in step.keys.toList()..sort())
       if (isFlameBridge(name) && step[name]! <= engineLast)
+        // One element, wrapped to the line.
+        // ignore: no_adjacent_strings_in_list
         '$name is in step ${step[name]! + 1}, and engine packages are still '
             'uploaded in step ${engineLast + 1}: the Flame bridges go up after '
             'every engine package',

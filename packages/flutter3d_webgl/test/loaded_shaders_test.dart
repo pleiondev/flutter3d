@@ -16,8 +16,6 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
-import 'package:flutter3d_hardware/flutter3d_hardware.dart'
-    show DeviceCacheLine, DeviceCaches;
 import 'package:flutter3d_shaders/compile.dart';
 import 'package:flutter3d_webgl/engine_shaders.dart';
 import 'package:flutter3d_webgl/flutter3d_webgl.dart';

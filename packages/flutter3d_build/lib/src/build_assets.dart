@@ -104,10 +104,14 @@ final class AssetBuildReport {
       '| file | bytes | geometry | textures | animation | other |',
       '| --- | ---: | ---: | ---: | ---: | ---: |',
       for (final size in sizes)
+        // One element, wrapped to the line.
+        // ignore: no_adjacent_strings_in_list
         '| ${size.path.split('/').last} | ${size.bytes} | ${size.geometry} | '
             '${size.textures}${size._familySuffix} | ${size.animation} | '
             '${size.other} |',
-      '| all | ${totalBytes} | ${bytesByKind['geometry']} | '
+      // One element, wrapped to the line.
+      // ignore: no_adjacent_strings_in_list
+      '| all | $totalBytes | ${bytesByKind['geometry']} | '
           '${bytesByKind['textures']} | ${bytesByKind['animation']} | '
           '${bytesByKind['other']} |',
     ];

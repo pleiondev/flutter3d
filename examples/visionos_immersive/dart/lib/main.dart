@@ -6,6 +6,10 @@
 //
 // The driver of the frames, not a step: the wall clock turns the cube.
 // ignore_for_file: flutter3d_lints/step_reads_no_clock
+//
+// A headless engine inside a host app has no logger: `print` is what
+// reaches Xcode's console.
+// ignore_for_file: avoid_print
 import 'dart:ffi';
 
 import 'package:flutter3d_core/flutter3d_core.dart';

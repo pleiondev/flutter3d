@@ -1,3 +1,6 @@
+// `print` is what reaches Xcode's console from the headless engine.
+// ignore_for_file: avoid_print
+
 // What crosses between the app's render thread and the Dart scene: the C
 // structures of Sources/Bridging.h, filled by Swift each frame, and the two
 // symbols the app exports to hand them over.

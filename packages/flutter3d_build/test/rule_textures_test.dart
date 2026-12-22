@@ -135,7 +135,7 @@ rules:
       expect(written['totalBytes'], report.totalBytes);
       final families = written['textureBytesByFamily']! as Map<String, Object?>;
       expect(families.keys, unorderedEquals(<String>['astc', 'none']));
-      expect((written['files']! as List<Object?>), hasLength(2));
+      expect(written['files']! as List<Object?>, hasLength(2));
       expect(report.toTable(), contains('astc'));
       expect(report.toTable().split('\n').last, startsWith('| all |'));
     },

@@ -35,11 +35,12 @@
 ///    went up is written by hand, before this runs, under the `<from>` or
 ///    the `<to>` heading.
 ///  - **The constants that say the package's version** move with it, in
-///    every package's `lib/`: each server's `const String <name>McpVersion =
-///    '<from>';` becomes `'<to>'`, and `const String
-///    flutter3dBuildVersionConstraint = '^<from>';`, what `init` writes,
-///    becomes `'^<to>'`. A test holds each to its pubspec, and the rc.4 move
-///    left all seven behind for those tests to find. A schema version
+///    every package's `lib/`: each server's
+///    `const String <name>McpVersion = '<from>';` becomes `'<to>'`, and
+///    `const String flutter3dBuildVersionConstraint = '^<from>';`,
+///    what `init` writes, becomes `'^<to>'`. A test holds each to its pubspec,
+///    and the rc.4 move left all seven behind for those tests to find. A
+///    schema version
 ///    (`…McpSchemaVersion`, `vmSchemaVersion`) is not the package's and stays.
 ///    Each value is part of the published API, so the move still needs its
 ///    Breaking line, its `kind: none` migration entry and the API snapshots
