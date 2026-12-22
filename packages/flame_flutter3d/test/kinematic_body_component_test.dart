@@ -62,7 +62,7 @@ void main() {
 
       // Sideways, where nothing but the recorded motion moves a passenger:
       // a metre and a half over a second, at two steps a frame.
-      lift.add(
+      await lift.add(
         MoveEffect.by(Vector2(1.5, 0.0), EffectController(duration: 1.0)),
       );
       for (var i = 0; i < 40; i++) {

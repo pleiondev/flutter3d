@@ -177,7 +177,7 @@ void main() {
         position: Vector2(4.0, -10.0),
       );
       final engine = SoundEmitterComponent(_engine);
-      jet.add(engine);
+      await jet.add(engine);
       await game.addAll(<Component>[audio, jet]);
       await game.ready();
       game.update(1 / 60);

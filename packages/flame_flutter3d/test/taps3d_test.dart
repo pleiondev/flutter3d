@@ -121,8 +121,8 @@ void main() {
     final crate = _Crate(device, game.scene, Vector2(3.0, -10.0), name: 'a')
       ..elevation = 1.5
       ..size = Vector2(2.0, 2.0)
-      ..anchor = Anchor.center
-      ..add(RectangleHitbox());
+      ..anchor = Anchor.center;
+    await crate.add(RectangleHitbox());
     await game.add(crate);
     await game.ready();
 
@@ -176,8 +176,8 @@ void main() {
     final invader = _Invader(batch)
       ..position = Vector2(0.0, -10.0)
       ..size = Vector2(2.0, 2.0)
-      ..anchor = Anchor.center
-      ..add(RectangleHitbox());
+      ..anchor = Anchor.center;
+    await invader.add(RectangleHitbox());
     final taps = Taps3dComponent();
     await game.addAll(<Component>[invader, taps]);
     await game.ready();

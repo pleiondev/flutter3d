@@ -160,7 +160,7 @@ base class Model3dComponent extends PositionComponent {
     frameModel(asset.localBounds);
     final player = instance.player;
     if (player != null && asset.clips.isNotEmpty) {
-      add(
+      await add(
         _animations = ModelAnimationComponent(
           player,
           start: animation ?? asset.clips.first.name,

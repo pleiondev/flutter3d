@@ -39,7 +39,7 @@ final class JetComponent extends Object3dComponent
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    add(RectangleHitbox());
+    await add(RectangleHitbox());
   }
 
   /// The fuel depot under the jet right now, if there is one.
@@ -191,7 +191,7 @@ final class TargetComponent extends Object3dComponent
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    if (!down) add(_hitbox);
+    if (!down) await add(_hitbox);
   }
 
   /// Turns what is drawn to face [heading] across the river.
@@ -353,7 +353,7 @@ final class BridgeComponent extends Object3dComponent
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    if (!down) add(_hitbox);
+    if (!down) await add(_hitbox);
   }
 
   /// Breaks it. False when it was already down.
@@ -415,7 +415,7 @@ final class ShotComponent extends InstancedObject3dComponent
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    add(RectangleHitbox());
+    await add(RectangleHitbox());
   }
 
   @override
@@ -479,7 +479,7 @@ final class EnemyShotComponent extends Object3dComponent
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    add(RectangleHitbox());
+    await add(RectangleHitbox());
   }
 
   @override

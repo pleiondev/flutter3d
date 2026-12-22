@@ -165,7 +165,7 @@ final class Boat extends Object3dComponent
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    add(RectangleHitbox());
+    await add(RectangleHitbox());
   }
 
   // Step 7: the same distance per second at any frame rate.
@@ -203,6 +203,6 @@ final class Buoy extends Object3dComponent {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    add(CircleHitbox());
+    await add(CircleHitbox());
   }
 }

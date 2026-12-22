@@ -149,7 +149,7 @@ void main() {
       await game.ready();
 
       a.tint = const LinearColor(1.0, 0.2, 0.2);
-      b.add(OpacityEffect.to(0.5, EffectController(duration: 0.1)));
+      await b.add(OpacityEffect.to(0.5, EffectController(duration: 0.1)));
       game.update(0.2);
 
       Vector4 colorOf(InstancedObject3dComponent c) {

@@ -433,7 +433,7 @@ final class RiverGame extends FlameGame
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    camera.viewport.add(RiverHud());
+    await camera.viewport.add(RiverHud());
     await addAll(<Component>[
       sound,
       _engineLoop,

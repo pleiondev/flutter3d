@@ -55,7 +55,7 @@ void main() {
       final scene = Scene();
       final space = _space(scene);
       final rock = _Rock(scene, Vector2(10.5, -3.0));
-      space.add(rock);
+      await space.add(rock);
       await game.add(space);
       await game.ready();
       game.update(1 / 60);
@@ -75,7 +75,7 @@ void main() {
       final scene = Scene();
       final space = _space(scene);
       final rock = _Rock(scene, Vector2(9.7, 0.0));
-      space.add(rock);
+      await space.add(rock);
       await game.add(space);
       await game.ready();
       game.update(1 / 60);
@@ -187,7 +187,7 @@ void main() {
           Vector2(0.5, 1.0),
         ]),
       );
-      space.add(rock);
+      await space.add(rock);
       await game.add(space);
       await game.ready();
       game.update(1 / 60);

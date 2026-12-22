@@ -23,7 +23,8 @@ void main() {
         scene: game.scene,
         plane: BridgePlane.ground(),
         direction: SyncDirection.flameToScene,
-      )..add(trail);
+      );
+      await missile.add(trail);
       await game.add(missile);
       await game.ready();
 
@@ -55,7 +56,8 @@ void main() {
       scene: game.scene,
       plane: BridgePlane.ground(),
       direction: SyncDirection.flameToScene,
-    )..add(trail);
+    );
+    await missile.add(trail);
     await game.add(missile);
     await game.ready();
     for (var i = 0; i < 3; i++) {
@@ -79,7 +81,8 @@ void main() {
       node: SceneNode(),
       scene: game.scene,
       plane: BridgePlane.ground(),
-    )..add(trail);
+    );
+    await missile.add(trail);
     await game.add(missile);
     await game.ready();
 

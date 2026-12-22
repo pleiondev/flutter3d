@@ -36,10 +36,10 @@ void main() {
     FlameGame.new,
     (game) async {
       final scene = Scene();
-      final component = _bridged(scene)
-        ..add(
-          MoveEffect.by(Vector2(10.0, 0.0), EffectController(duration: 1.0)),
-        );
+      final component = _bridged(scene);
+      await component.add(
+        MoveEffect.by(Vector2(10.0, 0.0), EffectController(duration: 1.0)),
+      );
       await game.add(component);
       await game.ready();
 
@@ -295,7 +295,7 @@ void main() {
       final scene = Scene();
       final log = _bridged(scene);
       final frog = _bridged(scene);
-      log.add(frog);
+      await log.add(frog);
       await game.add(log);
       await game.ready();
 
@@ -321,7 +321,7 @@ void main() {
       final parent = _bridged(scene)..scale = Vector2.all(2.0);
       final child = _bridged(scene, position: Vector2(1.0, 0.0))
         ..scale = Vector2.all(1.5);
-      parent.add(child);
+      await parent.add(child);
       await game.add(parent);
       await game.ready();
       game.update(1 / 60);
@@ -346,7 +346,7 @@ void main() {
         engine.RenderMaterial(),
       );
       wreck.visual.add(hull);
-      wreck.add(OpacityEffect.to(0.0, EffectController(duration: 1.0)));
+      await wreck.add(OpacityEffect.to(0.0, EffectController(duration: 1.0)));
       await game.add(wreck);
       await game.ready();
 
@@ -419,18 +419,18 @@ void main() {
         CpuMesh(CuboidShape(size: Vector3.all(1.0)).build()),
         engine.RenderMaterial(),
       );
-      final ship =
-          Object3dComponent(
-            node: hull,
-            scene: scene,
-            plane: BridgePlane.ground(),
-            direction: SyncDirection.flameToScene,
-          )..add(
-            TintEffect(
-              const LinearColor(1.0, 0.0, 0.0),
-              EffectController(duration: 1.0),
-            ),
-          );
+      final ship = Object3dComponent(
+        node: hull,
+        scene: scene,
+        plane: BridgePlane.ground(),
+        direction: SyncDirection.flameToScene,
+      );
+      await ship.add(
+        TintEffect(
+          const LinearColor(1.0, 0.0, 0.0),
+          EffectController(duration: 1.0),
+        ),
+      );
       await game.add(ship);
       await game.ready();
 

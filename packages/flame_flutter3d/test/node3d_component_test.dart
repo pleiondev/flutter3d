@@ -82,13 +82,13 @@ void main() {
 
   test('an alternating controller brings it back where it began', () async {
     final (:game, :device) = await _open();
-    final fighter = _Fighter(device, game.scene)
-      ..add(
-        Move3dEffect.by(
-          Vector3(6.0, 0.0, 0.0),
-          EffectController(duration: 1.0, alternate: true),
-        ),
-      );
+    final fighter = _Fighter(device, game.scene);
+    await fighter.add(
+      Move3dEffect.by(
+        Vector3(6.0, 0.0, 0.0),
+        EffectController(duration: 1.0, alternate: true),
+      ),
+    );
     await game.add(fighter);
     await game.ready();
     for (var i = 0; i < 8; i++) {

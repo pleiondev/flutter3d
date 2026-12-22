@@ -49,7 +49,8 @@ Future<(PositionComponent, GridMover)> _walker(
     wraps: wraps,
     onArrive: onArrive,
   );
-  final body = PositionComponent(position: at)..add(mover);
+  final body = PositionComponent(position: at);
+  await body.add(mover);
   await game.add(body);
   await game.ready();
   return (body, mover);
