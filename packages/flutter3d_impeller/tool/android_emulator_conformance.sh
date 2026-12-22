@@ -94,7 +94,7 @@ trap stop_emulator EXIT
 
 boot() { # GPU mode
   local log
-  log="$(mktemp -t flutter3d_emulator)"
+  log="$(mktemp "${TMPDIR:-/tmp}/flutter3d_emulator.XXXXXX")"
   emulator -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim \
     -no-snapshot -gpu "$1" >"$log" 2>&1 &
   EMULATOR_PID=$!
@@ -126,7 +126,7 @@ for mode in "${MODES[@]}"; do
     STATUS=1
     verdict="did not boot"
   else
-    out="$(mktemp -t flutter3d_android_conformance)"
+    out="$(mktemp "${TMPDIR:-/tmp}/flutter3d_android_conformance.XXXXXX")"
     "$HERE/tool/conformance.sh" --android="$SERIAL" \
       --impeller-backend="$backend" 2>&1 | tee "$out"
     if [[ ${PIPESTATUS[0]} -eq 0 ]]; then

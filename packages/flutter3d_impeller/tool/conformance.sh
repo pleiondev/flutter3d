@@ -123,7 +123,8 @@ TIMEOUT=${FLUTTER3D_CONFORMANCE_TIMEOUT:-600}
 # the application inherits the write end of a pipe, so a surviving app holds the
 # substitution open long after `flutter run` has exited — which looks like a
 # hang and is not.
-LOG="$(mktemp -t flutter3d_conformance)"
+# A template with its X's: BSD `mktemp -t` takes a prefix, GNU refuses one.
+LOG="$(mktemp "${TMPDIR:-/tmp}/flutter3d_conformance.XXXXXX")"
 # `FLUTTER3D_CONFORMANCE_LOG=FILE` keeps the whole run, the device's own log
 # lines among it, for a CI job to keep as an artifact.
 trap 'if [[ -n "${FLUTTER3D_CONFORMANCE_LOG:-}" ]]; then cp "$LOG" "$FLUTTER3D_CONFORMANCE_LOG"; fi; rm -f "$LOG"' EXIT

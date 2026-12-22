@@ -46,7 +46,7 @@ fi
 # A file rather than command substitution, as golden.sh explains: the
 # application inherits the write end of a pipe and a surviving app holds the
 # substitution open long after `flutter run` has exited.
-LOG="$(mktemp -t flutter3d_surface_probe)"
+LOG="$(mktemp "${TMPDIR:-/tmp}/flutter3d_surface_probe.XXXXXX")"
 trap 'rm -f "$LOG"' EXIT
 
 # The build, with no clock on it. `flutter run` below builds again, but
