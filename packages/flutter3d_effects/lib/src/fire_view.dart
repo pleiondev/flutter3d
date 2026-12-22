@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The physics core's fires, drawn: the tongues of each flame, the smoke
 /// over it, the embers it throws, the light it gives, and the bodies it
 /// chars.

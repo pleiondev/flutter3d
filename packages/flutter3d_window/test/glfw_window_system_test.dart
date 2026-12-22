@@ -4,6 +4,9 @@
 ///
 /// macOS only, as GLFW is so far; skipped where the windowing will not
 /// start (no display), saying why.
+// Not a step: the clock bounds how long a test waits for a real window's
+// events.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
 @TestOn('mac-os')
 library;
 
