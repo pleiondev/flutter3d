@@ -46,7 +46,7 @@ dependencies:
   # signing this tool's own client-credentials assertion for AGS. A
   # maintained implementation rather than a hand-rolled JWS parser, which is
   # exactly the kind of code a security bug hides in.
-  dart_jsonwebtoken: ^3.4.1
+  dart_jsonwebtoken: ^3.4.2
 
   # Turning a JWKS entry's bare `n`/`e` into the key type
   # `dart_jsonwebtoken` verifies with (`RSAPublicKey.raw`) — see
@@ -56,7 +56,7 @@ dependencies:
 
   # Fetching a platform's JWKS, posting to its token and AGS endpoints, and
   # PUTting xAPI statements to an LRS.
-  http: ^1.2.0
+  http: ^1.7.0
 
 dev_dependencies:
   test: ^1.25.0
