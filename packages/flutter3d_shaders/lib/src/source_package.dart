@@ -100,7 +100,12 @@ ShaderSet loadShaders({String? from}) {
         !path.endsWith('.vert')) {
       continue;
     }
-    sources[path.substring(shaders.path.length + 1)] = file.readAsStringSync();
+    // **Keys are spelled with `/`, whatever the platform lists.** Windows
+    // lists `lighting\unlit.frag`, the manifest and `#include` say
+    // `lighting/unlit.frag`, and every Windows build that compiled a material
+    // stopped on a file it had just read.
+    final key = path.substring(shaders.path.length + 1).replaceAll(r'\', '/');
+    sources[key] = file.readAsStringSync();
   }
 
   // The same manifest impellerc reads and the WebGL generator reads. One list
