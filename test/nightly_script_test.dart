@@ -95,7 +95,7 @@ void main() {
     expect(night['status'], 'completed');
     expect(night['conclusion'], 'success');
     expect((night['forge']! as Map<String, Object?>)['status'], 'success');
-    expect(badge['message'], 'passing, 1 of 7 nights for rc.3');
+    expect(badge['message'], 'passing, 1 of 7 nights for 1.0.0');
   });
 
   test('either half red is a red night', () async {
@@ -126,7 +126,7 @@ void main() {
     );
     final (nights, badge) = await _settle(state);
     expect((nights.first! as Map<String, Object?>)['status'], 'in_progress');
-    expect(badge['message'], 'passing, 1 of 7 nights for rc.3');
+    expect(badge['message'], 'passing, 1 of 7 nights for 1.0.0');
   });
 
   test('a night whose local half never finished is red', () async {

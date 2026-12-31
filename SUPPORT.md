@@ -71,14 +71,15 @@ What sits behind each level:
   `macos` job resolves, analyses and runs the structure scan, and its `pacing`
   job plays a recorded run through Impeller and fails on a frame over 50 ms;
   that job reports and does not block yet, because no hosted runner has shown
-  it can drive the GPU. The nightly (`.github/workflows/nightly.yml`) runs
-  what a hosted runner cannot on the self-hosted `impeller` runner, one Mac
-  with a GPU and a Galaxy A55 on USB: the Impeller goldens, conformance on
-  Metal, the sample plugin's render checks and pacing on the Mac, then the
-  shooter, the platformer and the racing game on the A55, where a p99 over
-  33.3 ms turns the night red; README's nightly badge counts the green nights
-  in a row against the tag waiting on them (three for rc.2, seven for rc.3)
-  and says "stale" after 48 hours without a run. Last run by hand
+  it can drive the GPU. The night (`tool/nightly.sh`)
+  runs what a hosted runner cannot on one Mac with a GPU: the Impeller
+  goldens, conformance on Metal, the sample plugin's render checks and pacing
+  on the Mac, then, with a Galaxy A55 on USB, the shooter, the platformer and
+  the racing game on it, where a p99 over 33.3 ms turns the night red. The
+  Mac's ledger counts the green nights in a row against the seven 1.0.0 waits
+  for. README's nightly badge is GitHub's half (`nightly.yml`: Impeller on
+  Linux through OpenGL ES), which has no GPU in it and counts no nights; it
+  says "stale" after 48 hours without a run. Last run by hand
   on 2026-10-27 at `d9884be27`, on an Apple-silicon Mac:
   `flutter3d_impeller/tool/conformance.sh` 72 passed, 0 failed, 49
   declined (the 121 checks; the declines are what flutter_gpu does not

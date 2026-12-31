@@ -173,8 +173,10 @@ forge does not:
 - `fast_suites.yml`, as `floor` calls it
 - `tape_parity.yml` on main (not on tags: the forge's stages here run on
   branches)
-- `nightly.yml`: `impeller` (the `gpu` job) and `linux-impeller` (a step of
-  `full-checks`); not the Galaxy A55 pacing, which needs the phone
+- `nightly.yml`: `linux-impeller` (a step of `full-checks`). The `gpu` job
+  here is the half of the night that needs a GPU, which `tool/nightly.sh`
+  starts; the Galaxy A55 pacing is that script's own, since it needs the
+  phone
 
 They stay where they are for now, and these have no forge counterpart yet:
 `canary.yml` and `nightly-badge.yml` (the forge has no schedule),

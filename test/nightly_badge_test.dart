@@ -26,10 +26,13 @@ Map<String, Object?> _run(int hoursAgo, String conclusion) => {
   'updatedAt': _at(hoursAgo),
 };
 
-Future<Map<String, Object?>> _badge(List<Map<String, Object?>> runs) async {
+Future<Map<String, Object?>> _badge(
+  List<Map<String, Object?>> runs, {
+  bool hosted = false,
+}) async {
   final process = await Process.start(
     'bash',
-    <String>['tool/nightly_badge.sh'],
+    <String>['tool/nightly_badge.sh', if (hosted) '--hosted'],
     environment: <String, String>{'NIGHTLY_NOW': '$_now'},
   );
   process.stdin.write(jsonEncode(runs));
@@ -52,22 +55,34 @@ void main() {
     expect(badge['schemaVersion'], 1);
     expect(badge['label'], 'nightly');
     expect(badge['color'], 'brightgreen');
-    // rc.3 waits for seven of these; the badge says how many there are.
-    expect(badge['message'], 'passing, 3 of 7 nights for rc.3');
+    // 1.0.0 waits for seven of these; the badge says how many there are.
+    expect(badge['message'], 'passing, 3 of 7 nights for 1.0.0');
   });
 
-  test('the count is read against rc.3, then stands alone', () async {
-    // rc.2 is published, and went out on its three nights: a badge still
-    // reading the first two against it names a tag nobody waits for.
-    // Mutation: put the rc.2 line back, or compare with `<=`, and one of
-    // these names the wrong tag or a goal already met.
+  test('the count is read against 1.0.0, then stands alone', () async {
+    // Mutation: compare with `<=`, and the seventh night names a goal
+    // already met.
     final nights = [for (var i = 0; i < 9; i++) _run(6 + 24 * i, 'success')];
     Future<Object?> after(int n) async =>
         (await _badge(nights.sublist(0, n)))['message'];
-    expect(await after(1), 'passing, 1 of 7 nights for rc.3');
-    expect(await after(2), 'passing, 2 of 7 nights for rc.3');
-    expect(await after(6), 'passing, 6 of 7 nights for rc.3');
+    expect(await after(1), 'passing, 1 of 7 nights for 1.0.0');
+    expect(await after(2), 'passing, 2 of 7 nights for 1.0.0');
+    expect(await after(6), 'passing, 6 of 7 nights for 1.0.0');
     expect(await after(7), 'passing, 7 nights in a row');
+  });
+
+  test("GitHub's half says it had no GPU, and counts no nights", () async {
+    // Mutation: drop the `$hosted` branch, and nine nights on a machine
+    // with no GPU read as nine nights towards a tag.
+    final nights = [for (var i = 0; i < 9; i++) _run(6 + 24 * i, 'success')];
+    final badge = await _badge(nights, hosted: true);
+    expect(badge['label'], 'nightly, Linux');
+    expect(badge['message'], 'passing, no GPU');
+    expect(badge['color'], 'brightgreen');
+    final red = await _badge([_run(6, 'failure')], hosted: true);
+    expect(red['message'], 'failing');
+    final stale = await _badge([_run(49, 'success')], hosted: true);
+    expect(stale['color'], 'orange');
   });
 
   test('a red night is red whatever came before it', () async {
@@ -97,7 +112,7 @@ void main() {
       _run(25, 'success'),
     ]);
     expect(badge['color'], 'brightgreen');
-    expect(badge['message'], 'passing, 1 of 7 nights for rc.3');
+    expect(badge['message'], 'passing, 1 of 7 nights for 1.0.0');
   });
 
   test('no run at all is said plainly', () async {

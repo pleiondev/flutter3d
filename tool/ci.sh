@@ -12,9 +12,8 @@
 #   * The Impeller half of the golden set. Those 130 scenes render through
 #     flutter_gpu and need a real device, so they run from
 #     packages/flutter3d/tool/golden.sh on a machine with a GPU: every night
-#     in .github/workflows/nightly.yml, on the self-hosted `impeller` runner,
-#     with the conformance harness, the plugin's GPU checks and pacing on the
-#     Galaxy A55 beside them. The software
+#     from tool/nightly.sh on the Mac, with the conformance harness, the
+#     plugin's GPU checks and pacing beside them. The software
 #     half runs here, and cross_backend_test.dart compares the two committed
 #     reference sets with no device at all — which is the question that
 #     actually matters.
