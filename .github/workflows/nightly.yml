@@ -58,7 +58,12 @@ jobs:
       - run: (cd packages/flutter3d_impeller && dart run bin/build_shader_bundle.dart)
       - run: (cd packages/flutter3d/example && ./tool/build_shaders.sh)
 
+      # **The whole log is kept beside the report.** The report has the checks'
+      # lines alone; why a picture came back empty, a stage the driver would
+      # not compile, is said by the engine on lines of its own.
       - name: conformance on impeller, linux
+        env:
+          FLUTTER3D_CONFORMANCE_LOG: ${{ github.workspace }}/build/nightly/conformance-linux-full.log
         run: |
           mkdir -p build/nightly
           set -o pipefail
@@ -69,6 +74,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: nightly-linux-impeller
-          path: build/nightly/conformance-linux.txt
+          path: |
+            build/nightly/conformance-linux.txt
+            build/nightly/conformance-linux-full.log
           retention-days: 90
           if-no-files-found: ignore
