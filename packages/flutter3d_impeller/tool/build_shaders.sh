@@ -265,6 +265,7 @@ echo "spec:      $MANIFEST"
 # The manifest is passed as inline JSON text, not as a path — impellerc's
 # --shader-bundle takes the document itself.
 "$IMPELLERC" \
+  --gles-language-version=300 \
   --shader-bundle="$(cat "$MANIFEST")" \
   --sl="$OUT" \
   "${INCLUDES[@]}"

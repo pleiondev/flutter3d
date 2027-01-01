@@ -677,6 +677,7 @@ ByteData _impeller(
   final ProcessResult result;
   try {
     result = Process.runSync(tools.impellerc, <String>[
+      impellercGlesVersionFlag,
       '--shader-bundle=${jsonEncode(manifest)}',
       '--sl=${out.path}',
       '--include=${shaders.root}',

@@ -95,7 +95,7 @@ in vec4 color;
 // Which vertex this is: `gl_VertexID` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES
@@ -122,7 +122,8 @@ int F3dVertexIndex() { return gl_VertexID; }
 #endif  // VERTEX_INDEX_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -511,7 +512,7 @@ in vec4 color;
 // Which vertex this is: `gl_VertexID` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES
@@ -538,7 +539,8 @@ int F3dVertexIndex() { return gl_VertexID; }
 #endif  // VERTEX_INDEX_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -949,7 +951,7 @@ in vec4 color;
 // Which vertex this is: `gl_VertexID` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES
@@ -976,7 +978,8 @@ int F3dVertexIndex() { return gl_VertexID; }
 #endif  // VERTEX_INDEX_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -1378,7 +1381,7 @@ in vec4 color;
 // Which vertex this is: `gl_VertexID` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES
@@ -1405,7 +1408,8 @@ int F3dVertexIndex() { return gl_VertexID; }
 #endif  // VERTEX_INDEX_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -1697,7 +1701,7 @@ in vec3 position;
 // Which vertex this is: `gl_VertexID` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES
@@ -1724,7 +1728,8 @@ int F3dVertexIndex() { return gl_VertexID; }
 #endif  // VERTEX_INDEX_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -2077,7 +2082,7 @@ in vec3 position;
 // Which vertex this is: `gl_VertexID` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES
@@ -2104,7 +2109,8 @@ int F3dVertexIndex() { return gl_VertexID; }
 #endif  // VERTEX_INDEX_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -2494,7 +2500,7 @@ in vec3 position;
 // Which vertex this is: `gl_VertexID` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES
@@ -2521,7 +2527,8 @@ int F3dVertexIndex() { return gl_VertexID; }
 #endif  // VERTEX_INDEX_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -3879,7 +3886,7 @@ in vec4 color;
 // Which vertex this is: `gl_VertexID` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES
@@ -3906,7 +3913,8 @@ int F3dVertexIndex() { return gl_VertexID; }
 #endif  // VERTEX_INDEX_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -4345,7 +4353,7 @@ in vec4 color;
 // Which vertex this is: `gl_VertexID` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES
@@ -4372,7 +4380,8 @@ int F3dVertexIndex() { return gl_VertexID; }
 #endif  // VERTEX_INDEX_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -5299,7 +5308,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -7973,7 +7983,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -10637,7 +10648,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -13315,7 +13327,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -16550,7 +16563,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -20230,7 +20244,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -23279,7 +23294,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -26859,7 +26875,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -31533,7 +31550,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -36217,7 +36235,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -40892,7 +40911,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -45538,7 +45558,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -49092,7 +49113,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -51777,7 +51799,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -55326,7 +55349,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -58920,7 +58944,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -63591,7 +63616,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -68237,7 +68263,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -71793,7 +71820,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -74476,7 +74504,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -78027,7 +78056,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -81609,7 +81639,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -86281,7 +86312,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -90929,7 +90961,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -94486,7 +94519,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -97171,7 +97205,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -100723,7 +100758,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -104306,7 +104342,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -108979,7 +109016,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -113628,7 +113666,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -119513,7 +119552,8 @@ precision highp samplerCube;
 precision highp float;
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -121051,7 +121091,8 @@ precision highp samplerCube;
 #define CONTRIBUTOR_LIGHTS_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -122204,7 +122245,8 @@ precision highp samplerCube;
 #define CONTRIBUTOR_LIGHTS_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -124335,7 +124377,8 @@ float PixelNoise(vec2 at) {
 #endif  // BLUE_NOISE_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -125308,7 +125351,8 @@ float PixelNoise(vec2 at) {
 #endif  // BLUE_NOISE_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -128739,7 +128783,8 @@ precision highp samplerCube;
 // implicit derivative under, and every texture is read at its own size.
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -129374,7 +129419,8 @@ precision highp samplerCube;
 precision highp float;
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -134530,7 +134576,8 @@ precision highp samplerCube;
 // host baked becomes the one the GPU keeps updating.
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -135552,7 +135599,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -138855,7 +138903,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -142003,7 +142052,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -145837,7 +145887,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -149663,7 +149714,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -153475,7 +153527,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -157289,7 +157342,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -161108,7 +161162,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -164932,7 +164987,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -168806,7 +168862,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -172669,7 +172726,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
@@ -176498,7 +176556,8 @@ vec2 FragCoordFromTop(float rows) {
 #endif  // FRAG_COORD_GLSL_
 
 // --- lib/int_ops.glsl ---
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit

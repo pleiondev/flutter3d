@@ -1,3 +1,8 @@
+## 1.0.0-rc.5
+
+- **A material's Impeller section is built at GLSL ES 3.00**, as the engine's
+  stages are: the two do not link across versions.
+
 ## 1.0.0-rc.4
 
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes

@@ -1,6 +1,15 @@
 /// The languages a stage is compiled to, beside SPIR-V.
 library;
 
+/// **The `impellerc` argument that makes a bundle's OpenGL ES section GLSL
+/// ES 3.00.** Without it the section is ES 1.00, where sampling a named level
+/// in a fragment stage is `GL_EXT_shader_texture_lod`, which Mesa does not
+/// have: 83 of the engine's 144 stages were refused when their pipeline was
+/// built, and drew nothing on Linux. Every bundle Impeller loads is built
+/// with it, materials included, because a 1.00 stage and a 3.00 stage do not
+/// link. An OpenGL ES 2 context compiles none of them.
+const String impellercGlesVersionFlag = '--gles-language-version=300';
+
 /// What a stage's SPIR-V is translated into for a backend: WGSL for
 /// WebGPU, Metal's shading language, HLSL, a GLSL dialect, or nothing — the
 /// SPIR-V itself, for a backend that loads it (Vulkan).

@@ -1102,13 +1102,15 @@ fails on a file that lacks one of those kinds of fact, since a fact the
 file never had cannot be lost. Adding lines is a minor. A base is recorded
 again at each tag; only a major may drop one of its lines.
 
-**Every stage is GLSL ES 1.00 on OpenGL ES.** Impeller's OpenGL ES path
-compiles every engine stage as GLSL ES 1.00, and `flutter3d_impeller`'s
+**Every stage is GLSL ES 3.00 on OpenGL ES.** Impeller's OpenGL ES path
+compiles every engine stage as GLSL ES 3.00, and `flutter3d_impeller`'s
 `gles_language_test` holds that through glslang: it compiles each stage
-with the bundle's own GLES flags and fails on any text the ES 100 check
-refuses. Integer arithmetic and local arrays go through
+with the bundle's own GLES flags and fails on any text glslang refuses or
+that asks for `GL_EXT_shader_texture_lod`. A material's bundle is built at
+the same version, since a 1.00 stage and a 3.00 stage do not link, and an
+OpenGL ES 2 context compiles neither. Integer arithmetic and local arrays go through
 `lib/int_ops.glsl` and `lib/polygon.glsl`, which expand to the original
-text on every other target. GLSL ES 1.00 has no `gl_FragDepth`, so there
+text on every other target. The stages leave `gl_FragDepth` out there, so
 the static-shadow copy would carry colour without depth, and that path
 does not list `DeviceFeature.fragmentDepth`. On a device without it the
 renderer keeps no atlas of static casters: every caster is drawn into each

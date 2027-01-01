@@ -2,7 +2,7 @@
 ///
 ///     flutter test test/gles_vertex_index_test.dart
 ///
-/// **Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00**, which
+/// **Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00**, which
 /// has neither `gl_VertexID` nor `gl_InstanceID`. `impellerc` does not object:
 /// it writes the built-in into a `#version 100` source and the driver refuses
 /// it when the stage is compiled at run time, so a Linux machine (and an
@@ -24,6 +24,7 @@ import 'dart:io';
 
 import 'package:flutter3d_impeller/src/gpu_vertex_index.dart';
 import 'package:flutter3d_impeller/src/shader_bundle_build.dart';
+import 'package:flutter3d_shaders/compile.dart' show impellercGlesVersionFlag;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -40,6 +41,7 @@ void main() {
     addTearDown(() => scratch.deleteSync(recursive: true));
     final result = Process.runSync(compiler, <String>[
       target,
+      impellercGlesVersionFlag,
       '--input=$shaders/$file',
       '--sl=${scratch.path}/$name.glsl',
       '--spirv=${scratch.path}/$name.spv',

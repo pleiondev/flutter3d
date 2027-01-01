@@ -23,6 +23,11 @@ void main() {
       // and actually produced real bytes, not something that shrank to
       // nothing.
       expect(bundle.lengthSync(), greaterThan(1000));
+      // Mutation: drop `impellercGlesVersionFlag` from `buildShaderBundle`,
+      // and the OpenGL ES section is 1.00, which Mesa refuses.
+      final texts = String.fromCharCodes(bundle.readAsBytesSync());
+      expect(texts, contains('#version 300 es'));
+      expect(texts, isNot(contains('GL_EXT_shader_texture_lod')));
 
       expect(
         dependencies.map((uri) => uri.toFilePath()),

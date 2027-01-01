@@ -715,8 +715,8 @@ final class DeviceFeature extends Capability {
   /// (`gl_FragDepth`, `@builtin(frag_depth)`, a Dart stage's
   /// `FragmentContext.fragDepth`) in place of the depth the rasteriser
   /// interpolated. Metal, Vulkan, desktop GL, WebGL2, WebGPU and the
-  /// software rasteriser all can; GLSL ES 1.00 cannot, so Impeller's OpenGL
-  /// ES path, which compiles every stage as ES 1.00, does not list it.
+  /// software rasteriser all can; Impeller's OpenGL ES path does not list
+  /// it, its stages leaving the write out.
   ///
   /// **A shader-language feature, as [shaderF16]: no call is gated by it.**
   /// It tells the renderer which of two ways to draw a thing it can draw

@@ -1,4 +1,5 @@
-// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts. The
+// bundle is ES 3.00 since 1.0.0-rc.5; the spellings stay until tried without.
 //
 // Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
 // GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit

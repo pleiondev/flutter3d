@@ -58,6 +58,7 @@ void main() {
       ..parent.createSync(recursive: true)
       ..writeAsStringSync('''
 #!/usr/bin/env bash
+printf '%s\\n' "\$@" > "\$(dirname "\$0")/arguments.txt"
 for arg in "\$@"; do
   case "\$arg" in
     --shader-bundle=*) printf '%s' "\${arg#--shader-bundle=}" > "\$(dirname "\$0")/manifest.json" ;;
@@ -197,6 +198,12 @@ done
     final report = build(compute: true, flutterRoot: flutter, wgsl: _stubWgsl);
     expect(report.computeStages.toSet(), computeShaders.toSet());
     expect(log.text, contains('${computeShaders.length} compute stages'));
+    // Mutation: drop the flag from `shader_build.dart`, and the project's own
+    // bundle is ES 1.00, which Mesa refuses where a stage names a level.
+    expect(
+      File('${project.path}/sdk/arguments.txt').readAsLinesSync(),
+      contains(impellercGlesVersionFlag),
+    );
 
     final manifest = asked();
     for (final name in computeShaders) {

@@ -1,3 +1,8 @@
+## 1.0.0-rc.5
+
+- **`flutter3d shaders` builds the Impeller section at GLSL ES 3.00**; build
+  a bundle compiled by an earlier version again.
+
 ## 1.0.0-rc.4
 
 - **The hook compiles the engine's compute stages for Impeller, with

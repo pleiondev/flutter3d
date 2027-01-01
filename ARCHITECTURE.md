@@ -78,15 +78,17 @@ registered there. The dungeon ran under Xvfb, loaded its level and kept
 running. On that run Impeller would not start: the Linux embedder keeps
 Flutter GPU off unless the engine is given `--enable-flutter-gpu`, so
 `openDevice()` moved on to the next backend. With the switch on, Impeller's
-GLES backend compiles our shaders as GLSL ES 1.00 and refuses the ones that
-read `gl_VertexID`. That was on Mesa's software rasteriser (llvmpipe), and a
+GLES backend then compiled our shaders as GLSL ES 1.00 and refused the ones
+that read `gl_VertexID`. That was on Mesa's software rasteriser (llvmpipe), and a
 real GPU may behave otherwise. A Linux build that draws through Impeller
 needs that switch set by the runner. Since 1.0.0-rc.1 no stage reads a
 built-in index on that target: `lib/vertex_index.glsl` and
 `lib/instance_index.glsl` make it an attribute under
 `IMPELLER_TARGET_OPENGLES`, which the Impeller backend feeds from a buffer of
 0, 1, 2 … in a slot after the pipeline's own, and `tool/ci.sh` runs the
-conformance harness through Impeller under Xvfb on Linux.
+conformance harness through Impeller under Xvfb on Linux. Since 1.0.0-rc.5
+the bundle's OpenGL ES section is GLSL ES 3.00, because Mesa refused the
+1.00 text of every stage that samples a named level.
 
 Android has been played on a real handset — the platformer on a Galaxy A55,
 where Impeller picked Vulkan by itself, rendered clean, and the on-screen
@@ -3729,7 +3731,7 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **17793 tests** across 66 packages and 17 applications |
+| Unit tests | **17794 tests** across 66 packages and 17 applications |
 | Structure rules | 182, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 

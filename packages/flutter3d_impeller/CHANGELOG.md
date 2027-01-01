@@ -1,3 +1,12 @@
+## 1.0.0-rc.5
+
+- **The OpenGL ES section is GLSL ES 3.00.** Built at 1.00, 83 of the 144
+  stages asked for `GL_EXT_shader_texture_lod`, which Mesa does not have:
+  on Linux the lit surfaces, the composite and most post stages were refused
+  and drew nothing. A device with OpenGL ES 2 alone now compiles no stage. A
+  bundle compiled by an earlier version does not link against these; build it
+  again.
+
 ## 1.0.0-rc.4
 
 - **visionOS, as an iPad app: Best effort.** The bundle this package builds

@@ -1,3 +1,8 @@
+## 1.0.0-rc.5
+
+- **`impellercGlesVersionFlag`**, the argument every bundle for Impeller
+  is built with, so its OpenGL ES section is GLSL ES 3.00.
+
 ## 1.0.0-rc.4
 
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes

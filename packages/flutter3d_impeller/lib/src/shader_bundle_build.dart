@@ -12,7 +12,8 @@ import 'dart:io';
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show BackendId, ShaderCompileException, ShaderDiagnostic;
-import 'package:flutter3d_shaders/compile.dart' show engineRevisionAt;
+import 'package:flutter3d_shaders/compile.dart'
+    show engineRevisionAt, impellercGlesVersionFlag;
 import 'package:flutter3d_shaders/kernel.dart'
     show ComputeKernel, engineKernels;
 import 'package:meta/meta.dart';
@@ -120,6 +121,7 @@ Future<List<Uri>> buildShaderBundle({
         )
       : drawing;
   final result = await Process.run(impellerc.path, <String>[
+    impellercGlesVersionFlag,
     '--shader-bundle=$manifestText',
     '--sl=${compiled.path}',
     '--include=${shadersRoot.path}/shaders',

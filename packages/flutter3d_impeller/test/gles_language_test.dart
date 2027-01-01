@@ -1,30 +1,27 @@
-/// Every stage in the bundle is GLSL ES 1.00 where Impeller draws through
-/// OpenGL ES.
+/// Every stage in the bundle is GLSL ES 3.00 where Impeller draws through
+/// OpenGL ES, and asks for no extension to name a level.
 ///
 ///     flutter test test/gles_language_test.dart
 ///
-/// **Impeller's OpenGL ES backend compiles the bundle's `#version 100`
-/// text**, and `impellerc` writes it without asking whether GLSL ES 1.00 has
-/// what the stage uses. Integer `clamp`, `min`, `max` and `abs`, `%`, the bit
-/// operators and array constructors are all GLSL ES 3.00, and SPIRV-Cross
-/// writes an array constructor for the zero every local array starts from.
-/// The driver refused each such stage when the pipeline was built: on the
-/// emulator's swangle the morph and probe stages drew nothing, and a phone on
-/// the OpenGL ES path refuses the same text.
+/// **Impeller's OpenGL ES backend compiles the bundle's own text**, and what
+/// `impellerc` writes by default is GLSL ES 1.00, where sampling a named level
+/// in a fragment stage is `GL_EXT_shader_texture_lod`. Mesa does not have it,
+/// so on Linux every stage that names a level, the lit surfaces and the
+/// composite among them, was refused when its pipeline was built and drew
+/// nothing. The bundle is built at 3.00 (`impellercGlesVersionFlag`).
 ///
 /// This compiles every stage the manifest names the way the bundle compiles
 /// its OpenGL ES entry (`--opengl-es` with `IMPELLER_TARGET_OPENGLES`
 /// defined; `--runtime-stage-gles` is near it and not the same text) with the
-/// SDK's own `impellerc`, and hands each text to glslang as GLSL ES 1.00. A
-/// second test compiles a few stages of every kind as a bundle and holds its
-/// OpenGL ES texts to the ones compiled here, so what passes is what the
-/// device is handed; the whole manifest as a bundle takes minutes, the few a
-/// second or two. glslang is one of the tools `tool/ci.sh` needs; without it
-/// this fails rather than skips.
+/// SDK's own `impellerc`, and hands each text to glslang. A second test
+/// compiles a few stages of every kind as a bundle and holds its OpenGL ES
+/// texts to the ones compiled here, so what passes is what the device is
+/// handed; the whole manifest as a bundle takes minutes, the few a second or
+/// two. glslang is one of the tools `tool/ci.sh` needs; without it this fails
+/// rather than skips.
 ///
-/// Mutation: write `clamp(int(t), lo, hi)` back as the OpenGL ES spelling of
-/// `F3D_CLAMP_TRUNC` in `flutter3d_shaders`' `lib/int_ops.glsl`, or take the
-/// `#ifdef` out of `post/ssao_blur.frag`.
+/// Mutation: drop `impellercGlesVersionFlag` from the arguments of either
+/// compile here, or from `tool/build_shaders.sh`.
 library;
 
 import 'dart:convert';
@@ -32,6 +29,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter3d_impeller/src/shader_bundle_build.dart';
+import 'package:flutter3d_shaders/compile.dart' show impellercGlesVersionFlag;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Stages of every kind the bundle check compiles: a vertex stage that
@@ -45,11 +43,6 @@ const List<String> _bundleSample = <String>[
   'ShadowCopy',
 ];
 
-/// The one extension in the text glslang has no table for. Impeller writes
-/// it for a stage with more than one output and the drivers it runs on name
-/// it; glslang refuses the line and would never reach the rest.
-const String _drawBuffers = '#extension GL_EXT_draw_buffers : require';
-
 void main() {
   final shaders = Directory('../flutter3d_shaders/shaders').absolute.path;
   final manifestText = File('$shaders/flutter3d.shaderbundle.json')
@@ -60,7 +53,7 @@ void main() {
 
   late Directory scratch;
   setUpAll(() {
-    scratch = Directory.systemTemp.createTempSync('f3d_gles100_');
+    scratch = Directory.systemTemp.createTempSync('f3d_gles300_');
   });
   tearDownAll(() => scratch.deleteSync(recursive: true));
 
@@ -94,6 +87,7 @@ void main() {
       final out = '${scratch.path}/${stage.key}.gles';
       final result = await Process.run(compiler, <String>[
         '--opengl-es',
+        impellercGlesVersionFlag,
         '--define=IMPELLER_TARGET_OPENGLES',
         '--input=$shaders/$file',
         '--sl=$out',
@@ -110,7 +104,7 @@ void main() {
     };
   }();
 
-  test('every stage compiles as GLSL ES 1.00', () async {
+  test('every stage compiles as GLSL ES 3.00', () async {
     final glslang = Process.runSync('glslangValidator', <String>['--version']);
     expect(
       glslang.exitCode,
@@ -123,14 +117,14 @@ void main() {
       final entry = manifest[stage.key]! as Map<String, Object?>;
       final kind = entry['type'] == 'vertex' ? 'vert' : 'frag';
       final text = stage.value;
-      expect(text, startsWith('#version 100'), reason: stage.key);
+      expect(text, startsWith('#version 300 es'), reason: stage.key);
+      expect(
+        text,
+        isNot(contains('GL_EXT_shader_texture_lod')),
+        reason: stage.key,
+      );
       final file = File('${scratch.path}/${stage.key}.$kind')
-        ..writeAsStringSync(
-          const LineSplitter()
-              .convert(text)
-              .where((line) => line.trim() != _drawBuffers)
-              .join('\n'),
-        );
+        ..writeAsStringSync(text);
       final result = await Process.run('glslangValidator', <String>[
         '-S',
         kind,
@@ -153,6 +147,7 @@ void main() {
       for (final name in _bundleSample) name: manifest[name],
     });
     final result = await Process.run(compiler, <String>[
+      impellercGlesVersionFlag,
       '--shader-bundle=$sample',
       '--sl=$out',
       '--include=$shaders',
@@ -160,10 +155,10 @@ void main() {
     ], workingDirectory: Directory(shaders).parent.path);
     expect(result.exitCode, 0, reason: '${result.stderr}');
     // A flatbuffer keeps a byte vector as its length and then its bytes, so
-    // each `#version 100` text is read whole from the four bytes before it.
+    // each `#version 300 es` text is read whole from the four bytes before it.
     final bytes = File(out).readAsBytesSync();
     final data = ByteData.sublistView(bytes);
-    final marker = ascii.encode('#version 100');
+    final marker = ascii.encode('#version 300 es');
     final inBundle = <String>[];
     for (var i = 4; i + marker.length <= bytes.length; i++) {
       var match = true;
@@ -180,5 +175,13 @@ void main() {
     expect(inBundle.toSet(), <String>{
       for (final name in _bundleSample) texts[name]!,
     });
+  });
+
+  // The shell script cannot read the constant, so it is held to it.
+  test('tool/build_shaders.sh builds at the same version', () {
+    expect(
+      File('tool/build_shaders.sh').readAsStringSync(),
+      contains(impellercGlesVersionFlag),
+    );
   });
 }

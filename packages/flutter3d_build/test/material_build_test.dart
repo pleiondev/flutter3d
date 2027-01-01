@@ -205,6 +205,9 @@ done
         'fragment',
       );
       expect(arguments, contains('--include=${engine.root}'));
+      // Mutation: drop the flag from `compileMaterial`, and a material is ES
+      // 1.00 where the engine's stages are 3.00; the two do not link.
+      expect(arguments, contains(impellercGlesVersionFlag));
     });
 
     test('every source and every engine header is a dependency', () {

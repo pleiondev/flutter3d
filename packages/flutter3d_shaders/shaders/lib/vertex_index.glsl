@@ -1,7 +1,7 @@
 // Which vertex this is: `gl_VertexIndex` where the target has it, an
 // attribute where it does not.
 //
-// Impeller's OpenGL ES backend compiles the bundle as GLSL ES 1.00, which has
+// Impeller's OpenGL ES backend compiled the bundle as GLSL ES 1.00, which has
 // no vertex or instance index. `impellerc` writes the built-in into the
 // `#version 100` source anyway, the driver refuses the stage at run time, and
 // a Linux machine or an Android phone without Vulkan draws nothing. GLSL ES

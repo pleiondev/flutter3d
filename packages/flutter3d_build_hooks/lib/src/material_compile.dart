@@ -487,6 +487,7 @@ ByteData _impeller(
   final ProcessResult result;
   try {
     result = Process.runSync(compilers.impellerc, <String>[
+      impellercGlesVersionFlag,
       '--shader-bundle=${jsonEncode(<String, Object>{
         for (final stage in stages) stage.name: <String, String>{'type': stage.fragment ? 'fragment' : 'vertex', 'file': generated[stage.name]!.path},
       })}',

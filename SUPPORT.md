@@ -126,15 +126,19 @@ What sits behind each level:
   Impeller and its selected shaders are 7.3 MB (2026-10-27; the quickstart
   has the bytes). The platformer has been
   played on a Galaxy A55, where Impeller chose Vulkan by itself. Impeller's
-  OpenGL ES fallback has not run on a real device; on OpenGL ES 2 mipmaps and
-  wireframe are missing, and the device says so through `features`.
+  OpenGL ES fallback has not run on a real device. **It needs OpenGL ES 3**
+  (since 1.0.0-rc.5): on a device with ES 2 alone no stage compiles and
+  Impeller draws nothing. Wireframe is missing there, and the device says so
+  through `features`.
   On an emulator's software GPUs both backends pass every conformance check
   they are asked (2026-10-27, `doc/parity/android-emulator.md`): OpenGL ES
   through ANGLE on SwiftShader 64 passed, 0 failed, 58 declined, and Vulkan
-  on SwiftShader 70 passed, 0 failed, 52 declined. Impeller's OpenGL ES path
-  compiles every engine stage as GLSL ES 1.00 (held by
-  `flutter3d_impeller`'s `gles_language_test` through glslang). That
-  language has no `gl_FragDepth`, so the path does not list
+  on SwiftShader 70 passed, 0 failed, 52 declined. Those runs were of
+  stages in GLSL ES 1.00; since 1.0.0-rc.5 Impeller's OpenGL ES path
+  compiles every engine stage as GLSL ES 3.00 (held by
+  `flutter3d_impeller`'s `gles_language_test` through glslang), and no
+  conformance run of those is recorded yet. The stages leave the
+  `gl_FragDepth` write out there, so the path does not list
   `DeviceFeature.fragmentDepth`, and the renderer draws every caster into
   each redrawn shadow tile there instead of copying a static atlas. The same
   path has no primitive strips, picks without a depth, and refuses `r8g8`

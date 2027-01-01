@@ -1,8 +1,9 @@
 /// The vertex and instance index as attributes, for the one target that has
 /// no built-in for either: Impeller's OpenGL ES backend.
 ///
-/// **Why.** That backend compiles the bundle as GLSL ES 1.00, which has no
-/// `gl_VertexID` and no `gl_InstanceID`, and a stage that reads one is refused
+/// **Why.** That backend compiled the bundle as GLSL ES 1.00, which has no
+/// `gl_VertexID` and no `gl_InstanceID` (3.00 has the first; the attributes
+/// stay until the built-ins are tried), and a stage that reads one is refused
 /// by the driver when it is compiled at run time — so Linux, and an Android
 /// phone without Vulkan, drew nothing. `flutter3d_shaders`'
 /// `lib/vertex_index.glsl` declares [glesVertexIndexAttribute] and

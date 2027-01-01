@@ -132,6 +132,8 @@ List<StageMismatch> checkStageAgreement({required StageInterface vertex, require
 
 GlslBindingCount countGlslBindings(String glsl, {Set<String> defines = const <String>{}})
 
+const String impellercGlesVersionFlag = '--gles-language-version=300'
+
 String? pairedFragmentStage(String vertex, Set<String> fragments)
 
 void requireBundleAgreement({required Map<String, String> vertex, required Map<String, String> fragment})
@@ -427,6 +429,8 @@ String engineRevisionAt(String sdkRoot)
 const int fragmentGroup = 1
 
 const String glslangExecutable = 'glslangValidator'
+
+const String impellercGlesVersionFlag = '--gles-language-version=300'
 
 ShaderSet loadShaders({String? from})
 

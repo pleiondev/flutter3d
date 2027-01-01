@@ -180,9 +180,9 @@ DeviceFeatures impellerFeatures({
     // the OpenGL ES path 24 fixed bits, where it would gain nothing.
     if (context.defaultDepthStencilFormat == gpu.PixelFormat.d32FloatS8UInt)
       DeviceFeature.reversedDepth,
-    // Since 1.0.0-rc.3: Metal and Vulkan write `gl_FragDepth`. The OpenGL ES
-    // path compiles every stage as GLSL ES 1.00, which has no
-    // `gl_FragDepth`, and `shadow_copy.frag` leaves it out there; the
+    // Since 1.0.0-rc.3: Metal and Vulkan write `gl_FragDepth`. On the OpenGL
+    // ES path `shadow_copy.frag` leaves it out, as it had to while the
+    // bundle was GLSL ES 1.00; ES 3.00 has it and it is untried there. The
     // renderer then draws every caster into a redrawn shadow tile rather
     // than copy the static ones in without their depth. The GLES path is
     // told as `primitiveStrips` tells it.
