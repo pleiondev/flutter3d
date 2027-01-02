@@ -147148,11 +147148,9 @@ fn main_1() {
     var radius: f32;
     var param_4: f32;
     var gather: f32;
-    var centreUsable: bool;
-    var param_5: vec3<f32>;
     var total: vec3<f32>;
-    var local_3: vec3<f32>;
     var weight: f32;
+    var param_5: vec3<f32>;
     var nearTotal: vec3<f32>;
     var nearWeight: f32;
     var nearCover: f32;
@@ -147173,229 +147171,204 @@ fn main_1() {
     var tapDepth: f32;
     var tapRadius: f32;
     var param_9: f32;
-    var usable: bool;
     var param_10: vec3<f32>;
-    var tapColour: vec3<f32>;
-    var local_4: vec3<f32>;
     var tapFar: f32;
     var tapReach: f32;
-    var local_5: f32;
+    var local_3: f32;
     var reach: f32;
-    var local_6: f32;
     var spread: f32;
     var far: vec3<f32>;
-    var local_7: vec3<f32>;
+    var local_4: vec3<f32>;
     var near: vec3<f32>;
     var cover: f32;
-    var phi_512_: bool;
+    var phi_503_: bool;
 
-    let _e107 = v_uv_1;
-    let _e108 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e107, 0f);
-    centre = _e108;
-    let _e111 = dof_info.lens[3u];
-    samples = i32((_e111 + 0.5f));
-    let _e114 = samples;
-    if (_e114 < 1i) {
-        let _e116 = centre;
-        frag_color = _e116;
+    let _e101 = v_uv_1;
+    let _e102 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e101, 0f);
+    centre = _e102;
+    let _e105 = dof_info.lens[3u];
+    samples = i32((_e105 + 0.5f));
+    let _e108 = samples;
+    if (_e108 < 1i) {
+        let _e110 = centre;
+        frag_color = _e110;
         return;
     }
-    let _e117 = v_uv_1;
-    let _e118 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e117, 0f);
-    centreDepth = _e118.w;
-    let _e120 = centreDepth;
-    param_4 = _e120;
-    let _e121 = CircleAt_u0028_f1_u003b((&param_4));
-    radius = _e121;
-    let _e122 = v_uv_1;
-    let _e123 = textureSampleLevel(coc_tile_texture_tex, coc_tile_texture_smp, _e122, 0f);
-    let _e125 = radius;
-    gather = max(_e123.x, _e125);
-    let _e127 = gather;
-    if (_e127 < 0.5f) {
-        let _e129 = centre;
-        frag_color = _e129;
+    let _e111 = v_uv_1;
+    let _e112 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e111, 0f);
+    centreDepth = _e112.w;
+    let _e114 = centreDepth;
+    param_4 = _e114;
+    let _e115 = CircleAt_u0028_f1_u003b((&param_4));
+    radius = _e115;
+    let _e116 = v_uv_1;
+    let _e117 = textureSampleLevel(coc_tile_texture_tex, coc_tile_texture_smp, _e116, 0f);
+    let _e119 = radius;
+    gather = max(_e117.x, _e119);
+    let _e121 = gather;
+    if (_e121 < 0.5f) {
+        let _e123 = centre;
+        frag_color = _e123;
         return;
     }
-    let _e130 = centre;
-    param_5 = _e130.xyz;
-    let _e132 = AllFinite_u0028_vf3_u003b((&param_5));
-    centreUsable = _e132;
-    let _e133 = centreUsable;
-    if _e133 {
-        let _e134 = centre;
-        local_3 = _e134.xyz;
-    } else {
-        local_3 = vec3<f32>(0f, 0f, 0f);
+    total = vec3<f32>(0f, 0f, 0f);
+    weight = 0f;
+    let _e124 = centre;
+    param_5 = _e124.xyz;
+    let _e126 = AllFinite_u0028_vf3_u003b((&param_5));
+    if _e126 {
+        let _e127 = centre;
+        total = _e127.xyz;
+        weight = 1f;
     }
-    let _e136 = local_3;
-    total = _e136;
-    let _e137 = centreUsable;
-    weight = select(0f, 1f, _e137);
     nearTotal = vec3<f32>(0f, 0f, 0f);
     nearWeight = 0f;
     nearCover = 0f;
-    let _e139 = centreDepth;
-    let _e141 = centreDepth;
-    centreFar = select(_e141, 1000000000f, (_e139 <= 0f));
-    let _e143 = TargetFragCoord_u0028_();
-    param_6 = _e143;
-    let _e144 = BayerCell_u0028_vf2_u003b((&param_6));
-    turn = (6.2831855f * _e144);
-    let _e148 = frag_coord_info.origin[0u];
-    down = select(1f, -1f, (_e148 > 0f));
+    let _e129 = centreDepth;
+    let _e131 = centreDepth;
+    centreFar = select(_e131, 1000000000f, (_e129 <= 0f));
+    let _e133 = TargetFragCoord_u0028_();
+    param_6 = _e133;
+    let _e134 = BayerCell_u0028_vf2_u003b((&param_6));
+    turn = (6.2831855f * _e134);
+    let _e138 = frag_coord_info.origin[0u];
+    down = select(1f, -1f, (_e138 > 0f));
     i = 1i;
     loop {
-        let _e151 = i;
-        if (_e151 <= 64i) {
-            let _e153 = i;
-            let _e154 = samples;
-            if (_e153 > _e154) {
+        let _e141 = i;
+        if (_e141 <= 64i) {
+            let _e143 = i;
+            let _e144 = samples;
+            if (_e143 > _e144) {
                 break;
             }
+            let _e146 = i;
+            let _e149 = samples;
+            t = ((f32(_e146) - 0.5f) / f32(_e149));
+            let _e152 = t;
+            let _e154 = gather;
+            r = (sqrt(_e152) * _e154);
             let _e156 = i;
-            let _e159 = samples;
-            t = ((f32(_e156) - 0.5f) / f32(_e159));
-            let _e162 = t;
-            let _e164 = gather;
-            r = (sqrt(_e162) * _e164);
-            let _e166 = i;
-            let _e169 = turn;
-            angle_1 = ((f32(_e166) * 2.3999631f) + _e169);
-            let _e171 = angle_1;
-            param_7 = _e171;
-            let _e172 = ApertureReach_u0028_f1_u003b((&param_7));
-            outReach = _e172;
+            let _e159 = turn;
+            angle_1 = ((f32(_e156) * 2.3999631f) + _e159);
+            let _e161 = angle_1;
+            param_7 = _e161;
+            let _e162 = ApertureReach_u0028_f1_u003b((&param_7));
+            outReach = _e162;
+            let _e163 = angle_1;
+            param_8 = (_e163 + 3.1415927f);
+            let _e165 = ApertureReach_u0028_f1_u003b((&param_8));
+            backReach = _e165;
+            let _e166 = outReach;
+            let _e167 = r;
+            r = (_e167 * _e166);
+            let _e169 = v_uv_1;
+            let _e170 = angle_1;
+            let _e172 = down;
             let _e173 = angle_1;
-            param_8 = (_e173 + 3.1415927f);
-            let _e175 = ApertureReach_u0028_f1_u003b((&param_8));
-            backReach = _e175;
-            let _e176 = outReach;
             let _e177 = r;
-            r = (_e177 * _e176);
-            let _e179 = v_uv_1;
-            let _e180 = angle_1;
-            let _e182 = down;
-            let _e183 = angle_1;
-            let _e187 = r;
-            let _e190 = dof_info.params;
-            at_1 = (_e179 + ((vec2<f32>(cos(_e180), (_e182 * sin(_e183))) * _e187) * _e190.xy));
-            let _e194 = at_1;
-            let _e195 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e194, 0f);
-            tap = _e195;
-            let _e196 = at_1;
-            let _e197 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e196, 0f);
-            tapDepth = _e197.w;
-            let _e199 = tapDepth;
-            param_9 = _e199;
-            let _e200 = CircleAt_u0028_f1_u003b((&param_9));
-            tapRadius = _e200;
-            let _e201 = tap;
-            param_10 = _e201.xyz;
-            let _e203 = AllFinite_u0028_vf3_u003b((&param_10));
-            phi_512_ = _e203;
-            if _e203 {
-                let _e204 = tapRadius;
-                phi_512_ = (abs(_e204) < 300000000000000000000000000000000000000f);
+            let _e180 = dof_info.params;
+            at_1 = (_e169 + ((vec2<f32>(cos(_e170), (_e172 * sin(_e173))) * _e177) * _e180.xy));
+            let _e184 = at_1;
+            let _e185 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e184, 0f);
+            tap = _e185;
+            let _e186 = at_1;
+            let _e187 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e186, 0f);
+            tapDepth = _e187.w;
+            let _e189 = tapDepth;
+            param_9 = _e189;
+            let _e190 = CircleAt_u0028_f1_u003b((&param_9));
+            tapRadius = _e190;
+            let _e191 = tap;
+            param_10 = _e191.xyz;
+            let _e193 = AllFinite_u0028_vf3_u003b((&param_10));
+            phi_503_ = _e193;
+            if _e193 {
+                let _e194 = tapRadius;
+                phi_503_ = (abs(_e194) < 300000000000000000000000000000000000000f);
             }
-            let _e208 = phi_512_;
-            usable = _e208;
-            let _e209 = usable;
-            if _e209 {
-                let _e210 = tap;
-                local_4 = _e210.xyz;
-            } else {
-                local_4 = vec3<f32>(0f, 0f, 0f);
-            }
-            let _e212 = local_4;
-            tapColour = _e212;
-            let _e213 = tapDepth;
-            let _e215 = tapDepth;
-            tapFar = select(_e215, 1000000000f, (_e213 <= 0f));
-            let _e217 = tapFar;
-            let _e218 = centreFar;
-            if (_e217 > _e218) {
-                let _e220 = tapRadius;
-                let _e221 = radius;
-                local_5 = min(_e220, _e221);
-            } else {
-                let _e223 = tapRadius;
-                local_5 = _e223;
-            }
-            let _e224 = local_5;
-            tapReach = _e224;
-            let _e225 = usable;
-            if _e225 {
-                let _e226 = tapReach;
-                let _e227 = backReach;
-                let _e229 = r;
-                local_6 = clamp((((_e226 * _e227) - _e229) + 0.5f), 0f, 1f);
-            } else {
-                local_6 = 0f;
-            }
-            let _e233 = local_6;
-            reach = _e233;
-            let _e234 = usable;
-            let _e235 = tapFar;
-            let _e236 = centreFar;
-            let _e239 = tapRadius;
-            let _e240 = radius;
-            if ((_e234 && (_e235 < _e236)) && (_e239 > _e240)) {
-                let _e243 = gather;
-                let _e244 = tapRadius;
-                spread = (_e243 / max(_e244, 0.5f));
-                let _e247 = tapColour;
-                let _e248 = reach;
-                let _e250 = nearTotal;
-                nearTotal = (_e250 + (_e247 * _e248));
-                let _e252 = reach;
-                let _e253 = nearWeight;
-                nearWeight = (_e253 + _e252);
-                let _e255 = reach;
-                let _e256 = spread;
-                let _e258 = spread;
-                let _e260 = nearCover;
-                nearCover = (_e260 + ((_e255 * _e256) * _e258));
-            } else {
-                let _e262 = tapColour;
-                let _e263 = reach;
-                let _e265 = total;
-                total = (_e265 + (_e262 * _e263));
-                let _e267 = reach;
-                let _e268 = weight;
-                weight = (_e268 + _e267);
+            let _e198 = phi_503_;
+            if _e198 {
+                let _e199 = tapDepth;
+                let _e201 = tapDepth;
+                tapFar = select(_e201, 1000000000f, (_e199 <= 0f));
+                let _e203 = tapFar;
+                let _e204 = centreFar;
+                if (_e203 > _e204) {
+                    let _e206 = tapRadius;
+                    let _e207 = radius;
+                    local_3 = min(_e206, _e207);
+                } else {
+                    let _e209 = tapRadius;
+                    local_3 = _e209;
+                }
+                let _e210 = local_3;
+                tapReach = _e210;
+                let _e211 = tapReach;
+                let _e212 = backReach;
+                let _e214 = r;
+                reach = clamp((((_e211 * _e212) - _e214) + 0.5f), 0f, 1f);
+                let _e218 = tapFar;
+                let _e219 = centreFar;
+                let _e221 = tapRadius;
+                let _e222 = radius;
+                if ((_e218 < _e219) && (_e221 > _e222)) {
+                    let _e225 = gather;
+                    let _e226 = tapRadius;
+                    spread = (_e225 / max(_e226, 0.5f));
+                    let _e229 = tap;
+                    let _e231 = reach;
+                    let _e233 = nearTotal;
+                    nearTotal = (_e233 + (_e229.xyz * _e231));
+                    let _e235 = reach;
+                    let _e236 = nearWeight;
+                    nearWeight = (_e236 + _e235);
+                    let _e238 = reach;
+                    let _e239 = spread;
+                    let _e241 = spread;
+                    let _e243 = nearCover;
+                    nearCover = (_e243 + ((_e238 * _e239) * _e241));
+                } else {
+                    let _e245 = tap;
+                    let _e247 = reach;
+                    let _e249 = total;
+                    total = (_e249 + (_e245.xyz * _e247));
+                    let _e251 = reach;
+                    let _e252 = weight;
+                    weight = (_e252 + _e251);
+                }
             }
             continue;
         } else {
             break;
         }
         continuing {
-            let _e270 = i;
-            i = (_e270 + 1i);
+            let _e254 = i;
+            i = (_e254 + 1i);
         }
     }
-    let _e272 = weight;
-    if (_e272 > 0f) {
-        let _e274 = total;
-        let _e275 = weight;
-        local_7 = (_e274 / vec3(_e275));
+    let _e256 = weight;
+    if (_e256 > 0f) {
+        let _e258 = total;
+        let _e259 = weight;
+        local_4 = (_e258 / vec3(_e259));
     } else {
-        local_7 = vec3<f32>(0f, 0f, 0f);
+        local_4 = vec3<f32>(0f, 0f, 0f);
     }
-    let _e278 = local_7;
-    far = _e278;
-    let _e279 = nearTotal;
-    let _e280 = nearWeight;
-    near = (_e279 / vec3(max(_e280, 0.00001f)));
-    let _e284 = nearCover;
-    let _e285 = samples;
-    cover = clamp((_e284 / f32(_e285)), 0f, 1f);
-    let _e289 = far;
-    let _e290 = near;
-    let _e291 = cover;
-    let _e293 = mix(_e289, _e290, vec3(_e291));
-    let _e295 = centre[3u];
-    frag_color = vec4<f32>(_e293.x, _e293.y, _e293.z, _e295);
+    let _e262 = local_4;
+    far = _e262;
+    let _e263 = nearTotal;
+    let _e264 = nearWeight;
+    near = (_e263 / vec3(max(_e264, 0.00001f)));
+    let _e268 = nearCover;
+    let _e269 = samples;
+    cover = clamp((_e268 / f32(_e269)), 0f, 1f);
+    let _e273 = far;
+    let _e274 = near;
+    let _e275 = cover;
+    let _e277 = mix(_e273, _e274, vec3(_e275));
+    let _e279 = centre[3u];
+    frag_color = vec4<f32>(_e277.x, _e277.y, _e277.z, _e279);
     return;
 }
 

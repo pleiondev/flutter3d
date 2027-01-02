@@ -145,12 +145,19 @@ void main() {
   // So a non-finite tap is left out of the average, as one that does not
   // reach is, and a non-finite centre weighs nothing: the pixel takes its
   // neighbours' colour. In focus, above, it is handed on as it came.
-  // **Selected, never multiplied by nought or skipped by a negated test**: a
-  // NaN times nought is a NaN, and `!(x < k)` is what a compiler working
-  // under fast arithmetic may rewrite as `x >= k`, which a NaN also fails.
-  bool centreUsable = AllFinite(centre.rgb);
-  vec3 total = centreUsable ? centre.rgb : vec3(0.0);
-  float weight = centreUsable ? 1.0 : 0.0;
+  // **Branched around, never selected, multiplied by nought or skipped by a
+  // negated test**: a NaN times nought is a NaN, and `!(x < k)` is what a
+  // compiler working under fast arithmetic may rewrite as `x >= k`, which a
+  // NaN also fails. Nor `usable ? colour : 0`: a non-finite value is read only
+  // inside the branch that found it finite, so no compiler's lowering of a
+  // select can put it into a sum. Mesa's OpenGL ES returned black here with
+  // the selects.
+  vec3 total = vec3(0.0);
+  float weight = 0.0;
+  if (AllFinite(centre.rgb)) {
+    total = centre.rgb;
+    weight = 1.0;
+  }
   // The nearer, more blurred layer: its colour, and how much of this pixel
   // its discs cover.
   vec3 nearTotal = vec3(0.0);
@@ -198,32 +205,31 @@ void main() {
     float tapDepth = textureLod(surface_texture, at, 0.0).a;
     float tapRadius = CircleAt(tapDepth);
     // A non-finite colour, or a depth that makes no circle, reaches nowhere.
-    bool usable = AllFinite(tap.rgb) && abs(tapRadius) < 3.0e38;
-    vec3 tapColour = usable ? tap.rgb : vec3(0.0);
-    float tapFar = tapDepth <= 0.0 ? 1e9 : tapDepth;
+    if (AllFinite(tap.rgb) && abs(tapRadius) < 3.0e38) {
+      float tapFar = tapDepth <= 0.0 ? 1e9 : tapDepth;
 
-    // Would this sample's own disc have reached here? A sharp pixel in front
-    // of a blurred background says no — its disc is smaller than the
-    // distance to here — and letting it in anyway is the bleed that makes a
-    // sharp object glow into the blur behind it. A sample *behind* this pixel
-    // reaches no further than this pixel's own disc either. Half a texel of
-    // soft edge, so the reach does not step.
-    float tapReach = tapFar > centreFar ? min(tapRadius, radius) : tapRadius;
-    float reach =
-        usable ? clamp(tapReach * backReach - r + 0.5, 0.0, 1.0) : 0.0;
+      // Would this sample's own disc have reached here? A sharp pixel in
+      // front of a blurred background says no — its disc is smaller than the
+      // distance to here — and letting it in anyway is the bleed that makes a
+      // sharp object glow into the blur behind it. A sample *behind* this
+      // pixel reaches no further than this pixel's own disc either. Half a
+      // texel of soft edge, so the reach does not step.
+      float tapReach = tapFar > centreFar ? min(tapRadius, radius) : tapRadius;
+      float reach = clamp(tapReach * backReach - r + 0.5, 0.0, 1.0);
 
-    if (usable && tapFar < centreFar && tapRadius > radius) {
-      // In front and more blurred: a disc spread over this pixel. Each
-      // sample stands for an equal share of the gather's area, and a disc
-      // of radius c puts 1 / (pi c^2) of its light on each unit of it, so
-      // the share it covers is reach * (gather / c)^2 / samples.
-      float spread = gather / max(tapRadius, 0.5);
-      nearTotal += tapColour * reach;
-      nearWeight += reach;
-      nearCover += reach * spread * spread;
-    } else {
-      total += tapColour * reach;
-      weight += reach;
+      if (tapFar < centreFar && tapRadius > radius) {
+        // In front and more blurred: a disc spread over this pixel. Each
+        // sample stands for an equal share of the gather's area, and a disc
+        // of radius c puts 1 / (pi c^2) of its light on each unit of it, so
+        // the share it covers is reach * (gather / c)^2 / samples.
+        float spread = gather / max(tapRadius, 0.5);
+        nearTotal += tap.rgb * reach;
+        nearWeight += reach;
+        nearCover += reach * spread * spread;
+      } else {
+        total += tap.rgb * reach;
+        weight += reach;
+      }
     }
   }
 

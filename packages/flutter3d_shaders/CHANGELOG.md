@@ -2,6 +2,9 @@
 
 - **`impellercGlesVersionFlag`**, the argument every bundle for Impeller
   is built with, so its OpenGL ES section is GLSL ES 3.00.
+- **The depth of field branches around a non-finite tap** instead of
+  selecting nought for it: on Mesa's OpenGL ES a NaN in the frame came out
+  black across the disc that reached it.
 
 ## 1.0.0-rc.4
 
